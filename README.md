@@ -1,5 +1,7 @@
 # Bio/CS · 从代码到细胞
 
+**在线网站：[点击打开 Bio/CS 生物学习网站](https://haoyunli.github.io/intro-to-bio-for-computational-biology/)**
+
 一个面向**没有系统生物学背景**的计算研究者的学习网站。核心目标是先建立可以推理的 biology mental model，再把模型接到真实项目里的材料、实验、行列、单位、分母、ID 关系和 inference boundary。主教材现有 **24 门课、245 章、1089 个教学小节、364 个去重来源条目**。解释使用 Chinese，biological technical terms 统一使用 English。全站以 [UIUC 2026–2027 MCB BSLAS](https://catalog.illinois.edu/undergraduate/las/molecular-cellular-biology-bslas/) 的先修结构为骨架：共同生物基础 → MCB 250/251 Molecular Genetics → MCB 252/253 Cells, Tissues & Development → MCB 354 Biochemical Basis → advanced MCB / research；再用 [IB BSLAS](https://catalog.illinois.edu/undergraduate/las/integrative-biology-bslas/) 的 non-plant organismal core 与 [MCB + Data Science](https://catalog.illinois.edu/undergraduate/las/molecular-cellular-biology-data-science-bslas/) 补全完整 organism 和计算项目视角。
 
 内容重点为 24 章 **Molecular Genetics**、8 章 **Cell Signaling**、10 章 **Metabolism & Metabolomics** 和 10 章 **Immunology**。本轮再按 UIUC laboratory 与 advanced-course 结构加入 10 章 **Experimental Cell & Molecular Biology**、7 章 **Structural Biology & Biophysics**、8 章 **Infection, Virology & Pharmacology**、6 章 **Organismal Biology & Behavior**。本科广度还覆盖 evolution、microbiology、physiology、development、neuroscience 和 ecology；按当前学习目标不纳入 Plant Biology。
