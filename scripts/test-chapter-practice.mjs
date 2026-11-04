@@ -5,7 +5,7 @@ import {fileURLToPath} from 'node:url';
 const root=fileURLToPath(new URL('../',import.meta.url));
 const context={window:{}};
 vm.createContext(context);
-vm.runInContext(fs.readFileSync(root+'chapter-practice.js','utf8'),context);
+vm.runInContext(fs.readFileSync(root+'assets/js/chapter-practice.js','utf8'),context);
 const practice=context.window.BIOCS_PRACTICE;
 assert.ok(practice.attemptError('   ','high'), 'blank response must not unlock explanation');
 assert.ok(practice.attemptError('I need a control',''), 'confidence is required before reveal');

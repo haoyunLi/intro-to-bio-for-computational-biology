@@ -5,8 +5,8 @@ import {createRequire} from 'node:module';
 import {fileURLToPath} from 'node:url';
 const root=fileURLToPath(new URL('../',import.meta.url));
 const require=createRequire(import.meta.url);
-const {signalModel,signalDescription,signalResponseMax}=require(root+'genetics-lab.js');
-const {types,render}=require(root+'textbook-flows.js');
+const {signalModel,signalDescription,signalResponseMax}=require(root+'assets/js/genetics-lab.js');
+const {types,render}=require(root+'assets/js/textbook-flows.js');
 
 // With feedback disabled, the sustained response has a geometric-series solution.
 const zero=signalModel('sustained',0);
@@ -52,5 +52,5 @@ assert.match(unsafe,/data-flow-type="relations"/);
 assert.ok(!unsafe.includes('<script>')&&!unsafe.includes('<img '));
 assert.match(unsafe,/&lt;img onerror=bad&gt;/);
 const html=fs.readFileSync(root+'textbook.html','utf8');
-assert.ok(html.indexOf('textbook-flows.js')<html.indexOf('textbook.js?'),'flow helper loads before renderer');
+assert.ok(html.indexOf('assets/js/textbook-flows.js')<html.indexOf('assets/js/textbook.js?'),'flow helper loads before renderer');
 console.log('PASS · signal dose/common scale/zero-feedback analytic response · all 171 authored flow semantics · five parallel cases · safe fallback/HTML escaping');

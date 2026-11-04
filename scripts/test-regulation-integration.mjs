@@ -9,16 +9,16 @@ const files = vm.runInNewContext(audit.match(/const files = (\[[\s\S]*?\]);/)[1]
 const ctx = { window: {} };
 vm.createContext(ctx);
 for (const file of files) vm.runInContext(read(file), ctx, { filename: file });
-vm.runInContext(read('biology-search.js'), ctx);
+vm.runInContext(read('assets/js/biology-search.js'), ctx);
 const chapters = ctx.window.BIOCS_BOOK.flatMap(c => c.chapters);
 assert.equal(chapters.length, 245);
 const ids = new Set(chapters.map(c => c.id));
 for (let n = 1; n <= 8; n++) assert.ok(ids.has(`rb0${n}`));
 for (const page of ['index.html', 'textbook.html', 'glossary.html']) {
   const html = read(page);
-  assert.equal((html.match(/src="textbook-regulation-bridge.js/g) || []).length, 1, page);
-  assert.ok(html.indexOf('textbook-regulation-bridge.js') < html.indexOf('textbook-terminology.js'), page);
-  assert.ok(html.includes('biology-search.js'), page);
+  assert.equal((html.match(/src="assets\/js\/textbook-regulation-bridge.js/g) || []).length, 1, page);
+  assert.ok(html.indexOf('assets/js/textbook-regulation-bridge.js') < html.indexOf('assets/js/textbook-terminology.js'), page);
+  assert.ok(html.includes('assets/js/biology-search.js'), page);
 }
 for (const page of ['index.html', 'omics-workbench.html', 'singlecell-spatial-lab.html'])
   assert.ok(read(page).includes('regulation-lab.html'), page);

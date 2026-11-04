@@ -5,7 +5,7 @@ import vm from 'node:vm';
 import {fileURLToPath} from 'node:url';
 
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
-const filename=path.join(root,'textbook-regulation-bridge.js');
+const filename=path.join(root,'assets/js/textbook-regulation-bridge.js');
 const context=vm.createContext({window:{BIOCS_BOOK:['01','01B','05','13'].map(code=>({code,chapters:[]})),BIOCS_SOURCES:{}}});
 vm.runInContext(fs.readFileSync(filename,'utf8'),context,{filename});
 const W=context.window;

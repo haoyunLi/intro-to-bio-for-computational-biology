@@ -6,11 +6,11 @@ import {fileURLToPath} from 'node:url';
 const root = fileURLToPath(new URL('../', import.meta.url));
 const html = fs.readFileSync(root + 'textbook.html', 'utf8');
 const scripts = [...html.matchAll(/<script src="([^"?]+)(?:\?[^" ]*)?" defer><\/script>/g)].map(x => x[1]);
-assert.ok(scripts.indexOf('textbook-core-lens.js') < scripts.indexOf('textbook-mechanism-expansion.js'));
-assert.ok(scripts.indexOf('textbook-mechanism-expansion.js') < scripts.indexOf('textbook.js'));
+assert.ok(scripts.indexOf('assets/js/textbook-core-lens.js') < scripts.indexOf('assets/js/textbook-mechanism-expansion.js'));
+assert.ok(scripts.indexOf('assets/js/textbook-mechanism-expansion.js') < scripts.indexOf('assets/js/textbook.js'));
 const context = vm.createContext({window:{}});
 for (const file of scripts) {
-  if (file === 'bio-motion.js') break;
+  if (file === 'assets/js/bio-motion.js') break;
   vm.runInContext(fs.readFileSync(root + file, 'utf8'), context, {filename:file});
 }
 const w = context.window;

@@ -6,7 +6,7 @@ const ctx = {window:{}};
 vm.createContext(ctx);
 const files = vm.runInNewContext(read('scripts/audit-zero-background.mjs').match(/const files = (\[[\s\S]*?\]);/)[1]);
 for(const file of files) vm.runInContext(read(file),ctx,{filename:file});
-vm.runInContext(read('chapter-navigation.js'),ctx);
+vm.runInContext(read('assets/js/chapter-navigation.js'),ctx);
 const {resolve,omitRepeatedOpening}=ctx.window.BIOCS_CHAPTER_NAV;
 const chapters=ctx.window.BIOCS_BOOK.flatMap(course=>course.chapters);
 const catalogue=chapters.map(c=>c.id),core=ctx.window.BIOCS_GUIDED_PATH.ids;
@@ -37,6 +37,6 @@ for(const id of ['x06','a01','l01','w09']){
  assert.notEqual(result,original,id);assert.ok(result.includes('<strong>object / 对象</strong>'),id);
  assert.equal(chapter.sections[0][1],original,'Rendering does not change chapter data');
 }
-const html=read('textbook.html');assert.ok(html.indexOf('chapter-navigation.js')<html.indexOf('textbook.js'));
-assert.match(read('textbook.js'),/navigationFor\(state.active\)\.ids/);
+const html=read('textbook.html');assert.ok(html.indexOf('assets/js/chapter-navigation.js')<html.indexOf('assets/js/textbook.js'));
+assert.match(read('assets/js/textbook.js'),/navigationFor\(state.active\)\.ids/);
 console.log('PASS · 8-step topic traversal, 78 core steps, catalogue fallback, route boundaries, and exact opening-paragraph deduplication');

@@ -5,7 +5,7 @@ import vm from 'node:vm';
 import {fileURLToPath} from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const source = fs.readFileSync(path.join(root, 'project-transfer.js'), 'utf8');
+const source = fs.readFileSync(path.join(root, 'assets/js/project-transfer.js'), 'utf8');
 const names = ['question', 'object', 'measurement', 'value', 'method', 'design', 'claim', 'alternative'];
 const storage = new Map();
 
@@ -46,7 +46,7 @@ function boot() {
     setItem: (key, value) => storage.set(key, value),
     removeItem: key => storage.delete(key)
   };
-  vm.runInNewContext(source, {document, localStorage}, {filename:'project-transfer.js'});
+  vm.runInNewContext(source, {document, localStorage}, {filename:'assets/js/project-transfer.js'});
   return {elements, fields, inputs};
 }
 

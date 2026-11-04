@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
-const M = require('../singlecell-spatial-math.js');
+const M = require('../assets/js/singlecell-spatial-math.js');
 let checks = 0;
 const equal = (a, b, label = '') => { checks++; assert.deepEqual(a, b, label); };
 const near = (a, b, label = '', tolerance = 1e-9) => { checks++; assert.ok(Number.isFinite(a) && Math.abs(a - b) <= tolerance, `${label}: ${a} != ${b}`); };

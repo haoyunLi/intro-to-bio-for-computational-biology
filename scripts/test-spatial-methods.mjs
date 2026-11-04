@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
 const ctx={window:{BIOCS_BOOK:[{code:'07',chapters:[]}],BIOCS_SOURCES:{},BIOCS_INTUITION:{},BIOCS_DATA_LENS:{}}};
-vm.createContext(ctx);vm.runInContext(fs.readFileSync(new URL('../textbook-spatial-methods.js',import.meta.url),'utf8'),ctx);
+vm.createContext(ctx);vm.runInContext(fs.readFileSync(new URL('../assets/js/textbook-spatial-methods.js',import.meta.url),'utf8'),ctx);
 const chapters=ctx.window.BIOCS_BOOK[0].chapters,M=ctx.window.BIOCS_SPATIAL_METHODS_MATH;
 assert.equal(chapters.length,8);
 for(const [i,c] of chapters.entries()){

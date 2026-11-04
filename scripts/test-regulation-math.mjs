@@ -4,7 +4,7 @@ import vm from 'node:vm';
 
 // Evaluate the same pure browser module without importing any UI machinery.
 const context = { window: {} };
-vm.runInNewContext(readFileSync(new URL('../regulation-math.js', import.meta.url), 'utf8'), context);
+vm.runInNewContext(readFileSync(new URL('../assets/js/regulation-math.js', import.meta.url), 'utf8'), context);
 const M = context.window.BIOCS_REGULATION_MATH;
 const close = (actual, expected, label = '') => assert.ok(
   Math.abs(actual - expected) <= 1e-10 * Math.max(1, Math.abs(expected)),

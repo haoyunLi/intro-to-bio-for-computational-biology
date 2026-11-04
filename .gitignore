@@ -2,3 +2,5 @@ bio-cs-github-pages.zip
 preview.png
 
 .impeccable/review/
+.DS_Store
+*.tsbuildinfo

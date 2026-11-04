@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import fs from 'node:fs';
-const require=createRequire(import.meta.url),M=require('../omics-math.js');
+const require=createRequire(import.meta.url),M=require('../assets/js/omics-math.js');
 let checks=0;
 const near=(a,b,t=1e-9)=>{checks++;assert.ok(Math.abs(a-b)<t,`${a} differs from ${b}`);};
 assert.equal(M.alignment('id').difference,20);assert.equal(M.alignment('position').difference,-2);
@@ -22,5 +22,5 @@ for(let x=10;x<=90;x+=5){const r=M.pseudobulk(x);near(r.totalCells,200);near(r.p
 near(M.pseudobulk(90).pooledDifference,-2.8);near(M.pseudobulk(50).pooledDifference,2);
 for(let o=-1;o<=1.00001;o+=.1)for(let t=.5;t<=8;t+=.5)for(const threshold of [.5,.8,.95]){const r=M.spatial(o,t,threshold);near(r.p+r.q,1);assert.ok(r.entropy>=0&&r.entropy<=Math.log(2)+1e-10);for(const matrix of [r.soft,r.hard,r.abstain])for(let g=0;g<2;g++)near(matrix.reduce((total,row)=>total+row[g],0),23);}
 near(M.spatial(0).entropy,Math.log(2));assert.equal(M.spatial(0,4,.8).accepted,false);assert.ok(M.spatial(1,1).p>M.spatial(1,8).p);
-const ui=fs.readFileSync(new URL('../omics-workbench.js',import.meta.url),'utf8');assert.ok(ui.includes('prefers-reduced-motion'));assert.ok(ui.includes('document.hidden'));assert.ok(ui.includes('aria-live'));
+const ui=fs.readFileSync(new URL('../assets/js/omics-workbench.js',import.meta.url),'utf8');assert.ok(ui.includes('prefers-reduced-motion'));assert.ok(ui.includes('document.hidden'));assert.ok(ui.includes('aria-live'));
 console.log(`PASS · six Omics experiments · ${checks} numeric checks · R-reference ORA/BH · invariant totals, ranks and endpoints`);

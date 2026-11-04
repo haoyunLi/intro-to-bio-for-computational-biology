@@ -4,7 +4,7 @@ import vm from 'node:vm';
 const root=new URL('../',import.meta.url);
 const ctx={window:{BIOCS_BOOK:[{code:'05',chapters:[]}],BIOCS_SOURCES:{},BIOCS_INTUITION:{},BIOCS_DATA_LENS:{}}};
 vm.createContext(ctx);
-vm.runInContext(fs.readFileSync(new URL('textbook-singlecell-methods.js',root),'utf8'),ctx);
+vm.runInContext(fs.readFileSync(new URL('assets/js/textbook-singlecell-methods.js',root),'utf8'),ctx);
 const win=ctx.window,chapters=win.BIOCS_BOOK[0].chapters,M=win.BIOCS_SINGLECELL_METHODS_MATH;
 const near=(a,b)=>assert.ok(Math.abs(a-b)<1e-10,`${a} differs from ${b}`);
 assert.equal(chapters.length,8);

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { readFileSync } from 'node:fs';
 const require=createRequire(import.meta.url);
-const m=require('../mechanism-workbench.js');
+const m=require('../assets/js/mechanism-workbench.js');
 let checks=0;
 const near=(a,b,tol=1e-9)=>{assert.ok(Math.abs(a-b)<=tol,`${a} != ${b}`);checks++;};
 near(m.enzyme(10,10,0,'none').rate,50);
@@ -17,7 +17,7 @@ near(afterHalf.rna,atOff.rna/2);assert.ok(afterHalf.protein>atOff.protein);check
 for(const h of [2,6,8]){const r=m.expression(10,10,h,h), eps=m.expression(10,10,h,h+1e-7);near(r.protein,eps.protein,1e-4);}
 for(const copies of [20,40,100,400])for(const p of [0,.2,.5,.9,1])for(const s of [-.2,0,.2])for(const seed of [1,7,20]){const a=m.population(copies,p,s,seed),b=m.population(copies,p,s,seed);assert.deepEqual(a,b);assert.ok(a.every(x=>x>=0&&x<=1));a.slice(1).forEach(x=>near(x*copies,Math.round(x*copies),1e-8));if(p===0||p===1)assert.ok(a.every(x=>x===p));checks+=3;}
 assert.deepEqual(m.selectionPath(.5,0),Array(31).fill(.5));checks++;
-const html=readFileSync(new URL('../foundations-lab.html',import.meta.url),'utf8'),js=readFileSync(new URL('../mechanism-workbench.js',import.meta.url),'utf8');
-assert.ok(html.includes('id="mechanism-workbench"')&&html.includes('href="#mechanism-workbench"')&&html.includes('src="mechanism-workbench.js"'));
+const html=readFileSync(new URL('../foundations-lab.html',import.meta.url),'utf8'),js=readFileSync(new URL('../assets/js/mechanism-workbench.js',import.meta.url),'utf8');
+assert.ok(html.includes('id="mechanism-workbench"')&&html.includes('href="#mechanism-workbench"')&&html.includes('src="assets/js/mechanism-workbench.js"'));
 assert.equal((js.match(/question: '/g)||[]).length,4);
 console.log(`Validated four biology mechanism modules: ${checks} numeric checks, exact turnover/half-life, bounded responses, deterministic drift, and page integration.`);

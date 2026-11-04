@@ -5,17 +5,17 @@ import { fileURLToPath } from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const files = [
-  'textbook-data.js', 'textbook-undergrad-sources.js',
-  ...Array.from({length:10}, (_, index) => `textbook-part-${index}.js`),
-  'textbook-undergrad-a.js', 'textbook-genetics-deep.js', 'textbook-genetics-extension.js', 'textbook-undergrad-b.js',
-  'textbook-immunology-deep.js', 'textbook-undergrad-c.js', 'textbook-metabolism.js',
-  'textbook-uiuc-expansion.js',
-  'textbook-extension-worked-a.js', 'textbook-extension-worked-b.js', 'textbook-extension-worked-c.js', 'textbook-extension-worked-d.js',
-  'textbook-mechanism-examples.js',
-  'textbook-intuition.js', 'textbook-data-lens.js', 'textbook-extension-lens-a.js', 'textbook-extension-lens-b.js', 'textbook-core-lens.js', 'textbook-mechanism-expansion.js', 'textbook-cb592.js', 'textbook-bulk-functional.js', 'textbook-singlecell-spatial.js', 'textbook-singlecell-methods.js', 'textbook-spatial-methods.js', 'textbook-regulation-bridge.js', 'textbook-terminology.js', 'uiuc-curriculum.js',
-  'guided-path.js', 'glossary-data.js', 'glossary-expansion-genetics.js', 'glossary-expansion-data.js', 'glossary-expansion-organisms.js', 'glossary-expansion-systems.js',
-  'glossary-expansion-metabolism.js', 'glossary-expansion-lab.js', 'glossary-expansion-proteins.js',
-  'glossary-expansion-pathogens.js', 'glossary-expansion-animals.js'
+  'assets/js/textbook-data.js', 'assets/js/textbook-undergrad-sources.js',
+  ...Array.from({length:10}, (_, index) => `assets/js/textbook-part-${index}.js`),
+  'assets/js/textbook-undergrad-a.js', 'assets/js/textbook-genetics-deep.js', 'assets/js/textbook-genetics-extension.js', 'assets/js/textbook-undergrad-b.js',
+  'assets/js/textbook-immunology-deep.js', 'assets/js/textbook-undergrad-c.js', 'assets/js/textbook-metabolism.js',
+  'assets/js/textbook-uiuc-expansion.js',
+  'assets/js/textbook-extension-worked-a.js', 'assets/js/textbook-extension-worked-b.js', 'assets/js/textbook-extension-worked-c.js', 'assets/js/textbook-extension-worked-d.js',
+  'assets/js/textbook-mechanism-examples.js',
+  'assets/js/textbook-intuition.js', 'assets/js/textbook-data-lens.js', 'assets/js/textbook-extension-lens-a.js', 'assets/js/textbook-extension-lens-b.js', 'assets/js/textbook-core-lens.js', 'assets/js/textbook-mechanism-expansion.js', 'assets/js/textbook-cb592.js', 'assets/js/textbook-bulk-functional.js', 'assets/js/textbook-singlecell-spatial.js', 'assets/js/textbook-singlecell-methods.js', 'assets/js/textbook-spatial-methods.js', 'assets/js/textbook-regulation-bridge.js', 'assets/js/textbook-terminology.js', 'assets/js/uiuc-curriculum.js',
+  'assets/js/guided-path.js', 'assets/js/glossary-data.js', 'assets/js/glossary-expansion-genetics.js', 'assets/js/glossary-expansion-data.js', 'assets/js/glossary-expansion-organisms.js', 'assets/js/glossary-expansion-systems.js',
+  'assets/js/glossary-expansion-metabolism.js', 'assets/js/glossary-expansion-lab.js', 'assets/js/glossary-expansion-proteins.js',
+  'assets/js/glossary-expansion-pathogens.js', 'assets/js/glossary-expansion-animals.js'
 ];
 const context = {window:{}};
 vm.createContext(context);

@@ -6,14 +6,14 @@
   <meta name="description" content="用一份真实公开 TCGA-BRCA RNA-seq STAR Counts 文件，从 case、sample、file 一步步读到原始计数、零值和推断边界。">
   <title>读懂一份真实 TCGA RNA 文件 · Bio/CS</title>
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="real-data-walkthrough.css">
-  <link rel="stylesheet" href="bio-motion.css">
-  <script src="textbook-data.js" defer></script>
-  <script src="bio-motion-data.js" defer></script>
-  <script src="bio-motion.js" defer></script>
-  <script src="real-data-walkthrough.js" defer></script>
-  <script src="textbook-terminology.js" defer></script>
-  <script src="legacy-terminology.js" defer></script>
+  <link rel="stylesheet" href="assets/css/real-data-walkthrough.css">
+  <link rel="stylesheet" href="assets/css/bio-motion.css">
+  <script src="assets/js/textbook-data.js" defer></script>
+  <script src="assets/js/bio-motion-data.js" defer></script>
+  <script src="assets/js/bio-motion.js" defer></script>
+  <script src="assets/js/real-data-walkthrough.js" defer></script>
+  <script src="assets/js/textbook-terminology.js" defer></script>
+  <script src="assets/js/legacy-terminology.js" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#lesson">跳到练习</a>
@@ -141,7 +141,7 @@
       <span class="eyebrow">TRACE EVERY NUMBER</span>
       <h2 id="sources-title">来源与复核方式</h2>
       <p>读懂这一份文件后，进入 <a href="real-cohort-lab.html">真实队列实验室：四份 TCGA-BRCA 文件的筛选、配对与尺度判断 ↗</a>。那里仍是教学子集，不提供显著性或临床结论。</p>
-      <p>想把同样的读法带到陌生文件？复制 <a href="data-reading-card.md">组学数据阅读卡 / Omics Data Reading Card ↗</a>，逐格填写材料、assay、行列、单位、ID 和证据边界。</p>
+      <p>想把同样的读法带到陌生文件？复制 <a href="docs/guides/data-reading-card.md">组学数据阅读卡 / Omics Data Reading Card ↗</a>，逐格填写材料、assay、行列、单位、ID 和证据边界。</p>
       <p>本站只附带 <a href="data/gdc-tcga-brca-star-counts-excerpt.tsv" download>9 行真实数据的非连续摘录</a>和<a href="data/gdc-tcga-brca-star-counts-metadata.json" download>精简元数据快照</a>。列名、数值与 ID 来自 NCI GDC；病人代号为 GDC 已公开的 submitter ID。下载、核验发生于 <strong>2026-09-20（America/Chicago）</strong>。GDC 后续元数据可能更新，所以本例以文件 UUID 和 MD5 固定所读文件。</p>
       <dl class="source-facts"><div><dt>file_id / UUID</dt><dd><code>ead53b27-6ad9-4b96-b5d4-0d4f06fb2d13</code></dd></div><div><dt>file_name</dt><dd><code>dadd1789-354a-4abb-8d4e-8556166cf341.rna_seq.augmented_star_gene_counts.tsv</code></dd></div><div><dt>GDC API reported MD5</dt><dd><code>0948d5b1ea684cd62a6ec7dafbeda026</code>，本站下载后计算一致</dd></div><div><dt>file size</dt><dd>4,235,051 bytes（GDC 元数据和下载文件一致）</dd></div></dl>
       <p class="repro-head">自行重现下载与核验（PowerShell）：</p>

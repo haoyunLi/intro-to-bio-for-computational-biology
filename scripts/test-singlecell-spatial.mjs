@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
 const ctx={window:{BIOCS_BOOK:[{code:'05',chapters:[]}],BIOCS_SOURCES:{},BIOCS_INTUITION:{},BIOCS_DATA_LENS:{}}};
 vm.createContext(ctx);
-vm.runInContext(fs.readFileSync(path.join(root,'textbook-singlecell-spatial.js'),'utf8'),ctx);
+vm.runInContext(fs.readFileSync(path.join(root,'assets/js/textbook-singlecell-spatial.js'),'utf8'),ctx);
 const win=ctx.window, chapters=win.BIOCS_BOOK[0].chapters, math=win.BIOCS_SC_SPATIAL_MATH;
 assert.equal(chapters.length,12);
 const ids=chapters.map(c=>c.id);

@@ -11,7 +11,7 @@ const fixture = {window: {
   BIOCS_DATA_LENS:{fixture:['复制品不是 DNA replication']},
 }};
 vm.createContext(fixture);
-vm.runInContext(fs.readFileSync(new URL('textbook-terminology.js', root),'utf8'),fixture);
+vm.runInContext(fs.readFileSync(new URL('assets/js/textbook-terminology.js', root),'utf8'),fixture);
 const course=fixture.window.BIOCS_BOOK[0], chapter=course.chapters[0];
 assert.equal(course.title,'Biology Foundations');
 assert.equal(course.description,'重新组织内容，翻译说明');
