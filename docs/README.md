@@ -1,5 +1,7 @@
 # 文档导航
 
+- [布局、排版与响应式设计](guides/reading-design.md)
+
 [返回仓库 README](../README.md) · [打开在线网站](https://haoyunli.github.io/intro-to-bio-for-computational-biology/)
 
 ## 当前维护说明

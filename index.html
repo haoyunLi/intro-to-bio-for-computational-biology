@@ -45,22 +45,22 @@
   <script src="assets/js/guided-path.js?v=20261029-2" defer></script>
   <script src="assets/js/uiuc-path.js?v=20260925-3" defer></script>
   <link rel="stylesheet" href="assets/css/regulation-links.css?v=20261029-1">
+  <link rel="stylesheet" href="assets/css/reading-design.css?v=20261208-1">
 </head>
 <body>
   <a class="skip-link" href="#guided-route">跳到学习主线</a>
   <header class="path-header">
     <a class="path-brand" href="index.html" aria-label="Bio/CS 学习路径首页">Bio<span>/</span>CS</a>
-    <nav aria-label="网站导航"><a href="#guided-route" aria-current="page">学习主线</a><a href="textbook.html">系统教材</a><a href="glossary.html">术语解释</a><a href="project-lab.html">Project Lab</a><a href="data-lab.html">Data Lab</a></nav>
+    <nav class="desktop-site-nav" aria-label="网站导航"><a href="#guided-route" aria-current="page">学习主线</a><a href="textbook.html">系统教材</a><a href="glossary.html">术语解释</a><a href="project-lab.html">Project Lab</a><a href="data-lab.html">Data Lab</a></nav><details class="mobile-site-menu"><summary>导航</summary><nav aria-label="手机网站导航"><a href="#guided-route" aria-current="page">学习主线</a><a href="textbook.html">系统教材</a><a href="glossary.html">术语解释</a><a href="project-lab.html">Project Lab</a><a href="data-lab.html">Data Lab</a></nav></details>
     <span class="path-header-meta">UIUC · 2026–2027</span>
   </header>
 
   <main>
     <section class="path-hero" aria-labelledby="path-title">
       <div class="path-hero-copy">
-        <h1 id="path-title">从 DNA 到疾病，<br><em>看懂每一步。</em></h1>
+        <h1 id="path-title">从 DNA 到疾病，<br><em>看懂每一步</em></h1>
         <p class="path-deck">一处 DNA variant 怎样影响 RNA、protein、cell 与 tissue？从零理解机制与测量，最后能用同一套问题解释自己项目里的数据与结论。</p>
-        <div class="path-actions"><a id="hero-resume" href="textbook.html#b01">开始连续主线 →</a><a href="#guided-route">先看学习顺序 ↓</a><a href="foundations-lab.html#mechanism-workbench">交互机制：改参数，看过程</a><a href="singlecell-spatial-lab.html">Single-cell / Spatial 方法实验 →</a><a href="omics-workbench.html">CB_592 → Bulk → Single-cell → Spatial</a></div>
-        <a class="path-route-shortcut" href="project-lab.html#your-project">已经有项目？直接整理自己的证据链 →</a>
+        <div class="path-actions"><a id="hero-resume" href="textbook.html#b01">开始连续主线 →</a><a href="#guided-route">先看学习顺序 ↓</a></div>
       </div>
       <div class="path-hero-visual evidence-ladder" aria-label="从 DNA 变化到患者结果的六层问题；层与层之间需要额外证据">
         <h2>同一个问题，六层证据</h2>
@@ -75,6 +75,14 @@
         <p>每跨一层都需要额外证据，不能自动串成因果链。</p>
       </div>
     </section>
+
+    <nav class="path-lab-links" aria-label="实验与项目入口">
+      <span>动手理解</span>
+      <a href="foundations-lab.html#mechanism-workbench">交互机制：改参数，看过程 →</a>
+      <a href="singlecell-spatial-lab.html">Single-cell / Spatial 方法实验 →</a>
+      <a href="omics-workbench.html">CB_592 → Bulk → Single-cell → Spatial</a>
+      <a href="project-lab.html#your-project">自己的项目与证据链 →</a>
+    </nav>
 
     <section class="guided-route" id="guided-route" aria-labelledby="guided-title">
       <div class="guided-route-intro"><div><h2 id="guided-title">按一条主线学过去。</h2><p>13 个连续单元、78 个先修顺序已核对的核心章节。每一步都回答「上一章为什么是下一章的前提」；每个单元末尾再把知识换成你自己数据中的一个判断。完整 245 章保留为参考库，深入内容按项目需要选读。想集中理解实验模型、TF 或 Ligand–Receptor，可转到下方的 <a href="#regulation-route">调控证据选读路径</a>。</p></div><div class="guided-resume"><span id="guided-progress">载入进度…</span><a id="guided-next" href="textbook.html#b01">从第一步开始 →</a><a href="glossary.html">不认识术语？在这里查，也能在章内点开</a></div></div>
