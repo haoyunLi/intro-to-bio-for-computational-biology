@@ -145,6 +145,11 @@
     const intuition=chapter.intuition||window.BIOCS_INTUITION?.[chapter.id];
     const anchorTerms=(chapter.terms||[]).slice(0,4).map(item=>item[0]);
     const intuitionHTML=intuition?`<div class="book-thesis"><p>${escape(intuition[0])}</p><small>${escape(intuition[1])}</small></div>`:'';
+    const quickLinks = chapter.id === 'rb04' ? `
+      <nav class="chapter-quick-links" aria-label="本章快捷跳转">
+        <a href="#step-rb04-2">查看 Signed target score 计算图 ↓</a>
+        <a href="#step-rb04-4">什么时候用与怎么设置 ↓</a>
+      </nav>` : '';
     const chapterGuide=`<nav class="chapter-story-map" aria-label="本章推理步骤"><span>这一章怎样讲清楚</span><ol>${chapter.sections.map((section,i)=>`<li><a href="#step-${escape(chapter.id)}-${i+1}"><b>${String(i+1).padStart(2,'0')}</b>${escape(section[0])}</a></li>`).join('')}</ol></nav>`;
     const practiceMap={x06:['#regulation','调控逻辑：同时改变 chromatin、TF 与 enhancer contact'],x14:['#vaf','VAF 分母：拖动 purity、CNV、mutant copy 与 CCF'],x18:['project-lab.html#genetics-reasoning','结构变异：把 copy number、purity 与 read-level observation 分开'],x19:['project-lab.html#raw-assay','Allele-specific reasoning：先辨 assay signal 与 mapping bias'],x20:['project-lab.html#claim-builder','QTL 到因果：给每一句结论标 evidence level'],x21:['project-lab.html#integration','Immunogenetics：从 mutation 走到 antigen presentation 与功能'],x22:['project-lab.html#genetics-reasoning','Tumor evolution：沿多个时间点重建有限的 clone hypothesis'],l05:['#dynamics','信号时间：比较 pulse、sustained input 与 feedback']};
     const practice=practiceMap[chapter.id];
@@ -182,7 +187,7 @@
     const regulationLink=regulationLabs[chapter.id]?`<a class="chapter-practice-link" href="regulation-lab.html#${regulationLabs[chapter.id]}">实验模型与调控：改变量、看计算、判断证据 →</a>`:'';
     const pathLabel=routeStep?`主线 ${navigationIndex+1} / ${guided.ids.length} · ${routeStep.unit.title}`:regulationStep?`选读专题 ${navigationIndex+1} / ${navigationIds.length} · 实验模型与调控证据`:`拓展章节 · ${chapter.course.title}`;
     const pathHref=regulationStep?'index.html#regulation-route':'index.html#guided-route';
-    $('#chapter-body').innerHTML = `<div class="book-article"><header class="book-hero"><h1>${escape(chapter.title)}</h1><span class="book-kicker">${escape(chapter.course.title)} · ${escape(chapter.id.toUpperCase())} · ${number+1} / ${chapters.length}</span><p class="book-subtitle">${escape(chapter.subtitle)}</p>${intuitionHTML}<div class="book-context"><a href="${pathHref}">${escape(pathLabel)} ↗</a><p>${escape(uiucStage.year)} · ${escape(uiucStage.title)}</p>${prereq}</div></header>${chapter.id === "d01" ? '<a class="chapter-practice-link" href="#batch-design-exercise">读图练习：同一个差值，能区分 treatment 与 batch 吗？ ↓</a>' : ""}${chapter.intro?`<p class="book-intro">${chapter.intro}</p>`:''}${/^(cb|om|sc)\d+$/.test(chapter.id)?`<a class="chapter-practice-link" href="omics-workbench.html#${({cb02:"alignment",cb07:"ora",om03:"alignment",om04:"normalization",om09:"ora",om10:"gsea",sc06:"pseudobulk",sc07:"gsea",sc08:"spatial",sc09:"spatial",sc10:"spatial",sc11:"spatial",sc12:"spatial"})[chapter.id]||"curriculum"}">到 Omics Workbench：改参数、看中间值、对照课程材料 →</a>`:""}${methodLink}${regulationLink}${visual}${chapterGuide}${readingSections}${dataBridge}${practiceHTML}<div class="book-term-line"><b>本章 English terms</b><span>${anchorTerms.map(item=>escape(item.split(' / ')[0])).join(' · ')}</span></div><details class="book-goals"><summary>读完本章，你应该能做什么？</summary><ul>${chapter.goals.map(g=>`<li>${escape(g)}</li>`).join('')}</ul></details>${terms}${check}${chapter.id === "d01" ? window.BIOCS_PRACTICE.designMarkup() : ""}${transfer}${refs}</div>`;
+    $('#chapter-body').innerHTML = `<div class="book-article"><header class="book-hero"><h1>${escape(chapter.title)}</h1><span class="book-kicker">${escape(chapter.course.title)} · ${escape(chapter.id.toUpperCase())} · ${number+1} / ${chapters.length}</span><p class="book-subtitle">${escape(chapter.subtitle)}</p>${intuitionHTML}${quickLinks}<div class="book-context"><a href="${pathHref}">${escape(pathLabel)} ↗</a><p>${escape(uiucStage.year)} · ${escape(uiucStage.title)}</p>${prereq}</div></header>${chapter.id === "d01" ? '<a class="chapter-practice-link" href="#batch-design-exercise">读图练习：同一个差值，能区分 treatment 与 batch 吗？ ↓</a>' : ""}${chapter.intro?`<p class="book-intro">${chapter.intro}</p>`:''}${/^(cb|om|sc)\d+$/.test(chapter.id)?`<a class="chapter-practice-link" href="omics-workbench.html#${({cb02:"alignment",cb07:"ora",om03:"alignment",om04:"normalization",om09:"ora",om10:"gsea",sc06:"pseudobulk",sc07:"gsea",sc08:"spatial",sc09:"spatial",sc10:"spatial",sc11:"spatial",sc12:"spatial"})[chapter.id]||"curriculum"}">到 Omics Workbench：改参数、看中间值、对照课程材料 →</a>`:""}${methodLink}${regulationLink}${visual}${chapterGuide}${readingSections}${dataBridge}${practiceHTML}<div class="book-term-line"><b>本章 English terms</b><span>${anchorTerms.map(item=>escape(item.split(' / ')[0])).join(' · ')}</span></div><details class="book-goals"><summary>读完本章，你应该能做什么？</summary><ul>${chapter.goals.map(g=>`<li>${escape(g)}</li>`).join('')}</ul></details>${terms}${check}${chapter.id === "d01" ? window.BIOCS_PRACTICE.designMarkup() : ""}${transfer}${refs}</div>`;
     markInlineTerms(chapter);
     $('#chapter-position').textContent = pathLabel;
     if(window.BIOCS_MOTION?.scenes?.some(scene=>scene.chapters.includes(chapter.id))){
@@ -269,12 +274,13 @@
     }
     const retryDesign=e.target.closest('[data-retry-design]');
     if (retryDesign) {window.BIOCS_PRACTICE.stopDesignAnimation();retryDesign.closest('.design-exercise').outerHTML=window.BIOCS_PRACTICE.designMarkup();return;}
-    const link=e.target.closest('.chapter-story-map a');
+    const link=e.target.closest('.chapter-story-map a, .chapter-quick-links a');
     if (!link) return;
+    const target=document.getElementById(link.hash.slice(1));
+    if (!target) return;
     e.preventDefault();
-    const target=document.querySelector(link.getAttribute('href'));
-    target?.scrollIntoView({behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth',block:'start'});
-    target?.focus({preventScroll:true});
+    target.scrollIntoView({behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth',block:'start'});
+    target.focus({preventScroll:true});
   });
   $('#chapter-body').addEventListener('input', e => {
     if (!e.target.matches('[data-treatment-effect]')) return;

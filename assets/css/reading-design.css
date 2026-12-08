@@ -87,6 +87,12 @@ body:has(.book-layout) { background: #fafaf8; }
 .book-thesis { padding-top: 16px; }
 .book-thesis p { font-size: 22px; font-weight: 500; line-height: 1.6; letter-spacing: 0; }
 .book-thesis small { font-size: 14px; line-height: 1.7; margin-top: 8px; }
+.chapter-quick-links { display: flex; flex-wrap: wrap; gap: 4px 24px; margin-top: 12px; }
+.chapter-quick-links a {
+  display: inline-flex; align-items: center; min-height: 44px; padding-block: 8px;
+  color: #125c88; font-size: 14px; line-height: 1.6; text-underline-offset: 4px;
+}
+.chapter-quick-links a:hover { text-decoration: underline; }
 .book-context { font-size: 13px; line-height: 1.7; gap: 8px 24px; margin-top: 16px; }
 .book-context .prereq { font-size: 13px; }
 .book-intro { font-size: 16px; line-height: 1.7; margin: 24px 0; }
