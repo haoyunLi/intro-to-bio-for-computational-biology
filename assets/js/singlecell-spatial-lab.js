@@ -13,11 +13,48 @@
     abundance:{name:'Cell composition',title:'A 的比例下降，A 的绝对数量一定减少了吗？',intro:'三个 paired donors。每位 donor 的 A、B 真正数量固定，只让 T 的 C population 扩增；再选择是否让 T 中 A 更容易被 capture。真实 absolute counts 仅在这个 synthetic system 中已知。',defaults:{expansion:3,capture:1},controls:[['range','expansion','C population expansion in T',1,5,.5],['range','capture','A capture multiplier in T',.5,2,.1]],question:'固定 A/B 数量，只增加 C，A 的比例和 A/B log-ratio 会怎样？',options:['A proportion 下降，但 A/B log-ratio 不变','两者必然一起下降','两者都代表 A absolute count，所以都不变'],answer:0,feedback:'Proportion 的分母包含 C，log-ratio 的参考是 B。它们回答不同问题；差异 capture 会进一步改变这两种测量，donor replication 本身无法修复 selection bias。',use:'比较 conditions 的 cell composition 时，按 sample/donor 聚合 cell-type 或 neighborhood counts，明确 denominator/reference 和 paired design。Milo 关注 overlapping neighborhoods；scCODA 等方法显式处理 compositional structure。',trade:'Cluster-level 方法解释清楚但受 resolution 与 annotation 影响；neighborhood 方法能发现连续状态变化但有重叠检验与复杂 FDR。任何 dissociation/capture bias 都可能混入观测。',settings:'检查每个 sample 的总 cells、rare types、cell-type annotation 一致性、paired status、batch 和参考类别稳定性。不要把全部 cells 合并成一张 2×2 table 后声称 donor-level condition effect。',boundary:'3 个 synthetic donors，只展示测量分母与 paired summaries；没有进行 DA hypothesis test，也没有把 recovered cell numbers 当作组织 absolute abundance。',links:['sc18','r11','sc06'],source:'abundance'},
     validation:{name:'Validation split',title:'预测新邻居、新区域，还是新 donor？',intro:'一个 1D tissue 有 12 个坐标 x=0…11，signal=x。使用只看坐标的 1-nearest-neighbor predictor。Interleaved split、整块留出与新 donor 留出，会让同一 predictor 回答不同问题。',defaults:{strategy:'interleaved',buffer:0,shift:4},controls:[['select','strategy','Evaluation target',[['interleaved','Interleaved spots · 局部插值'],['block','Held-out block · 新区域'],['donor','Held-out donor · 新 donor']]],['range','buffer','Train/test buffer（仅 Block；坐标单位）',0,3,1],['range','shift','New donor signal shift（仅 Donor）',0,6,.5]],question:'随机拆散同一 section 的邻近 spots，能直接证明对新 donor 的泛化吗？',options:['不能，independent unit 和 deployment target 不同','能，test spots 没参与 fitting 就足够','能，只要 held-out spots 超过 20%'],answer:0,feedback:'邻近 observations 共享空间结构，随机 cell/spot split 往往更接近 interpolation。新 region、section、donor 要用匹配的 holdout，preprocessing 和调参也必须留在 training/development folds。',use:'先写模型未来面对什么：同一切片缺失位置、新区域、新 section，还是新 donor。再选择 spatial blocking、buffer、group split 与外部测试。',trade:'Block/donor holdout 更接近跨区域或跨个体目标，但样本更少、误差波动更大，也可能引入 covariate shift。低分不自动表示算法无用；高分不自动覆盖其他部署目标。',settings:'本例 Interleaved 是确定的交错划分，用来说明随机拆分可能产生的邻近关系，并非一次随机 CV。1NN 距离 tie 按较小 x。Block=右半段，buffer 移除邻近训练点；Donor B 与 A 共享坐标但 signal 增加 shift。',boundary:'不同 split 的 test distribution 和 train size 不同，这不是公平算法排行榜。Mean nearest-coordinate distance=0 也不能消除 donor shift；真实验证还需 donor 数量和 uncertainty。',links:['sp08','sc12','cb10'],source:'validation'}
   };
-  const state=Object.fromEntries(Object.entries(config).map(([k,v])=>[k,{...v.defaults}])),answers={},checked={};let active=config[location.hash.slice(1)]?location.hash.slice(1):'graph',timer=null;
+  const topicFromHash = () => {
+    const id = location.hash.slice(1);
+    return Object.hasOwn(config, id) ? id : null;
+  };
+  const state=Object.fromEntries(Object.entries(config).map(([k,v])=>[k,{...v.defaults}])),answers={},checked={};
+  const deconvolutionPresets = {
+    distinguishable: config.deconvolution.defaults,
+    identical: {contrast:0,noise:0}
+  };
+  let active=topicFromHash() || 'graph',timer=null;
   const reduced=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
   function compute(){const s=state[active];return active==='ambient'?M.ambient(s.rho):active==='graph'?M.graph(s.mode,s.radius,s.k,s.alpha,s.steps):active==='integration'?M.integration(s.layout,s.shift,s.strength):active==='deconvolution'?M.deconvolution(s.contrast,s.noise):active==='abundance'?M.abundance(s.expansion,s.capture):M.validation(s.strategy,s.buffer,s.shift);}
   const text=(x,y,value,extra='')=>`<text x="${x}" y="${y}" ${extra}>${esc(value)}</text>`;
-  function plot(label,body,h=360){return `<p class="ow-scroll-hint">图较宽，可左右滑动；聚焦后也可用左右方向键。</p><div class="ow-plot" role="region" aria-label="${esc(label)}；可横向滚动" tabindex="0"><svg viewBox="0 0 640 ${h}" role="img" aria-label="${esc(label)}">${body}</svg></div>`;}
+  function plot(label,body,height=360){return {label,body,height};}
+  function deconvolutionOverview(r) {
+    const ymax = Math.max(.5, ...r.grid.map(({loss}) => loss));
+    const x = w => 8 + w * 224;
+    const y = loss => 100 - loss / ymax * 90;
+    const points = r.grid.map(({w,loss}) => `${x(w)},${y(loss)}`).join(' ');
+    const [left,right] = r.range;
+    const threshold = y(r.bestLoss + .1);
+    return `<figcaption>Loss profile · A fraction 0–1</figcaption>
+      <div class="methods-loss-chart">
+        <div class="methods-loss-axis"><span>${f(ymax,1)}</span><span>0</span></div>
+        <div>
+          <svg viewBox="0 0 240 108" preserveAspectRatio="none" role="img" aria-label="Loss across A fractions 0 to 1. Near-fit range ${f(left)} to ${f(right)}. Known fraction 0.65.">
+            <rect x="${x(left)}" y="10" width="${x(right)-x(left)}" height="90" fill="#dbe9f6"/>
+            <path d="M8 10H232M8 100H232" fill="none" stroke="${C.pale}"/>
+            <path d="M8 ${threshold}H232" stroke="${C.gray}" stroke-dasharray="3 3"/>
+            <path d="M${x(r.truth)} 10V100" stroke="${C.warm}" stroke-dasharray="6 4"/>
+            <polyline points="${points}" fill="none" stroke="${C.blue}" stroke-width="2"/>
+            ${r.fitted===null?'':`<circle cx="${x(r.fitted)}" cy="${y(r.bestLoss)}" r="3" fill="${C.blue}"/>`}
+          </svg>
+          <div class="methods-loss-ticks"><span>0</span><span>0.5</span><span>1</span></div>
+        </div>
+      </div>
+      <ul class="methods-loss-legend">
+        <li class="methods-loss-truth">已知 A fraction 0.65</li>
+        <li class="methods-loss-range">Near-fit ${f(left)}–${f(right)}</li>
+        <li class="methods-loss-tolerance">最小 loss + 0.1</li>
+      </ul>`;
+  }
   const table=(heads,rows)=>`<div class="ow-table" role="region" aria-label="中间数值表，可横向滚动" tabindex="0"><table><thead><tr>${heads.map(h=>`<th scope="col">${esc(h)}</th>`).join('')}</tr></thead><tbody>${rows.map(row=>`<tr>${row.map(v=>`<td>${esc(v)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
   function presentation(r){
     const s=state[active];
@@ -41,8 +78,22 @@
   function controls(c){return `<div class="ow-controls">${c.controls.map(([kind,key,label,a,b,step])=>kind==='select'?`<label>${esc(label)}<select data-param="${key}" aria-label="${esc(label)}">${a.map(([v,t])=>`<option value="${v}" ${String(state[active][key])===v?'selected':''}>${esc(t)}</option>`).join('')}</select></label>`:`<label>${esc(label)} <output data-value="${key}">${state[active][key]}</output><input type="range" data-param="${key}" aria-label="${esc(label)}" min="${a}" max="${b}" step="${step}" value="${state[active][key]}"></label>`).join('')}</div>`;}
   function stop(){if(timer)clearInterval(timer);timer=null;const b=host.querySelector('[data-play]');if(b){b.textContent='播放';b.setAttribute('aria-pressed','false');}host.querySelector('.ow-readout')?.setAttribute('aria-live','polite');}
   function update() {
-    const result = presentation(compute());
-    host.querySelector('.ow-figures').innerHTML = result.visual;
+    const computed = compute();
+    const result = presentation(computed);
+    // Keep the scroll region (and its keyboard focus) while replacing the marks.
+    const plotRegion = host.querySelector('.ow-plot');
+    const svg = plotRegion.querySelector('svg');
+    plotRegion.setAttribute('aria-label', `${result.visual.label}；可横向滚动`);
+    svg.setAttribute('aria-label', result.visual.label);
+    svg.setAttribute('viewBox', `0 0 640 ${result.visual.height}`);
+    svg.innerHTML = result.visual.body;
+    if (active === 'deconvolution') {
+      host.querySelector('.methods-deconv-overview').innerHTML = deconvolutionOverview(computed);
+      host.querySelectorAll('[data-preset]').forEach(button => {
+        const preset = deconvolutionPresets[button.dataset.preset];
+        button.setAttribute('aria-pressed', String(computed.contrast === preset.contrast && computed.noise === preset.noise));
+      });
+    }
     host.querySelector('.ow-readout').innerHTML = result.values.map(([label, value]) =>
       `<div><dt>${esc(label)}</dt><dd>${esc(value)}</dd></div>`
     ).join('');
@@ -50,7 +101,9 @@
     host.querySelector('.ow-steps').innerHTML = result.steps.map(value => `<li>${esc(value)}</li>`).join('');
     host.querySelector('.methods-numbers').innerHTML = result.numeric;
     const warning = host.querySelector('.methods-warning');
-    warning.textContent = result.warning;
+    warning.textContent = active === 'deconvolution' && computed.contrast === 0 && computed.noise === 0
+      ? `最小 loss 仍是 ${f(computed.bestLoss,3)}，但 A fraction 从 0 到 1 的拟合完全一样。 ${result.warning}`
+      : result.warning;
     warning.hidden = !result.warning;
     host.querySelectorAll('[data-value]').forEach(output => {
       output.textContent = state[active][output.dataset.value];
@@ -72,9 +125,23 @@
     stop();
     const c = config[active];
     const isGraph = active === 'graph';
-    const hasAdjacentReadout = isGraph || active === 'deconvolution';
+    const isDeconvolution = active === 'deconvolution';
+    const hasAdjacentReadout = isGraph || isDeconvolution;
     const readout = '<dl class="ow-readout" aria-live="polite"></dl>';
-    const figure = '<div class="ow-figures"></div>';
+    const warning = '<p class="methods-warning" role="status" hidden></p>';
+    const presets = `<div class="ow-actions methods-presets" role="group" aria-label="Reference 预设">
+      <button type="button" data-preset="distinguishable" aria-pressed="false">默认 reference</button>
+      <button type="button" data-preset="identical" aria-pressed="false">相同 reference</button>
+    </div>`;
+    const figure = `<div class="ow-figures${isDeconvolution?' methods-deconv-figures':''}" data-open="false">
+      ${isDeconvolution?`<figure class="methods-deconv-overview"></figure>
+        <button type="button" class="methods-figure-toggle" data-toggle-figure aria-expanded="false" aria-controls="methods-full-plot">展开完整图</button>`:''}
+      <div id="methods-full-plot">
+        <p class="ow-scroll-hint">图较宽，可左右滑动；聚焦后也可用左右方向键。</p>
+        <div class="ow-plot" role="region" tabindex="0"><svg role="img"></svg></div>
+      </div>
+    </div>`;
+    const target = `id="${active}" class="methods-parameter-target" tabindex="-1" role="region" aria-label="${c.name} 参数"`;
     const graphControls = `
       <div class="ow-actions" role="group" aria-label="Smoothing 播放控制">
         <button type="button" data-back>上一步</button>
@@ -85,19 +152,49 @@
     tabs.innerHTML = Object.entries(config).map(([id, option]) =>
       `<button data-topic="${id}" aria-pressed="${id === active}">${option.name}</button>`
     ).join('');
-    host.innerHTML = `<h3>${c.title}</h3><p class="ow-explain">${c.intro}</p><fieldset class="ow-check"><legend>先预测：${c.question}</legend>${c.options.map((v,i)=>`<label><input type="radio" name="method-answer" value="${i}" ${answers[active]===i?'checked':''}>${v}</label>`).join('')}<button data-check ${answers[active]===undefined?'disabled':''}>检查与解释</button><p class="ow-feedback" role="status">${checked[active]?(answers[active]===c.answer?'判断正确。':'再检查输入与推断边界。')+c.feedback:''}</p></fieldset>${hasAdjacentReadout ? `<div class="methods-graph-workspace">
-      ${controls(c)}
+    host.innerHTML = `<h3>${c.title}</h3><p class="ow-explain">${c.intro}</p><fieldset class="ow-check"><legend>先预测：${c.question}</legend>${c.options.map((v,i)=>`<label><input type="radio" name="method-answer" value="${i}" ${answers[active]===i?'checked':''}>${v}</label>`).join('')}<button data-check ${answers[active]===undefined?'disabled':''}>检查与解释</button><p class="ow-feedback" role="status">${checked[active]?(answers[active]===c.answer?'判断正确。':'再检查输入与推断边界。')+c.feedback:''}</p></fieldset><div ${target}>${hasAdjacentReadout ? `<div class="methods-graph-workspace">
+      <div>${isDeconvolution ? '<h4 class="methods-parameter-title">Deconvolution · 参数</h4>'+presets : ''}${controls(c)}</div>
       <div class="methods-graph-result">
         ${isGraph ? '<p class="methods-graph-step">Smoothing · 第 <span data-graph-step>0</span> / 8 步</p>' : ''}
         ${readout}
-        ${isGraph ? graphControls : ''}
+        ${isGraph ? graphControls : warning}
       </div>
-    </div>${figure}` : `${controls(c)}${figure}${readout}`}
-    <p class="methods-warning" role="status" hidden></p><p class="ow-equation"></p><h4>一步一步算</h4><ol class="ow-steps"></ol><div class="methods-numbers"></div><div class="ow-actions"><button data-reset>重置参数与预测</button></div><div class="methods-columns"><section><h4>什么时候用</h4><p>${c.use}</p></section><section><h4>优势与代价</h4><p>${c.trade}</p></section></div><details class="ow-settings"><summary>怎样设置、排错和迁移到真实方法？</summary><p>${c.settings}</p></details><p class="ow-boundary">${c.boundary}</p><p class="ow-source">依据：<a target="_blank" rel="noopener noreferrer" href="${source[c.source][1]}">${source[c.source][0]}</a> · 深入章节：${c.links.map(id=>`<a href="textbook.html#${id}">${id.toUpperCase()}</a>`).join(' · ')}</p>`;
+    </div>` : controls(c)}</div>${figure}${hasAdjacentReadout ? '' : readout}
+    ${isDeconvolution?'':warning}<p class="ow-equation"></p><h4>一步一步算</h4><ol class="ow-steps"></ol><div class="methods-numbers"></div><div class="ow-actions"><button data-reset>重置参数与预测</button></div><div class="methods-columns"><section><h4>什么时候用</h4><p>${c.use}</p></section><section><h4>优势与代价</h4><p>${c.trade}</p></section></div><details class="ow-settings"><summary>怎样设置、排错和迁移到真实方法？</summary><p>${c.settings}</p></details><p class="ow-boundary">${c.boundary}</p><p class="ow-source">依据：<a target="_blank" rel="noopener noreferrer" href="${source[c.source][1]}">${source[c.source][0]}</a> · 深入章节：${c.links.map(id=>`<a href="textbook.html#${id}">${id.toUpperCase()}</a>`).join(' · ')}</p>`;
     if (isGraph) host.querySelector('[data-play]').disabled = reduced();
     update();
     if (focus) document.querySelector(focus)?.focus({preventScroll:true});
   }
+  function jumpToTopic() {
+    const id = topicFromHash();
+    if (!id) return;
+    if (active !== id) {
+      active = id;
+      render();
+    }
+    const target = document.getElementById(id);
+    target.focus({preventScroll:true});
+    target.scrollIntoView({behavior:'instant',block:'start'});
+  }
+  window.addEventListener('hashchange', jumpToTopic);
+  host.addEventListener('click', e => {
+    const button = e.target.closest('button');
+    if (!button) return;
+    if (button.hasAttribute('data-toggle-figure')) {
+      const figures = host.querySelector('.ow-figures');
+      const open = figures.dataset.open !== 'true';
+      figures.dataset.open = String(open);
+      button.setAttribute('aria-expanded', String(open));
+      button.textContent = open ? '收起完整图' : '展开完整图';
+    }
+    if (button.dataset.preset) {
+      Object.assign(state.deconvolution, deconvolutionPresets[button.dataset.preset]);
+      host.querySelectorAll('[data-param]').forEach(input => {
+        input.value = state.deconvolution[input.dataset.param];
+      });
+      update();
+    }
+  });
   tabs.addEventListener('click',e=>{const b=e.target.closest('[data-topic]');if(!b)return;active=b.dataset.topic;render(`[data-topic="${active}"]`);history.replaceState(null,'',`#${active}`);});
   host.addEventListener('input',e=>{const k=e.target.dataset.param;if(!k)return;stop();state[active][k]=e.target.type==='range'?Number(e.target.value):e.target.value;if(active==='graph')state.graph.steps=0;update();});
   host.addEventListener('change',e=>{if(e.target.name==='method-answer'){answers[active]=Number(e.target.value);checked[active]=false;host.querySelector('[data-check]').disabled=false;host.querySelector('.ow-feedback').textContent='';}});
@@ -106,26 +203,27 @@
   const guide=[
     ['Droplets 是否含 cell？','EmptyDrops · unfiltered UMI matrix','能保留低 RNA 的真实 cells；不等同于 doublet/ambient correction。','检查 ambient pool、FDR、knee 与 empty-droplet 假设。','sc13'],
     ['一个 barcode 是否混了两类 cells？','scDblFinder / Scrublet · per-capture counts','Artificial doublets 提供对照；homotypic doublets 更难辨认。','按 capture 建模、expected rate、threshold sensitivity；保留 markers 检查。','sc14'],
-    ['怎样找到稳定的 cell states？','HVG → PCA → neighbors → Leiden','能压缩噪声；HVG、PC、k 与 resolution 都影响 graph。','比较 Jaccard / stability、rare markers、batch 与多 seeds。','sc15'],
-    ['Batch alignment 还是 biology correction？','Harmony / RPCA / scVI · embedding or counts','共享状态可对齐；完全混杂和缺失状态不能靠 mixing 解决。','输入层、batch covariate、latent dimensions、biology conservation。','sc16'],
+    ['怎样找到稳定的 cell states？','HVG → PCA → neighbors → Leiden','能压缩噪声；HVG、PC、k 与 resolution 都影响 graph。','比较 Jaccard / stability、rare markers、batch 与多 seeds。','sc15','graph'],
+    ['Batch alignment 还是 biology correction？','Harmony / RPCA / scVI · embedding or counts','共享状态可对齐；完全混杂和缺失状态不能靠 mixing 解决。','输入层、batch covariate、latent dimensions、biology conservation。','sc16','integration'],
     ['Reference 没有这个类型怎么办？','Label transfer / scANVI · query + reference','快速复用 annotation；最高分也可能来自不完整 reference。','Score、margin、distance/OOD 与 abstain；验证 unseen donors。','sc17'],
-    ['Composition / substate 丰度变了吗？','scCODA / Milo · sample × type/neighborhood','显式处理组成或连续状态；参考选择/重叠检验有代价。','Replicates、reference、neighborhood size、design 与 testing family。','sc18'],
+    ['Composition / substate 丰度变了吗？','scCODA / Milo · sample × type/neighborhood','显式处理组成或连续状态；参考选择/重叠检验有代价。','Replicates、reference、neighborhood size、design 与 testing family。','sc18','abundance'],
     ['连续变化的方向是什么？','Slingshot / PAGA · embeddings + root','给出候选 trajectory；root 和 topology 决定排序。','Root evidence、branch stability、time points；不是直接 lineage。','sc19'],
     ['如何结合 RNA / ADT / ATAC？','WNN / TF-IDF + LSI · matched modalities','互补测量；modality quality、depth 与 batch 会主导距离。','各 modality 的 normalization、dimensions、weights 与 missingness。','sc20'],
-    ['Mixed spots 中有哪些 cell types？','RCTD / Cell2location / Tangram','Reference 信息可解释；mapping 与 abundance 不是同一 output。','Gene overlap、reference completeness、priors、residual 与 uncertainty。','sp01'],
+    ['Mixed spots 中有哪些 cell types？','RCTD / Cell2location / Tangram','Reference 信息可解释；mapping 与 abundance 不是同一 output。','Gene overlap、reference completeness、priors、residual 与 uncertainty。','sp01','deconvolution'],
     ['图像和 transcripts 对齐了吗？','Rigid / affine / nonrigid registration','更复杂可拟合形变；也可能过拟合 landmarks。','单位、方向、held-out target registration error；不只看训练点。','sp02'],
     ['RNA 属于哪个 cell？','Cellpose / watershed / Baysor / Proseg','图像边界和分子证据互补；split、merge 与 unassigned 都重要。','Image channel、scale、priors、boundaries、assignment sensitivity。','sp03'],
     ['哪些 genes 有空间结构？','Moran / SPARK-X · counts + coordinates','检测空间模式；library size、density 与 cell composition 也能产生结构。','Coordinate units、spatial null、covariates、完整 FDR family。','sp05'],
-    ['组织里有哪些 domains？','BayesSpace / spatial smoothing · expression + graph','利用局部相似性；过度平滑会吞掉边界与 rare regions。','Neighborhood、resolution、smoothing strength 与 histology 对照。','sp06'],
+    ['组织里有哪些 domains？','BayesSpace / spatial smoothing · expression + graph','利用局部相似性；过度平滑会吞掉边界与 rare regions。','Neighborhood、resolution、smoothing strength 与 histology 对照。','sp06','graph'],
     ['哪些细胞可能传递信号？','CellChat / NicheNet · expression + context','生成候选 communication；共表达与空间共变不是传递证据。','Complex expression、可达距离、null、targets 与 perturbation。','sp07'],
-    ['能否用于新 section / donor？','Spatial blocks / group holdout','贴近真实 deployment；样本少、shift 大时 uncertainty 更高。','先划分，再 fit preprocessing/调参；报告 coverage 与外部验证。','sp08']
+    ['能否用于新 section / donor？','Spatial blocks / group holdout','贴近真实 deployment；样本少、shift 大时 uncertainty 更高。','先划分，再 fit preprocessing/调参；报告 coverage 与外部验证。','sp08','validation']
   ];
-  document.querySelector('#methods-guide').innerHTML = guide.map(([question, method, tradeoff, setup, id]) => `
+  const labLink = topic => topic ? `<a class="methods-lab-link" href="#${topic}">打开实验参数 →</a>` : '';
+  document.querySelector('#methods-guide').innerHTML = guide.map(([question, method, tradeoff, setup, id, topic]) => `
     <tr>
-      <th scope="row"><a href="textbook.html#${id}">${esc(question)}</a></th>
+      <th scope="row"><a href="textbook.html#${id}">${esc(question)}</a>${labLink(topic)}</th>
       <td>${esc(method)}</td><td>${esc(tradeoff)}</td><td>${esc(setup)}</td>
     </tr>`).join('');
-  document.querySelector('#methods-guide-mobile').innerHTML = guide.map(([question, method, tradeoff, setup, id]) => `
+  document.querySelector('#methods-guide-mobile').innerHTML = guide.map(([question, method, tradeoff, setup, id, topic]) => `
     <details>
       <summary>${esc(question)}</summary>
       <dl>
@@ -134,6 +232,8 @@
         <dt>先检查与调什么</dt><dd>${esc(setup)}</dd>
       </dl>
       <a href="textbook.html#${id}">阅读 ${id.toUpperCase()} 章节 →</a>
+      ${labLink(topic)}
     </details>`).join('');
   render();
+  if (topicFromHash()) requestAnimationFrame(jumpToTopic);
 })();

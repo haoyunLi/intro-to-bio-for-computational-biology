@@ -30,7 +30,13 @@ for (const [query, text] of [
   ['TF', 'Transcription Factor activity'], ['LR', 'Ligand–Receptor evidence'],
   ['GRN', 'Gene Regulatory Network'], ['enhanse', 'Enhancer–Gene linking'],
   ['somatic', 'Somatic / Germline'], ['谱系', '先确认细胞谱系'],
+  ['去卷积', 'Spatial deconvolution and cell mapping'],
+  ['反卷积', 'Deconvolution and near-fit weights'],
+  ['细胞类型去卷积', 'Deconvolution with Cell2location'],
+  ['批次校正', 'Batch alignment across donors'],
+  ['空间转录组', 'An introduction to spatial transcriptomics'],
 ]) assert.ok(matches(text, query), query);
+assert.ok(!matches('No relevant terms', 'constructor'), 'Search accepts arbitrary text including object property names');
 assert.ok(!matches('Control or endpoint', 'LR'), 'Short acronyms do not match arbitrary substrings');
 assert.ok(!matches('Nothing matching', '<script>'), 'Search is literal text');
 assert.ok(matches('Anything', ''), 'Clearing search restores all entries');

@@ -181,7 +181,7 @@
     const transfer = routeStep && routeStep.index === routeStep.unit.core.length - 1 ? `<section class="chapter-transfer" aria-label="把本单元应用到自己的数据"><span>单元 ${String(routeStep.unitIndex + 1).padStart(2,'0')} · 主线最后一章</span><h2>把这一步用在自己的数据上</h2><p>${escape(routeStep.unit.transfer[0])}</p><a href="${escape(routeStep.unit.transfer[1])}">去整理自己的项目 →</a></section>` : '';
     const refs = `<section class="book-sources"><h2>来源与继续阅读</h2><ol>${[...sourceKeys].map(key=>`<li>${sourceLink(key)}</li>`).join('')}</ol></section>`;
     const prereq = chapter.prereq?.length ? `<p class="prereq">建议先读：${chapter.prereq.map(id=>`<a href="#${escape(id)}">${escape(byId.get(id)?.title||id)}</a>`).join(' · ')}</p>` : '<p class="prereq">不要求生物学前置知识。</p>';
-    const methodLabs={sc13:'ambient',sc15:'graph',sc16:'integration',sc18:'abundance',sp01:'deconvolution',sp04:'graph',sp05:'graph',sp06:'graph',sp08:'validation'};
+    const methodLabs={sc13:'ambient',sc15:'graph',sc16:'integration',sc18:'abundance',sc12:'deconvolution',sp01:'deconvolution',sp04:'graph',sp05:'graph',sp06:'graph',sp08:'validation'};
     const methodLink=methodLabs[chapter.id]?`<a class="chapter-practice-link" href="singlecell-spatial-lab.html#${methodLabs[chapter.id]}">方法实验：改变参数、检查中间值与失败情形 →</a>`:'';
     const regulationLabs={rb01:'models',rb02:'models',rb03:'lineage',rb04:'motif',rb05:'enhancer',rb06:'complex',rb07:'lr',rb08:'models',x06:'motif',x14:'lineage',l06:'lr'};
     const regulationLink=regulationLabs[chapter.id]?`<a class="chapter-practice-link" href="regulation-lab.html#${regulationLabs[chapter.id]}">实验模型与调控：改变量、看计算、判断证据 →</a>`:'';
