@@ -20,7 +20,63 @@
     return Object.hasOwn(config, id) ? id : null;
   };
   const state=Object.fromEntries(Object.entries(config).map(([k,v])=>[k,{...v.defaults}])),answers={},checked={};
-  const chartViews = Object.fromEntries(Object.keys(config).map(id => [id,{open:false,left:0}]));
+  const chartViews = Object.fromEntries(Object.keys(config).map(id => [id,{open:false,left:0,full:false}]));
+  const experimentKey = id => `biocs.methods-experiment.v1.${id}`;
+  function loadExperiment(id) {
+    let saved;
+    try {
+      const raw = sessionStorage.getItem(experimentKey(id));
+      if (raw === null) return false;
+      saved = JSON.parse(raw);
+    } catch {
+      return false;
+    }
+    if (!saved || typeof saved !== 'object') return false;
+    const topic = config[id];
+    const params = {...topic.defaults};
+    for (const [kind,key, ,min,max,step] of topic.controls) {
+      const value = saved.params?.[key];
+      if (kind === 'select' ? min.some(([option]) => option === value)
+        : Number.isFinite(value) && value >= min && value <= max
+          && Math.abs((value-min)/step - Math.round((value-min)/step)) < 1e-8) {
+        params[key] = value;
+      }
+    }
+    const steps = saved.params?.steps;
+    if (id === 'graph' && Number.isInteger(steps) && steps >= 0 && steps <= 8) params.steps = steps;
+    state[id] = params;
+    delete answers[id];
+    if (Number.isInteger(saved.answer) && saved.answer >= 0 && saved.answer < topic.options.length) {
+      answers[id] = saved.answer;
+    }
+    checked[id] = answers[id] !== undefined && saved.checked === true;
+    const left = saved.chart?.left;
+    chartViews[id] = {
+      open: saved.chart?.open === true,
+      left: Number.isFinite(left) && left > 0 ? left : 0,
+      full: saved.chart?.full === true || left > 0
+    };
+    return true;
+  }
+  function saveExperiment() {
+    try {
+      sessionStorage.setItem(experimentKey(active), JSON.stringify({
+        params:state[active], answer:answers[active], checked:checked[active], chart:chartViews[active]
+      }));
+    } catch {
+      // Controls still work in the current document if storage is unavailable.
+    }
+  }
+  function syncInputs() {
+    host.querySelector('[data-switch-topic]').value = active;
+    host.querySelectorAll('[data-param]').forEach(input => {
+      input.value = state[active][input.dataset.param];
+    });
+    host.querySelectorAll('input[name="method-answer"]').forEach(input => {
+      input.checked = Number(input.value) === answers[active];
+    });
+  }
+  for (const id of Object.keys(config)) loadExperiment(id);
   const deconvolutionPresets = {
     distinguishable: config.deconvolution.defaults,
     identical: {contrast:0,noise:0}
@@ -81,6 +137,7 @@
   function controls(c){return `<div class="ow-controls">${c.controls.map(([kind,key,label,a,b,step])=>kind==='select'?`<label>${esc(label)}<select data-param="${key}" aria-label="${esc(label)}">${a.map(([v,t])=>`<option value="${v}" ${String(state[active][key])===v?'selected':''}>${esc(t)}</option>`).join('')}</select></label>`:`<label>${esc(label)} <output data-value="${key}">${state[active][key]}</output><input type="range" data-param="${key}" aria-label="${esc(label)}" min="${a}" max="${b}" step="${step}" value="${state[active][key]}"></label>`).join('')}</div>`;}
   function stop(){if(timer)clearInterval(timer);timer=null;const b=host.querySelector('[data-play]');if(b){b.textContent='播放';b.setAttribute('aria-pressed','false');}host.querySelector('.ow-readout')?.setAttribute('aria-live','polite');}
   function update() {
+    syncInputs();
     const computed = compute();
     const result = presentation(computed);
     // Keep the scroll region (and its keyboard focus) while replacing the marks.
@@ -186,6 +243,10 @@
     const plot = host.querySelector('.ow-plot');
     if (plot.getClientRects().length) plot.scrollLeft = chartViews[active].left;
   }
+  function updateExperiment() {
+    update();
+    saveExperiment();
+  }
   function jumpTo(target) {
     target.focus({preventScroll:true});
     target.scrollIntoView({behavior:'instant',block:'start'});
@@ -211,10 +272,43 @@
   host.addEventListener('scroll', e => {
     const plot = e.target;
     if (plot.matches('.ow-plot') && plot.getClientRects().length && plot.scrollWidth > plot.clientWidth) {
-      chartViews[active].left = plot.scrollLeft;
+      const view = chartViews[active];
+      if (view.left === plot.scrollLeft) return;
+      view.left = plot.scrollLeft;
+      view.full = true;
+      saveExperiment();
     }
   },true);
+  function rememberFullChart(event) {
+    if (event.target.closest('.ow-plot') && !chartViews[active].full) {
+      chartViews[active].full = true;
+      saveExperiment();
+    }
+  }
+  host.addEventListener('focusin', rememberFullChart);
+  host.addEventListener('pointerdown', rememberFullChart);
   window.addEventListener('hashchange', jumpToTopic);
+  window.addEventListener('pageshow', event => {
+    // History traversal may restore native form values after pageshow.
+    setTimeout(() => {
+      if (event.persisted) {
+        const previous = JSON.stringify([state[active], answers[active], checked[active], chartViews[active]]);
+        for (const id of Object.keys(config)) loadExperiment(id);
+        const latest = JSON.stringify([state[active], answers[active], checked[active], chartViews[active]]);
+        if (previous !== latest) render();
+      }
+      syncInputs();
+      restoreChartScroll();
+    }, 0);
+  });
+  window.addEventListener('pagehide', () => {
+    stop();
+    const plot = host.querySelector('.ow-plot');
+    if (plot.getClientRects().length && plot.scrollWidth > plot.clientWidth) {
+      chartViews[active].left = plot.scrollLeft;
+    }
+    saveExperiment();
+  });
   host.addEventListener('click', e => {
     const button = e.target.closest('button');
     if (!button) return;
@@ -226,20 +320,18 @@
       button.setAttribute('aria-expanded', String(open));
       button.textContent = open ? '收起完整图' : '展开完整图';
       if (open) restoreChartScroll();
+      saveExperiment();
     }
     if (button.hasAttribute('data-jump-chart')) {
       const plot = host.querySelector('.ow-plot');
-      jumpTo(chartViews[active].left > 0 && plot.getClientRects().length ? plot : host.querySelector('#methods-chart'));
+      jumpTo(chartViews[active].full && plot.getClientRects().length ? plot : host.querySelector('#methods-chart'));
     }
     if (button.hasAttribute('data-jump-parameters')) {
       jumpTo(document.getElementById(active));
     }
     if (button.dataset.preset) {
       Object.assign(state.deconvolution, deconvolutionPresets[button.dataset.preset]);
-      host.querySelectorAll('[data-param]').forEach(input => {
-        input.value = state.deconvolution[input.dataset.param];
-      });
-      update();
+      updateExperiment();
     }
   });
   tabs.addEventListener('click', e => {
@@ -248,10 +340,59 @@
   });
   host.addEventListener('change', e => {
     if (e.target.hasAttribute('data-switch-topic')) switchTopic(e.target.value);
+    if (e.target.name === 'method-answer') {
+      answers[active] = Number(e.target.value);
+      checked[active] = false;
+      host.querySelector('[data-check]').disabled = false;
+      host.querySelector('.ow-feedback').textContent = '';
+      saveExperiment();
+    }
   });
-  host.addEventListener('input',e=>{const k=e.target.dataset.param;if(!k)return;stop();state[active][k]=e.target.type==='range'?Number(e.target.value):e.target.value;if(active==='graph')state.graph.steps=0;update();});
-  host.addEventListener('change',e=>{if(e.target.name==='method-answer'){answers[active]=Number(e.target.value);checked[active]=false;host.querySelector('[data-check]').disabled=false;host.querySelector('.ow-feedback').textContent='';}});
-  host.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.hasAttribute('data-check')){checked[active]=true;host.querySelector('.ow-feedback').textContent=(answers[active]===config[active].answer?'判断正确。':'再检查输入与推断边界。')+config[active].feedback;}if(b.hasAttribute('data-reset')){state[active]={...config[active].defaults};delete answers[active];checked[active]=false;render('[data-reset]');}if(b.hasAttribute('data-next')||b.hasAttribute('data-back')){stop();state.graph.steps=Math.max(0,Math.min(8,state.graph.steps+(b.hasAttribute('data-next')?1:-1)));update();}if(b.hasAttribute('data-play')){if(timer){stop();return;}if(reduced())return;state.graph.steps=0;update();b.textContent='暂停';b.setAttribute('aria-pressed','true');host.querySelector('.ow-readout').setAttribute('aria-live','off');timer=setInterval(()=>{if(document.hidden||reduced()){stop();return;}state.graph.steps++;update();if(state.graph.steps>=8)stop();},800);}});
+  host.addEventListener('input', e => {
+    const key = e.target.dataset.param;
+    if (!key) return;
+    stop();
+    state[active][key] = e.target.type === 'range' ? Number(e.target.value) : e.target.value;
+    if (active === 'graph') state.graph.steps = 0;
+    updateExperiment();
+  });
+  host.addEventListener('click', e => {
+    const button = e.target.closest('button');
+    if (!button) return;
+    if (button.hasAttribute('data-check')) {
+      checked[active] = true;
+      host.querySelector('.ow-feedback').textContent =
+        (answers[active] === config[active].answer ? '判断正确。' : '再检查输入与推断边界。') + config[active].feedback;
+      saveExperiment();
+    }
+    if (button.hasAttribute('data-reset')) {
+      state[active] = {...config[active].defaults};
+      delete answers[active];
+      checked[active] = false;
+      saveExperiment();
+      render('[data-reset]');
+    }
+    if (button.hasAttribute('data-next') || button.hasAttribute('data-back')) {
+      stop();
+      state.graph.steps = Math.max(0, Math.min(8, state.graph.steps + (button.hasAttribute('data-next') ? 1 : -1)));
+      updateExperiment();
+    }
+    if (button.hasAttribute('data-play')) {
+      if (timer) { stop(); return; }
+      if (reduced()) return;
+      state.graph.steps = 0;
+      updateExperiment();
+      button.textContent = '暂停';
+      button.setAttribute('aria-pressed','true');
+      host.querySelector('.ow-readout').setAttribute('aria-live','off');
+      timer = setInterval(() => {
+        if (document.hidden || reduced()) { stop(); return; }
+        state.graph.steps++;
+        updateExperiment();
+        if (state.graph.steps >= 8) stop();
+      },800);
+    }
+  });
   document.addEventListener('visibilitychange',()=>{if(document.hidden)stop();});matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change',()=>{stop();const b=host.querySelector('[data-play]');if(b)b.disabled=reduced();});
   const guide=[
     ['Droplets 是否含 cell？','EmptyDrops · unfiltered UMI matrix','能保留低 RNA 的真实 cells；不等同于 doublet/ambient correction。','检查 ambient pool、FDR、knee 与 empty-droplet 假设。','sc13'],
