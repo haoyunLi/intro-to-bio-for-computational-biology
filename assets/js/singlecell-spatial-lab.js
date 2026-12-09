@@ -3,6 +3,8 @@
   const M=window.BIOCS_METHODS_MATH,host=document.querySelector('#methods-lab'),tabs=document.querySelector('#methods-tabs');
   const C={blue:'#1b55b5',teal:'#08766e',warm:'#a44920',gray:'#71839b',pale:'#d6e4f5'};
   const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const reading = window.BIOCS_CHAPTER_NAV.experimentSource(new URLSearchParams(location.search));
+  const returnLink = reading ? `<a class="methods-course-return" href="${esc(reading.href)}">返回原课程 <span>${esc(reading.title)}</span></a>` : '';
   const f=(v,d=2)=>v===null?'Not identifiable':Number(v).toFixed(d),avg=a=>a.reduce((s,x)=>s+x,0)/a.length;
   const source={ambient:['OSCA · Ambient contamination','https://bioconductor.org/books/release/OSCA.multisample/ambient-problems.html'],graph:['Squidpy · Radius graph','https://squidpy.readthedocs.io/en/stable/api/squidpy.gr.spatial_neighbors_radius.html'],integration:['Seurat · Integration methods','https://satijalab.org/seurat/articles/seurat5_integration'],deconvolution:['Cell2location · Reference and spatial mapping','https://cell2location.readthedocs.io/en/latest/notebooks/cell2location_tutorial.html'],abundance:['OSCA · Differential abundance','https://bioconductor.org/books/release/OSCA.multisample/differential-abundance.html'],validation:['scikit-learn · Grouped cross-validation','https://scikit-learn.org/stable/modules/cross_validation.html#cross-validation-iterators-for-grouped-data']};
   const config={
@@ -101,10 +103,13 @@
     host.querySelector('.ow-steps').innerHTML = result.steps.map(value => `<li>${esc(value)}</li>`).join('');
     host.querySelector('.methods-numbers').innerHTML = result.numeric;
     const warning = host.querySelector('.methods-warning');
-    warning.textContent = active === 'deconvolution' && computed.contrast === 0 && computed.noise === 0
-      ? `最小 loss 仍是 ${f(computed.bestLoss,3)}，但 A fraction 从 0 到 1 的拟合完全一样。 ${result.warning}`
-      : result.warning;
+    warning.textContent = result.warning;
     warning.hidden = !result.warning;
+    if (active === 'deconvolution') {
+      host.querySelector('.methods-fit-summary').textContent = computed.contrast === 0
+        ? '所有比例的 loss 相同。'
+        : computed.contrast < 1 ? '相近 signatures 放大扰动。' : '比例有唯一的最优解。';
+    }
     host.querySelectorAll('[data-value]').forEach(output => {
       output.textContent = state[active][output.dataset.value];
     });
@@ -153,14 +158,14 @@
       `<button data-topic="${id}" aria-pressed="${id === active}">${option.name}</button>`
     ).join('');
     host.innerHTML = `<h3>${c.title}</h3><p class="ow-explain">${c.intro}</p><fieldset class="ow-check"><legend>先预测：${c.question}</legend>${c.options.map((v,i)=>`<label><input type="radio" name="method-answer" value="${i}" ${answers[active]===i?'checked':''}>${v}</label>`).join('')}<button data-check ${answers[active]===undefined?'disabled':''}>检查与解释</button><p class="ow-feedback" role="status">${checked[active]?(answers[active]===c.answer?'判断正确。':'再检查输入与推断边界。')+c.feedback:''}</p></fieldset><div ${target}>${hasAdjacentReadout ? `<div class="methods-graph-workspace">
-      <div>${isDeconvolution ? '<h4 class="methods-parameter-title">Deconvolution · 参数</h4>'+presets : ''}${controls(c)}</div>
+      <div>${isDeconvolution ? '<h4 class="methods-parameter-title">Deconvolution · 参数</h4>' : ''}${returnLink}${isDeconvolution ? presets : ''}${controls(c)}</div>
       <div class="methods-graph-result">
         ${isGraph ? '<p class="methods-graph-step">Smoothing · 第 <span data-graph-step>0</span> / 8 步</p>' : ''}
         ${readout}
-        ${isGraph ? graphControls : warning}
+        ${isGraph ? graphControls : '<p class="methods-fit-summary" role="status"></p>'}
       </div>
-    </div>` : controls(c)}</div>${figure}${hasAdjacentReadout ? '' : readout}
-    ${isDeconvolution?'':warning}<p class="ow-equation"></p><h4>一步一步算</h4><ol class="ow-steps"></ol><div class="methods-numbers"></div><div class="ow-actions"><button data-reset>重置参数与预测</button></div><div class="methods-columns"><section><h4>什么时候用</h4><p>${c.use}</p></section><section><h4>优势与代价</h4><p>${c.trade}</p></section></div><details class="ow-settings"><summary>怎样设置、排错和迁移到真实方法？</summary><p>${c.settings}</p></details><p class="ow-boundary">${c.boundary}</p><p class="ow-source">依据：<a target="_blank" rel="noopener noreferrer" href="${source[c.source][1]}">${source[c.source][0]}</a> · 深入章节：${c.links.map(id=>`<a href="textbook.html#${id}">${id.toUpperCase()}</a>`).join(' · ')}</p>`;
+    </div>` : returnLink + controls(c)}</div>${figure}${hasAdjacentReadout ? '' : readout}
+    ${returnLink}${warning}<p class="ow-equation"></p><h4>一步一步算</h4><ol class="ow-steps"></ol><div class="methods-numbers"></div><div class="ow-actions"><button data-reset>重置参数与预测</button></div><div class="methods-columns"><section><h4>什么时候用</h4><p>${c.use}</p></section><section><h4>优势与代价</h4><p>${c.trade}</p></section></div><details class="ow-settings"><summary>怎样设置、排错和迁移到真实方法？</summary><p>${c.settings}</p></details><p class="ow-boundary">${c.boundary}</p><p class="ow-source">依据：<a target="_blank" rel="noopener noreferrer" href="${source[c.source][1]}">${source[c.source][0]}</a> · 深入章节：${c.links.map(id=>`<a href="textbook.html#${id}">${id.toUpperCase()}</a>`).join(' · ')}</p>`;
     if (isGraph) host.querySelector('[data-play]').disabled = reduced();
     update();
     if (focus) document.querySelector(focus)?.focus({preventScroll:true});

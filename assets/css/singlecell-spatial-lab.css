@@ -43,12 +43,32 @@
 .methods-parameter-title { margin: 0 0 8px; }
 .methods-presets.ow-actions { gap: 8px; margin: 0 0 12px; }
 .methods-presets button, .methods-figure-toggle { min-height: 44px; }
-.methods-graph-result .methods-warning {
-  margin: 12px 0 0;
-  padding: 10px 12px;
-  font-size: 14px;
-  line-height: 1.65;
+.methods-fit-summary {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--ow-muted);
 }
+.methods-graph-result:has(.methods-fit-summary) .ow-readout > div:first-child dd {
+  min-height: 2.8em;
+  line-height: 1.4;
+}
+.methods-course-return {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  align-content: center;
+  gap: 2px 8px;
+  width: fit-content;
+  min-height: 44px;
+  margin-bottom: 12px;
+  padding: 8px 12px;
+  border: 1px solid var(--ow-line);
+  border-radius: 5px;
+  color: var(--ow-blue);
+  line-height: 1.55;
+}
+.methods-course-return span { color: var(--ow-muted); font-size: 13px; }
 .methods-deconv-overview, .methods-figure-toggle { display: none; }
 .methods-figure-toggle {
   padding: 8px 12px;

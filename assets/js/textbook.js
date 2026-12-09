@@ -11,6 +11,11 @@
   const state = {active: chapters[0]?.id, completed: new Set()};
   const key = 'biocs-textbook-progress-v1';
   const $ = selector => document.querySelector(selector);
+  const chapterSearch = $('#chapter-search');
+  const readingParams = new URLSearchParams(location.search);
+  const resumingFromExperiment = readingParams.get('focus') === 'methods';
+  chapterSearch.value = history.state?.chapterSearch ?? readingParams.get('q') ?? '';
+  const chapterNav = window.BIOCS_CHAPTER_NAV;
   const escape = s => String(s ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
   const sourceLink = key => {
     const source = sources[key];
@@ -181,8 +186,8 @@
     const transfer = routeStep && routeStep.index === routeStep.unit.core.length - 1 ? `<section class="chapter-transfer" aria-label="把本单元应用到自己的数据"><span>单元 ${String(routeStep.unitIndex + 1).padStart(2,'0')} · 主线最后一章</span><h2>把这一步用在自己的数据上</h2><p>${escape(routeStep.unit.transfer[0])}</p><a href="${escape(routeStep.unit.transfer[1])}">去整理自己的项目 →</a></section>` : '';
     const refs = `<section class="book-sources"><h2>来源与继续阅读</h2><ol>${[...sourceKeys].map(key=>`<li>${sourceLink(key)}</li>`).join('')}</ol></section>`;
     const prereq = chapter.prereq?.length ? `<p class="prereq">建议先读：${chapter.prereq.map(id=>`<a href="#${escape(id)}">${escape(byId.get(id)?.title||id)}</a>`).join(' · ')}</p>` : '<p class="prereq">不要求生物学前置知识。</p>';
-    const methodLabs={sc13:'ambient',sc15:'graph',sc16:'integration',sc18:'abundance',sc12:'deconvolution',sp01:'deconvolution',sp04:'graph',sp05:'graph',sp06:'graph',sp08:'validation'};
-    const methodLink=methodLabs[chapter.id]?`<a class="chapter-practice-link" href="singlecell-spatial-lab.html#${methodLabs[chapter.id]}">方法实验：改变参数、检查中间值与失败情形 →</a>`:'';
+    const experimentHref = chapterNav.experimentHref(chapter.id, chapter.title, chapterSearch.value);
+    const methodLink=experimentHref?`<a id="chapter-method-link" class="chapter-practice-link" href="${escape(experimentHref)}">方法实验：改变参数、检查中间值与失败情形 →</a>`:'';
     const regulationLabs={rb01:'models',rb02:'models',rb03:'lineage',rb04:'motif',rb05:'enhancer',rb06:'complex',rb07:'lr',rb08:'models',x06:'motif',x14:'lineage',l06:'lr'};
     const regulationLink=regulationLabs[chapter.id]?`<a class="chapter-practice-link" href="regulation-lab.html#${regulationLabs[chapter.id]}">实验模型与调控：改变量、看计算、判断证据 →</a>`:'';
     const pathLabel=routeStep?`主线 ${navigationIndex+1} / ${guided.ids.length} · ${routeStep.unit.title}`:regulationStep?`选读专题 ${navigationIndex+1} / ${navigationIds.length} · 实验模型与调控证据`:`拓展章节 · ${chapter.course.title}`;
@@ -225,8 +230,24 @@
       requestAnimationFrame(()=>document.getElementById(focus)?.scrollIntoView({block:'start',behavior:'instant'}));
     } else if (scroll) { $('#chapter').focus({preventScroll:true}); window.scrollTo({top:0,behavior:'instant'}); }
   }
-  $('#chapter-search').addEventListener('input', e => renderToc(e.target.value));
+  function resumeExperimentReading() {
+    const link = $('#chapter-method-link');
+    if (!link) return;
+    link.focus({preventScroll:true});
+    link.scrollIntoView({block:'center',behavior:'instant'});
+  }
+  chapterSearch.addEventListener('input', () => {
+    renderToc(chapterSearch.value);
+    const link = $('#chapter-method-link');
+    const chapter = byId.get(state.active);
+    if (link) link.href = chapterNav.experimentHref(chapter.id, chapter.title, chapterSearch.value);
+  });
   $('#chapter-body').addEventListener('click', e => {
+    const method = e.target.closest('#chapter-method-link');
+    if (method && e.button === 0 && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) {
+      history.replaceState({...history.state, chapterSearch:chapterSearch.value, resumeMethods:true}, '');
+      return;
+    }
     const term=e.target.closest('.inline-term');
     if (term) {openTerm(term.dataset.term,term);return;}
     const submit=e.target.closest('[data-submit-attempt]');
@@ -331,4 +352,14 @@
   window.addEventListener('hashchange', () => { const id=location.hash.slice(1); if (byId.has(id)) renderChapter(id, true); });
   renderCurriculum();
   renderChapter(location.hash.slice(1));
+  if (resumingFromExperiment) {
+    const cleanUrl = new URL(location.href);
+    cleanUrl.searchParams.delete('focus');
+    cleanUrl.searchParams.delete('q');
+    history.replaceState({...history.state, chapterSearch:chapterSearch.value, resumeMethods:true}, '', cleanUrl);
+  }
+  if (resumingFromExperiment || history.state?.resumeMethods) requestAnimationFrame(resumeExperimentReading);
+  window.addEventListener('pageshow', e => {
+    if (e.persisted && history.state?.resumeMethods) resumeExperimentReading();
+  });
 })();

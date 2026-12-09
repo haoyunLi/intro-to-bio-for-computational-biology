@@ -2,12 +2,12 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
 const read = path => fs.readFileSync(new URL('../'+path, import.meta.url), 'utf8');
-const ctx = {window:{}};
+const ctx = {window:{},URLSearchParams};
 vm.createContext(ctx);
 const files = vm.runInNewContext(read('scripts/audit-zero-background.mjs').match(/const files = (\[[\s\S]*?\]);/)[1]);
 for(const file of files) vm.runInContext(read(file),ctx,{filename:file});
 vm.runInContext(read('assets/js/chapter-navigation.js'),ctx);
-const {resolve,omitRepeatedOpening}=ctx.window.BIOCS_CHAPTER_NAV;
+const {resolve,omitRepeatedOpening,experimentHref,experimentSource}=ctx.window.BIOCS_CHAPTER_NAV;
 const chapters=ctx.window.BIOCS_BOOK.flatMap(course=>course.chapters);
 const catalogue=chapters.map(c=>c.id),core=ctx.window.BIOCS_GUIDED_PATH.ids;
 const topic=['rb01','rb02','rb03','rb04','rb05','rb06','rb07','rb08'];
@@ -39,4 +39,12 @@ for(const id of ['x06','a01','l01','w09']){
 }
 const html=read('textbook.html');assert.ok(html.indexOf('assets/js/chapter-navigation.js')<html.indexOf('assets/js/textbook.js'));
 assert.match(read('assets/js/textbook.js'),/navigationFor\(state.active\)\.ids/);
+const experiment=new URL(experimentHref('sp01','Spatial Deconvolution','去卷积 & Cell2location'),'https://example.test/');
+assert.equal(experiment.hash,'#deconvolution');
+const reading=experimentSource(experiment.searchParams);
+const chapterReturn=new URL(reading.href,experiment);
+assert.equal(chapterReturn.hash,'#sp01');
+assert.equal(chapterReturn.searchParams.get('q'),'去卷积 & Cell2location');
+assert.equal(chapterReturn.searchParams.get('focus'),'methods');
+assert.equal(experimentSource(new URLSearchParams({from:'__proto__'})),null);
 console.log('PASS · 8-step topic traversal, 78 core steps, catalogue fallback, route boundaries, and exact opening-paragraph deduplication');
