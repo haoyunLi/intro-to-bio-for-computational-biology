@@ -20,6 +20,7 @@
     return Object.hasOwn(config, id) ? id : null;
   };
   const state=Object.fromEntries(Object.entries(config).map(([k,v])=>[k,{...v.defaults}])),answers={},checked={};
+  const chartViews = Object.fromEntries(Object.keys(config).map(id => [id,{open:false,left:0}]));
   const deconvolutionPresets = {
     distinguishable: config.deconvolution.defaults,
     identical: {contrast:0,noise:0}
@@ -138,13 +139,23 @@
       <button type="button" data-preset="distinguishable" aria-pressed="false">默认 reference</button>
       <button type="button" data-preset="identical" aria-pressed="false">相同 reference</button>
     </div>`;
-    const figure = `<div class="ow-figures${isDeconvolution?' methods-deconv-figures':''}" data-open="false">
+    const view = chartViews[active];
+    const parameterTools = `<div class="methods-parameter-tools">
+      <label>切换实验<select data-switch-topic>${Object.entries(config).map(([id, option]) =>
+        `<option value="${id}" ${id === active ? 'selected' : ''}>${esc(option.name)}</option>`
+      ).join('')}</select></label>
+      <button type="button" data-jump-chart>回到图 ↓</button>
+    </div>`;
+    const backToParameters = '<div class="methods-chart-tools"><button type="button" data-jump-parameters>回到参数 ↑</button></div>';
+    const figure = `<div id="methods-chart" class="ow-figures${isDeconvolution?' methods-deconv-figures':''}" tabindex="-1" role="region" aria-label="实验图表" data-open="${view.open}">
+      ${backToParameters}
       ${isDeconvolution?`<figure class="methods-deconv-overview"></figure>
-        <button type="button" class="methods-figure-toggle" data-toggle-figure aria-expanded="false" aria-controls="methods-full-plot">展开完整图</button>`:''}
+        <button type="button" class="methods-figure-toggle" data-toggle-figure aria-expanded="${view.open}" aria-controls="methods-full-plot">${view.open?'收起完整图':'展开完整图'}</button>`:''}
       <div id="methods-full-plot">
         <p class="ow-scroll-hint">图较宽，可左右滑动；聚焦后也可用左右方向键。</p>
         <div class="ow-plot" role="region" tabindex="0"><svg role="img"></svg></div>
       </div>
+      ${backToParameters}
     </div>`;
     const target = `id="${active}" class="methods-parameter-target" tabindex="-1" role="region" aria-label="${c.name} 参数"`;
     const graphControls = `
@@ -158,17 +169,35 @@
       `<button data-topic="${id}" aria-pressed="${id === active}">${option.name}</button>`
     ).join('');
     host.innerHTML = `<h3>${c.title}</h3><p class="ow-explain">${c.intro}</p><fieldset class="ow-check"><legend>先预测：${c.question}</legend>${c.options.map((v,i)=>`<label><input type="radio" name="method-answer" value="${i}" ${answers[active]===i?'checked':''}>${v}</label>`).join('')}<button data-check ${answers[active]===undefined?'disabled':''}>检查与解释</button><p class="ow-feedback" role="status">${checked[active]?(answers[active]===c.answer?'判断正确。':'再检查输入与推断边界。')+c.feedback:''}</p></fieldset><div ${target}>${hasAdjacentReadout ? `<div class="methods-graph-workspace">
-      <div>${isDeconvolution ? '<h4 class="methods-parameter-title">Deconvolution · 参数</h4>' : ''}${returnLink}${isDeconvolution ? presets : ''}${controls(c)}</div>
+      <div>${isDeconvolution ? '<h4 class="methods-parameter-title">Deconvolution · 参数</h4>' : ''}${parameterTools}${returnLink}${isDeconvolution ? presets : ''}${controls(c)}</div>
       <div class="methods-graph-result">
         ${isGraph ? '<p class="methods-graph-step">Smoothing · 第 <span data-graph-step>0</span> / 8 步</p>' : ''}
         ${readout}
         ${isGraph ? graphControls : '<p class="methods-fit-summary" role="status"></p>'}
       </div>
-    </div>` : returnLink + controls(c)}</div>${figure}${hasAdjacentReadout ? '' : readout}
+    </div>` : parameterTools + returnLink + controls(c)}</div>${figure}${hasAdjacentReadout ? '' : readout}
     ${returnLink}${warning}<p class="ow-equation"></p><h4>一步一步算</h4><ol class="ow-steps"></ol><div class="methods-numbers"></div><div class="ow-actions"><button data-reset>重置参数与预测</button></div><div class="methods-columns"><section><h4>什么时候用</h4><p>${c.use}</p></section><section><h4>优势与代价</h4><p>${c.trade}</p></section></div><details class="ow-settings"><summary>怎样设置、排错和迁移到真实方法？</summary><p>${c.settings}</p></details><p class="ow-boundary">${c.boundary}</p><p class="ow-source">依据：<a target="_blank" rel="noopener noreferrer" href="${source[c.source][1]}">${source[c.source][0]}</a> · 深入章节：${c.links.map(id=>`<a href="textbook.html#${id}">${id.toUpperCase()}</a>`).join(' · ')}</p>`;
     if (isGraph) host.querySelector('[data-play]').disabled = reduced();
     update();
+    restoreChartScroll();
     if (focus) document.querySelector(focus)?.focus({preventScroll:true});
+  }
+  function restoreChartScroll() {
+    const plot = host.querySelector('.ow-plot');
+    if (plot.getClientRects().length) plot.scrollLeft = chartViews[active].left;
+  }
+  function jumpTo(target) {
+    target.focus({preventScroll:true});
+    target.scrollIntoView({behavior:'instant',block:'start'});
+  }
+  function switchTopic(id) {
+    if (!Object.hasOwn(config, id)) return;
+    if (active !== id) {
+      active = id;
+      render();
+    }
+    history.replaceState(history.state,'',`#${active}`);
+    jumpTo(document.getElementById(active));
   }
   function jumpToTopic() {
     const id = topicFromHash();
@@ -177,10 +206,14 @@
       active = id;
       render();
     }
-    const target = document.getElementById(id);
-    target.focus({preventScroll:true});
-    target.scrollIntoView({behavior:'instant',block:'start'});
+    jumpTo(document.getElementById(id));
   }
+  host.addEventListener('scroll', e => {
+    const plot = e.target;
+    if (plot.matches('.ow-plot') && plot.getClientRects().length && plot.scrollWidth > plot.clientWidth) {
+      chartViews[active].left = plot.scrollLeft;
+    }
+  },true);
   window.addEventListener('hashchange', jumpToTopic);
   host.addEventListener('click', e => {
     const button = e.target.closest('button');
@@ -188,9 +221,18 @@
     if (button.hasAttribute('data-toggle-figure')) {
       const figures = host.querySelector('.ow-figures');
       const open = figures.dataset.open !== 'true';
+      chartViews[active].open = open;
       figures.dataset.open = String(open);
       button.setAttribute('aria-expanded', String(open));
       button.textContent = open ? '收起完整图' : '展开完整图';
+      if (open) restoreChartScroll();
+    }
+    if (button.hasAttribute('data-jump-chart')) {
+      const plot = host.querySelector('.ow-plot');
+      jumpTo(chartViews[active].left > 0 && plot.getClientRects().length ? plot : host.querySelector('#methods-chart'));
+    }
+    if (button.hasAttribute('data-jump-parameters')) {
+      jumpTo(document.getElementById(active));
     }
     if (button.dataset.preset) {
       Object.assign(state.deconvolution, deconvolutionPresets[button.dataset.preset]);
@@ -200,7 +242,13 @@
       update();
     }
   });
-  tabs.addEventListener('click',e=>{const b=e.target.closest('[data-topic]');if(!b)return;active=b.dataset.topic;render(`[data-topic="${active}"]`);history.replaceState(null,'',`#${active}`);});
+  tabs.addEventListener('click', e => {
+    const button = e.target.closest('[data-topic]');
+    if (button) switchTopic(button.dataset.topic);
+  });
+  host.addEventListener('change', e => {
+    if (e.target.hasAttribute('data-switch-topic')) switchTopic(e.target.value);
+  });
   host.addEventListener('input',e=>{const k=e.target.dataset.param;if(!k)return;stop();state[active][k]=e.target.type==='range'?Number(e.target.value):e.target.value;if(active==='graph')state.graph.steps=0;update();});
   host.addEventListener('change',e=>{if(e.target.name==='method-answer'){answers[active]=Number(e.target.value);checked[active]=false;host.querySelector('[data-check]').disabled=false;host.querySelector('.ow-feedback').textContent='';}});
   host.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.hasAttribute('data-check')){checked[active]=true;host.querySelector('.ow-feedback').textContent=(answers[active]===config[active].answer?'判断正确。':'再检查输入与推断边界。')+config[active].feedback;}if(b.hasAttribute('data-reset')){state[active]={...config[active].defaults};delete answers[active];checked[active]=false;render('[data-reset]');}if(b.hasAttribute('data-next')||b.hasAttribute('data-back')){stop();state.graph.steps=Math.max(0,Math.min(8,state.graph.steps+(b.hasAttribute('data-next')?1:-1)));update();}if(b.hasAttribute('data-play')){if(timer){stop();return;}if(reduced())return;state.graph.steps=0;update();b.textContent='暂停';b.setAttribute('aria-pressed','true');host.querySelector('.ow-readout').setAttribute('aria-live','off');timer=setInterval(()=>{if(document.hidden||reduced()){stop();return;}state.graph.steps++;update();if(state.graph.steps>=8)stop();},800);}});

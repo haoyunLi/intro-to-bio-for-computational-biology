@@ -41,6 +41,35 @@
 .methods-graph-result .methods-status { margin: 0; }
 .methods-parameter-target { scroll-margin-top: 80px; }
 .methods-parameter-title { margin: 0 0 8px; }
+.methods-parameter-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 8px 16px;
+  margin-block: 0 12px;
+}
+.methods-parameter-tools label {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  font-size: 13px;
+  color: var(--ow-muted);
+}
+.methods-parameter-tools select,
+.methods-parameter-tools button,
+.methods-chart-tools button {
+  min-height: 44px;
+  min-width: 0;
+  max-width: 100%;
+  padding: 8px 12px;
+  border: 1px solid var(--ow-line);
+  border-radius: 5px;
+  background: white;
+  color: var(--ow-blue);
+}
+.methods-parameter-tools select { color: var(--ow-ink); }
+.methods-chart-tools { margin-block: 8px; }
+.methods-chart-tools + .methods-deconv-overview { margin-top: 12px; }
 .methods-presets.ow-actions { gap: 8px; margin: 0 0 12px; }
 .methods-presets button, .methods-figure-toggle { min-height: 44px; }
 .methods-fit-summary {
