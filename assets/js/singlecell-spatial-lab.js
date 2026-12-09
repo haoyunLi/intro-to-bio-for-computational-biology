@@ -5,6 +5,7 @@
   const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const reading = window.BIOCS_CHAPTER_NAV.experimentSource(new URLSearchParams(location.search));
   const returnLink = reading ? `<a class="methods-course-return" href="${esc(reading.href)}">返回原课程 <span>${esc(reading.title)}</span></a>` : '';
+  const compactReturnLink = reading ? `<a class="methods-course-return-short" href="${esc(reading.href)}" aria-label="返回原课程：${esc(reading.title)}">返回原课程</a>` : '';
   const f=(v,d=2)=>v===null?'Not identifiable':Number(v).toFixed(d),avg=a=>a.reduce((s,x)=>s+x,0)/a.length;
   const source={ambient:['OSCA · Ambient contamination','https://bioconductor.org/books/release/OSCA.multisample/ambient-problems.html'],graph:['Squidpy · Radius graph','https://squidpy.readthedocs.io/en/stable/api/squidpy.gr.spatial_neighbors_radius.html'],integration:['Seurat · Integration methods','https://satijalab.org/seurat/articles/seurat5_integration'],deconvolution:['Cell2location · Reference and spatial mapping','https://cell2location.readthedocs.io/en/latest/notebooks/cell2location_tutorial.html'],abundance:['OSCA · Differential abundance','https://bioconductor.org/books/release/OSCA.multisample/differential-abundance.html'],validation:['scikit-learn · Grouped cross-validation','https://scikit-learn.org/stable/modules/cross_validation.html#cross-validation-iterators-for-grouped-data']};
   const config={
@@ -54,7 +55,8 @@
     chartViews[id] = {
       open: saved.chart?.open === true,
       left: Number.isFinite(left) && left > 0 ? left : 0,
-      full: saved.chart?.full === true || left > 0
+      full: saved.chart?.full === true || left > 0,
+      ...(id === 'deconvolution' ? {lockLoss:saved.chart?.lockLoss === true} : {})
     };
     return true;
   }
@@ -86,8 +88,13 @@
   function compute(){const s=state[active];return active==='ambient'?M.ambient(s.rho):active==='graph'?M.graph(s.mode,s.radius,s.k,s.alpha,s.steps):active==='integration'?M.integration(s.layout,s.shift,s.strength):active==='deconvolution'?M.deconvolution(s.contrast,s.noise):active==='abundance'?M.abundance(s.expansion,s.capture):M.validation(s.strategy,s.buffer,s.shift);}
   const text=(x,y,value,extra='')=>`<text x="${x}" y="${y}" ${extra}>${esc(value)}</text>`;
   function plot(label,body,height=360){return {label,body,height};}
+  // max loss = 2(0.65 * 8 + 1)^2 = 76.88 across the supported controls and w ∈ [0,1].
+  const fixedLossMax = 80;
+  function lossAxisMax(r) {
+    return chartViews.deconvolution.lockLoss ? fixedLossMax : Math.max(.5, ...r.grid.map(({loss}) => loss));
+  }
   function deconvolutionOverview(r) {
-    const ymax = Math.max(.5, ...r.grid.map(({loss}) => loss));
+    const ymax = lossAxisMax(r);
     const x = w => 8 + w * 224;
     const y = loss => 100 - loss / ymax * 90;
     const points = r.grid.map(({w,loss}) => `${x(w)},${y(loss)}`).join(' ');
@@ -125,7 +132,7 @@
     }
     if(active==='integration')return {visual:plot('Before and after batch centering with known type labels',text(30,26,'Type A: blue · Type B: teal · same x scale before / after')+[0,1].flatMap(batch=>['before','after'].map((key,j)=>{const y=82+batch*150+j*60;return text(15,y+5,`B${batch} ${key}`)+`<path d="M140 ${y}H605" stroke="${C.pale}"/>`+r.rows.filter(v=>v.batch===batch).map(v=>`<circle cx="${160+v[key]*40}" cy="${y}" r="8" fill="${v.type?C.teal:C.blue}"/>`).join('');})).join('')+[0,2,4,6,8,10].map(x=>text(160+x*40,345,x)).join('')),values:[['Type gap before',f(r.beforeGap)],['Type gap after',f(r.afterGap)],['Known biological gap','4.00'],['Batch mean gap after',f(r.batchGap)]],equation:`zᵢ=xᵢ−λ(mean_batch(i)−mean_all); batch means=[${r.batchMean.map(v=>f(v)).join(', ')}], global=${f(r.grand)}`,steps:[`观测坐标=真实 type position + batch shift；Batch 1 shift=${f(r.shift)}。`,`分别算 batch mean=[${r.batchMean.map(v=>f(v)).join(', ')}]，global mean=${f(r.grand)}。`,`每点减 λ=${f(r.strength)} 倍的 batch mean deviation，得到 corrected coordinate。`,`Type gap 从 ${f(r.beforeGap)} 变为 ${f(r.afterGap)}；${r.identifiable?'balanced design 中同类状态跨 batches 可比较。':'完全混杂时，batch deviation 本身包含 biology；这里不能仅凭混合程度判定成功。'}`],numeric:table(['Batch','Type','Known truth','Observed','Corrected'],r.rows.map(v=>[v.batch,v.type?'B':'A',f(v.truth),f(v.before),f(v.after)])),warning:!r.identifiable?'Type 与 batch 完全混杂：强制 batch means 对齐会减去真实 biological difference。':''};
     if(active==='deconvolution'){
-      const ymax=Math.max(.5,...r.grid.map(v=>v.loss)),points=r.grid.map(v=>`${60+v.w*520},${280-v.loss/ymax*210}`).join(' ');
+      const ymax=lossAxisMax(r),points=r.grid.map(v=>`${60+v.w*520},${280-v.loss/ymax*210}`).join(' ');
       return {visual:plot('Least-squares loss over all A fractions',text(28,28,'Loss profile: many similar fits can imply uncertain proportions')+`<path d="M60 60V280H580" fill="none" stroke="${C.gray}"/><polyline points="${points}" fill="none" stroke="${C.blue}" stroke-width="3"/><path d="M${60+r.truth*520} 60V280" stroke="${C.warm}" stroke-dasharray="6 4"/>`+text(12,78,f(ymax,1))+text(28,284,'0')+text(58,308,'0')+text(310,308,'0.5')+text(573,308,'1')+text(260,336,'A fraction w')+text(370,55,'Dashed: known w=0.65')),values:[['Fitted A fraction',f(r.fitted,3)],['Minimum squared loss',f(r.bestLoss,3)],['Condition number',r.condition===null?'Infinite':f(r.condition,1)],['Near-fit weights',`${f(r.range[0])}–${f(r.range[1])}`]],equation:`y≈wA+(1−w)B; ŵ=clip((y₁−B₁)/c,0,1) when c>0; loss=Σg(predg−yg)²`,steps:[`Reference A=[${r.A.map(v=>f(v)).join(', ')}]，B=[${r.B.map(v=>f(v)).join(', ')}]。`,`Known fraction=.65；observed y=[${r.y.map(v=>f(v)).join(', ')}]，其中 ε=${f(r.noise)} 反向改变两个 genes。`,`扫描 w=0…1，同时算连续约束最优解：${r.fitted===null?'c=0，所有 w 同样拟合，没有唯一解。':`ŵ=${f(r.fitted,3)}，minimum loss=${f(r.bestLoss,3)}。`}`,`显示 grid 上 loss≤minimum+0.1 的 w 区间 ${f(r.range[0])}–${f(r.range[1])}。这是人为 loss tolerance 下的 sensitivity set，绝非统计区间。`],numeric:table(['Gene','Reference A','Reference B','Observed','Best prediction'],r.y.map((v,i)=>[`G${i+1}`,f(r.A[i]),f(r.B[i]),f(v),f(r.prediction[i])])),warning:r.contrast===0?'两列 signatures 完全相同，所有 mixture weights 产生同一 prediction。不能报告唯一 cell-type fraction。':r.contrast<1?'Signatures 很接近，小的 measurement perturbation 会被放大为大的 weight change。':''};
     }
     if(active==='abundance'){
@@ -135,7 +142,37 @@
     return {visual:plot('Training signal, held-out truth and 1NN prediction',text(22,25,'Filled blue: train · hollow teal: test truth · orange ×: prediction')+`<path d="M65 45V300H600" fill="none" stroke="${C.gray}"/>`+r.train.map(v=>`<circle cx="${px(v.x)}" cy="${py(v.y)}" r="5" fill="${C.blue}"/>`).join('')+r.test.map(v=>`<path d="M${px(v.x)} ${py(v.y)}V${py(v.predicted)}" stroke="${C.pale}"/><circle cx="${px(v.x)}" cy="${py(v.y)}" r="6" fill="white" stroke="${C.teal}" stroke-width="2"/><path d="M${px(v.x)-4} ${py(v.predicted)-4}l8 8m-8 0l8 -8" stroke="${C.warm}" stroke-width="2"/>`).join('')+[0,6,12,18].map(v=>text(30,py(v)+5,v)).join('')+[0,3,6,9,11].map(v=>text(px(v)-5,325,v)).join('')+text(260,350,'Coordinate x')),values:[['Held-out MAE',f(r.mae,3)],['Mean nearest distance',f(r.distance,2)],['Train / test points',`${r.train.length} / ${r.test.length}`],['Test donor',s.strategy==='donor'?'B · unseen':'A · same donor']],equation:`ŷtest=ytrain(nearest x); MAE=mean(|ytest−ŷtest|)=${f(r.mae,3)}`,steps:[`先按目标划分：${s.strategy==='interleaved'?'奇数 x 测试、偶数 x 训练。':s.strategy==='block'?`x≥6 测试；移除距测试点≤${s.buffer} 的训练点。`:`全部 Donor A 训练，Donor B 测试；B signal=x+${f(s.shift)}。`}`,`仅在 training points 中找 nearest x；distance tie 选择较小的 x。`,`每个 test point 复制该 training neighbor 的 signal，下面表格保留真实值、预测和绝对误差。`,`MAE=${f(r.mae,3)}。Split 改变的是泛化问题；测试分布不同，不应把三个误差当成同一个 benchmark 上的算法排名。`],numeric:table(['Test x','Test donor','Truth','Nearest train x','Prediction','Absolute error'],r.test.map(v=>[v.x,v.donor,f(v.y),v.neighbor,f(v.predicted),f(v.error)])),warning:s.strategy==='donor'?'坐标相同不等于 donor 相同。距离可以为 0，而独立 donor 上仍有系统误差。':''};
   }
   function controls(c){return `<div class="ow-controls">${c.controls.map(([kind,key,label,a,b,step])=>kind==='select'?`<label>${esc(label)}<select data-param="${key}" aria-label="${esc(label)}">${a.map(([v,t])=>`<option value="${v}" ${String(state[active][key])===v?'selected':''}>${esc(t)}</option>`).join('')}</select></label>`:`<label>${esc(label)} <output data-value="${key}">${state[active][key]}</output><input type="range" data-param="${key}" aria-label="${esc(label)}" min="${a}" max="${b}" step="${step}" value="${state[active][key]}"></label>`).join('')}</div>`;}
-  function stop(){if(timer)clearInterval(timer);timer=null;const b=host.querySelector('[data-play]');if(b){b.textContent='播放';b.setAttribute('aria-pressed','false');}host.querySelector('.ow-readout')?.setAttribute('aria-live','polite');}
+  function syncPlayback() {
+    const play = host.querySelector('[data-play]');
+    if (!play) return;
+    const steps = state.graph.steps;
+    play.textContent = timer ? '暂停' : steps > 0 && steps < 8 ? '继续播放' : '播放';
+    play.setAttribute('aria-pressed', String(timer !== null));
+    play.disabled = reduced() || (!timer && steps >= 8);
+    host.querySelector('[data-restart]').disabled = reduced();
+    host.querySelector('.ow-readout').setAttribute('aria-live', timer ? 'off' : 'polite');
+  }
+  function stop() {
+    if (timer) clearInterval(timer);
+    timer = null;
+    syncPlayback();
+  }
+  function startPlayback(restart) {
+    if (reduced()) return;
+    stop();
+    if (restart) {
+      state.graph.steps = 0;
+      updateExperiment();
+    }
+    if (state.graph.steps >= 8) return;
+    timer = setInterval(() => {
+      if (document.hidden || reduced()) { stop(); return; }
+      state.graph.steps++;
+      updateExperiment();
+      if (state.graph.steps >= 8) stop();
+    },800);
+    syncPlayback();
+  }
   function update() {
     syncInputs();
     const computed = compute();
@@ -149,6 +186,10 @@
     svg.innerHTML = result.visual.body;
     if (active === 'deconvolution') {
       host.querySelector('.methods-deconv-overview').innerHTML = deconvolutionOverview(computed);
+      host.querySelector('[data-loss-lock]').checked = chartViews.deconvolution.lockLoss === true;
+      host.querySelector('[data-loss-scale]').textContent = `Loss 纵轴 0–${f(lossAxisMax(computed),1)}`;
+      host.querySelector('[data-live-fraction]').textContent = computed.fitted === null ? '比例不可识别' : `A fraction ${f(computed.fitted,3)}`;
+      host.querySelector('[data-live-loss]').textContent = `Loss ${f(computed.bestLoss,3)}`;
       host.querySelectorAll('[data-preset]').forEach(button => {
         const preset = deconvolutionPresets[button.dataset.preset];
         button.setAttribute('aria-pressed', String(computed.contrast === preset.contrast && computed.noise === preset.noise));
@@ -178,6 +219,7 @@
       host.querySelector('[data-back]').disabled = steps === 0;
       host.querySelector('[data-param="radius"]').disabled = mode !== 'radius';
       host.querySelector('[data-param="k"]').disabled = mode !== 'knn';
+      syncPlayback();
     }
     if (active === 'validation') {
       host.querySelector('[data-param="buffer"]').disabled = state.validation.strategy !== 'block';
@@ -196,6 +238,7 @@
       <button type="button" data-preset="distinguishable" aria-pressed="false">默认 reference</button>
       <button type="button" data-preset="identical" aria-pressed="false">相同 reference</button>
     </div>`;
+    const liveFit = `<p class="methods-compact-fit" role="status"><strong data-live-fraction></strong><span data-live-loss></span></p>`;
     const view = chartViews[active];
     const parameterTools = `<div class="methods-parameter-tools">
       <label>切换实验<select data-switch-topic>${Object.entries(config).map(([id, option]) =>
@@ -206,7 +249,10 @@
     const backToParameters = '<div class="methods-chart-tools"><button type="button" data-jump-parameters>回到参数 ↑</button></div>';
     const figure = `<div id="methods-chart" class="ow-figures${isDeconvolution?' methods-deconv-figures':''}" tabindex="-1" role="region" aria-label="实验图表" data-open="${view.open}">
       ${backToParameters}
-      ${isDeconvolution?`<figure class="methods-deconv-overview"></figure>
+      ${isDeconvolution?`<div class="methods-loss-tools">
+        <label><input type="checkbox" data-loss-lock> 锁定 loss 刻度</label>
+        <output data-loss-scale></output>
+      </div><figure class="methods-deconv-overview"></figure>
         <button type="button" class="methods-figure-toggle" data-toggle-figure aria-expanded="${view.open}" aria-controls="methods-full-plot">${view.open?'收起完整图':'展开完整图'}</button>`:''}
       <div id="methods-full-plot">
         <p class="ow-scroll-hint">图较宽，可左右滑动；聚焦后也可用左右方向键。</p>
@@ -220,13 +266,14 @@
         <button type="button" data-back>上一步</button>
         <button type="button" data-next>下一步</button>
         <button type="button" data-play aria-pressed="false">播放</button>
+        <button type="button" data-restart>从头播放</button>
       </div>
       <p class="methods-status">改参数会回到第 0 步。区域均值差的初值是 10.00。</p>`;
     tabs.innerHTML = Object.entries(config).map(([id, option]) =>
       `<button data-topic="${id}" aria-pressed="${id === active}">${option.name}</button>`
     ).join('');
     host.innerHTML = `<h3>${c.title}</h3><p class="ow-explain">${c.intro}</p><fieldset class="ow-check"><legend>先预测：${c.question}</legend>${c.options.map((v,i)=>`<label><input type="radio" name="method-answer" value="${i}" ${answers[active]===i?'checked':''}>${v}</label>`).join('')}<button data-check ${answers[active]===undefined?'disabled':''}>检查与解释</button><p class="ow-feedback" role="status">${checked[active]?(answers[active]===c.answer?'判断正确。':'再检查输入与推断边界。')+c.feedback:''}</p></fieldset><div ${target}>${hasAdjacentReadout ? `<div class="methods-graph-workspace">
-      <div>${isDeconvolution ? '<h4 class="methods-parameter-title">Deconvolution · 参数</h4>' : ''}${parameterTools}${returnLink}${isDeconvolution ? presets : ''}${controls(c)}</div>
+      <div>${isDeconvolution ? `<div class="methods-parameter-heading"><h4 class="methods-parameter-title">Deconvolution · 参数</h4>${compactReturnLink}</div>` : ''}${parameterTools}${isDeconvolution ? presets : returnLink}${controls(c)}${isDeconvolution ? liveFit : ''}</div>
       <div class="methods-graph-result">
         ${isGraph ? '<p class="methods-graph-step">Smoothing · 第 <span data-graph-step>0</span> / 8 步</p>' : ''}
         ${readout}
@@ -234,7 +281,6 @@
       </div>
     </div>` : parameterTools + returnLink + controls(c)}</div>${figure}${hasAdjacentReadout ? '' : readout}
     ${returnLink}${warning}<p class="ow-equation"></p><h4>一步一步算</h4><ol class="ow-steps"></ol><div class="methods-numbers"></div><div class="ow-actions"><button data-reset>重置参数与预测</button></div><div class="methods-columns"><section><h4>什么时候用</h4><p>${c.use}</p></section><section><h4>优势与代价</h4><p>${c.trade}</p></section></div><details class="ow-settings"><summary>怎样设置、排错和迁移到真实方法？</summary><p>${c.settings}</p></details><p class="ow-boundary">${c.boundary}</p><p class="ow-source">依据：<a target="_blank" rel="noopener noreferrer" href="${source[c.source][1]}">${source[c.source][0]}</a> · 深入章节：${c.links.map(id=>`<a href="textbook.html#${id}">${id.toUpperCase()}</a>`).join(' · ')}</p>`;
-    if (isGraph) host.querySelector('[data-play]').disabled = reduced();
     update();
     restoreChartScroll();
     if (focus) document.querySelector(focus)?.focus({preventScroll:true});
@@ -340,6 +386,10 @@
   });
   host.addEventListener('change', e => {
     if (e.target.hasAttribute('data-switch-topic')) switchTopic(e.target.value);
+    if (e.target.hasAttribute('data-loss-lock')) {
+      chartViews.deconvolution.lockLoss = e.target.checked;
+      updateExperiment();
+    }
     if (e.target.name === 'method-answer') {
       answers[active] = Number(e.target.value);
       checked[active] = false;
@@ -378,22 +428,12 @@
       updateExperiment();
     }
     if (button.hasAttribute('data-play')) {
-      if (timer) { stop(); return; }
-      if (reduced()) return;
-      state.graph.steps = 0;
-      updateExperiment();
-      button.textContent = '暂停';
-      button.setAttribute('aria-pressed','true');
-      host.querySelector('.ow-readout').setAttribute('aria-live','off');
-      timer = setInterval(() => {
-        if (document.hidden || reduced()) { stop(); return; }
-        state.graph.steps++;
-        updateExperiment();
-        if (state.graph.steps >= 8) stop();
-      },800);
+      if (timer) stop();
+      else startPlayback(false);
     }
+    if (button.hasAttribute('data-restart')) startPlayback(true);
   });
-  document.addEventListener('visibilitychange',()=>{if(document.hidden)stop();});matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change',()=>{stop();const b=host.querySelector('[data-play]');if(b)b.disabled=reduced();});
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)stop();});matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change',stop);
   const guide=[
     ['Droplets 是否含 cell？','EmptyDrops · unfiltered UMI matrix','能保留低 RNA 的真实 cells；不等同于 doublet/ambient correction。','检查 ambient pool、FDR、knee 与 empty-droplet 假设。','sc13'],
     ['一个 barcode 是否混了两类 cells？','scDblFinder / Scrublet · per-capture counts','Artificial doublets 提供对照；homotypic doublets 更难辨认。','按 capture 建模、expected rate、threshold sensitivity；保留 markers 检查。','sc14'],
