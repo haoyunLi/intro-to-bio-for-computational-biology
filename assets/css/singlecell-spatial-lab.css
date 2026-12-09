@@ -39,9 +39,28 @@
 }
 .methods-graph-result .ow-actions button { padding: 8px 12px; }
 .methods-graph-result .methods-status { margin: 0; }
+#methods-guide th { min-width: 170px; vertical-align: top; }
+.methods-guide-mobile { display: none; }
 @media (max-width: 760px) {
   .methods-graph-workspace { grid-template-columns: 1fr; gap: 12px; }
   .methods-graph-workspace .ow-controls { gap: 8px; }
   .methods-graph-workspace .ow-controls input[type=range] { margin-top: 8px; }
   .methods-graph-result .ow-actions button { padding-inline: 4px; white-space: nowrap; }
+  #method-guide > .ow-table { display: none; }
+  .methods-guide-mobile { display: block; border-top: 1px solid var(--ow-line); margin-top: 24px; }
+  .methods-guide-mobile details { border-bottom: 1px solid var(--ow-line); }
+  .methods-guide-mobile summary {
+    cursor: pointer;
+    min-height: 44px;
+    padding: 12px 4px;
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 1.6;
+    overflow-wrap: anywhere;
+  }
+  .methods-guide-mobile details[open] summary { color: var(--ow-blue); }
+  .methods-guide-mobile dl { margin: 4px 4px 8px 16px; line-height: 1.7; }
+  .methods-guide-mobile dt { color: var(--ow-muted); font-size: 13px; font-weight: 600; }
+  .methods-guide-mobile dd { margin: 4px 0 12px; font-size: 15px; overflow-wrap: anywhere; }
+  .methods-guide-mobile a { display: inline-flex; align-items: center; min-height: 44px; margin: 0 16px 8px; }
 }

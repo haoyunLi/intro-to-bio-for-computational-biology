@@ -72,22 +72,25 @@
     stop();
     const c = config[active];
     const isGraph = active === 'graph';
+    const hasAdjacentReadout = isGraph || active === 'deconvolution';
     const readout = '<dl class="ow-readout" aria-live="polite"></dl>';
     const figure = '<div class="ow-figures"></div>';
+    const graphControls = `
+      <div class="ow-actions" role="group" aria-label="Smoothing 播放控制">
+        <button type="button" data-back>上一步</button>
+        <button type="button" data-next>下一步</button>
+        <button type="button" data-play aria-pressed="false">播放</button>
+      </div>
+      <p class="methods-status">改参数会回到第 0 步。区域均值差的初值是 10.00。</p>`;
     tabs.innerHTML = Object.entries(config).map(([id, option]) =>
       `<button data-topic="${id}" aria-pressed="${id === active}">${option.name}</button>`
     ).join('');
-    host.innerHTML = `<h3>${c.title}</h3><p class="ow-explain">${c.intro}</p><fieldset class="ow-check"><legend>先预测：${c.question}</legend>${c.options.map((v,i)=>`<label><input type="radio" name="method-answer" value="${i}" ${answers[active]===i?'checked':''}>${v}</label>`).join('')}<button data-check ${answers[active]===undefined?'disabled':''}>检查与解释</button><p class="ow-feedback" role="status">${checked[active]?(answers[active]===c.answer?'判断正确。':'再检查输入与推断边界。')+c.feedback:''}</p></fieldset>${isGraph ? `<div class="methods-graph-workspace">
+    host.innerHTML = `<h3>${c.title}</h3><p class="ow-explain">${c.intro}</p><fieldset class="ow-check"><legend>先预测：${c.question}</legend>${c.options.map((v,i)=>`<label><input type="radio" name="method-answer" value="${i}" ${answers[active]===i?'checked':''}>${v}</label>`).join('')}<button data-check ${answers[active]===undefined?'disabled':''}>检查与解释</button><p class="ow-feedback" role="status">${checked[active]?(answers[active]===c.answer?'判断正确。':'再检查输入与推断边界。')+c.feedback:''}</p></fieldset>${hasAdjacentReadout ? `<div class="methods-graph-workspace">
       ${controls(c)}
       <div class="methods-graph-result">
-        <p class="methods-graph-step">Smoothing · 第 <span data-graph-step>0</span> / 8 步</p>
+        ${isGraph ? '<p class="methods-graph-step">Smoothing · 第 <span data-graph-step>0</span> / 8 步</p>' : ''}
         ${readout}
-        <div class="ow-actions" role="group" aria-label="Smoothing 播放控制">
-          <button type="button" data-back>上一步</button>
-          <button type="button" data-next>下一步</button>
-          <button type="button" data-play aria-pressed="false">播放</button>
-        </div>
-        <p class="methods-status">改参数会回到第 0 步。区域均值差的初值是 10.00。</p>
+        ${isGraph ? graphControls : ''}
       </div>
     </div>${figure}` : `${controls(c)}${figure}${readout}`}
     <p class="methods-warning" role="status" hidden></p><p class="ow-equation"></p><h4>一步一步算</h4><ol class="ow-steps"></ol><div class="methods-numbers"></div><div class="ow-actions"><button data-reset>重置参数与预测</button></div><div class="methods-columns"><section><h4>什么时候用</h4><p>${c.use}</p></section><section><h4>优势与代价</h4><p>${c.trade}</p></section></div><details class="ow-settings"><summary>怎样设置、排错和迁移到真实方法？</summary><p>${c.settings}</p></details><p class="ow-boundary">${c.boundary}</p><p class="ow-source">依据：<a target="_blank" rel="noopener noreferrer" href="${source[c.source][1]}">${source[c.source][0]}</a> · 深入章节：${c.links.map(id=>`<a href="textbook.html#${id}">${id.toUpperCase()}</a>`).join(' · ')}</p>`;
@@ -117,5 +120,20 @@
     ['哪些细胞可能传递信号？','CellChat / NicheNet · expression + context','生成候选 communication；共表达与空间共变不是传递证据。','Complex expression、可达距离、null、targets 与 perturbation。','sp07'],
     ['能否用于新 section / donor？','Spatial blocks / group holdout','贴近真实 deployment；样本少、shift 大时 uncertainty 更高。','先划分，再 fit preprocessing/调参；报告 coverage 与外部验证。','sp08']
   ];
-  document.querySelector('#methods-guide').innerHTML=guide.map(([q,m,t,s,id])=>`<tr><td><a href="textbook.html#${id}">${q}</a></td><td>${m}</td><td>${t}</td><td>${s}</td></tr>`).join('');render();
+  document.querySelector('#methods-guide').innerHTML = guide.map(([question, method, tradeoff, setup, id]) => `
+    <tr>
+      <th scope="row"><a href="textbook.html#${id}">${esc(question)}</a></th>
+      <td>${esc(method)}</td><td>${esc(tradeoff)}</td><td>${esc(setup)}</td>
+    </tr>`).join('');
+  document.querySelector('#methods-guide-mobile').innerHTML = guide.map(([question, method, tradeoff, setup, id]) => `
+    <details>
+      <summary>${esc(question)}</summary>
+      <dl>
+        <dt>候选方法 / 输入</dt><dd>${esc(method)}</dd>
+        <dt>优势与代价</dt><dd>${esc(tradeoff)}</dd>
+        <dt>先检查与调什么</dt><dd>${esc(setup)}</dd>
+      </dl>
+      <a href="textbook.html#${id}">阅读 ${id.toUpperCase()} 章节 →</a>
+    </details>`).join('');
+  render();
 })();
