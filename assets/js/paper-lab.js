@@ -1,5 +1,8 @@
 (() => {
   "use strict";
+  const { attachPairing, pairingPanel } = window.BIOCS_PAIRING || {
+    pairingPanel: "",
+  };
   const { attachBoundary, boundaryPanel } = window.BIOCS_THRESHOLD || {
     boundaryPanel: "",
   };
@@ -123,6 +126,17 @@
               }
             : null,
       }),
+      ...(id === "omiclip" && {
+        pairing: initial.pairing === true,
+        pairTrial:
+          Number.isInteger(initial.pairTrial?.score) &&
+          ["up", "down", "same"].includes(initial.pairTrial?.answer)
+            ? {
+                score: initial.pairTrial.score,
+                answer: initial.pairTrial.answer,
+              }
+            : null,
+      }),
       pair: index(initial.pair, 2),
     });
     const recentState = read();
@@ -147,6 +161,12 @@
       params.get("part") === "threshold" &&
       !previousEntry;
     if (startAtThreshold) state.bridge = true;
+    const startAtPairing =
+      id === "omiclip" &&
+      !!attachPairing &&
+      params.get("part") === "pairing" &&
+      !previousEntry;
+    if (startAtPairing) state.pairing = true;
     // A shared example is specific to this history entry. A tab opened from the
     // catalogue follows the latest work, even after a different tab of the lab.
     const fixed =
@@ -228,6 +248,7 @@
           </div>
           <p class="pl-headline" role="status"></p>
           <p id="pl-hint">${escape(control.hint)}</p>
+          ${id === "omiclip" && attachPairing ? '<button type="button" data-open-pairing>试一试 · RNA 错配了会怎样？ ↓</button>' : ""}
           ${id === "boundary" && attachBoundary ? '<button type="button" data-open-threshold>试一试 · 计数会过线吗？ ↓</button>' : ""}
         </div>
       </div>
@@ -251,7 +272,7 @@
         <button class="pl-up" data-jump="parameter">↑ 回到参数</button>
       </div>
     </div>
-    ${id === "boundary" ? boundaryPanel : ""}
+    ${id === "boundary" ? boundaryPanel : id === "omiclip" ? pairingPanel : ""}
     <section class="pl-reading" data-section="source" tabindex="-1">
       <div>
         <h2>回到原文</h2>${cite(source)}
@@ -424,6 +445,7 @@
       one(".pl-headline").textContent = data.headline;
       one(".pl-explain").textContent = data.explain;
       refreshBoundary?.();
+      refreshPairing?.();
       const { plot } = data;
       all(".pl-legend span").forEach(
         (el, i) => (el.textContent = plot.legend[i]),
@@ -520,6 +542,10 @@
     }
     const controller = new AbortController();
     const options = { signal: controller.signal };
+    const refreshPairing =
+      id === "omiclip" && attachPairing
+        ? attachPairing(root, state, render, save, controller.signal)
+        : null;
     const refreshBoundary =
       id === "boundary" && attachBoundary
         ? attachBoundary(
@@ -546,6 +572,17 @@
         const button = event.target.closest("button");
         if (!button) return;
         const action = button.dataset;
+        if ("openPairing" in action) {
+          state.pairing = true;
+          refreshPairing();
+          one(".pl-pairing summary").focus({ preventScroll: true });
+          one(".pl-pairing").scrollIntoView({
+            block: "start",
+            behavior: "instant",
+          });
+          save();
+          return;
+        }
         if ("openThreshold" in action) {
           state.bridge = true;
           refreshBoundary();
@@ -720,7 +757,7 @@
     paint();
     const y = history.state?.paperId === id ? history.state?.paperY : undefined;
     if (Number.isFinite(y)) window.scrollTo({ top: y, behavior: "instant" });
-    else if (startAtThreshold)
+    else if (startAtThreshold || startAtPairing)
       one(".pl-bridge")?.scrollIntoView({
         block: "start",
         behavior: "instant",
@@ -728,7 +765,7 @@
     else if (compare) jump("compare");
     else if (resume) jump("parameter");
     else window.scrollTo({ top: 0, behavior: "instant" });
-    if ((fixed && !previousEntry) || startAtThreshold) save();
+    if ((fixed && !previousEntry) || startAtThreshold || startAtPairing) save();
     else if (shared) remember();
     return () => {
       clearTimeout(pending);

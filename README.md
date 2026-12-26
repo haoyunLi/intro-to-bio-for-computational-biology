@@ -35,6 +35,8 @@
 
 首页的「接着读」与主线已读进度分开。同一浏览器打开多章时，标记或撤销已读会同步更新首页和其余教材标签页。同一标签页保留最近主动选择的段落、短答草稿、信心和实验设置。短答需要自己核对理由，没有自动评分。关闭标签页或限制浏览器存储时，这些临时记录可能丢失。
 
+[先试 RNA 错配练习](https://haoyunli.github.io/intro-to-bio-for-computational-biology/paper-lab.html?case=omiclip&similarity=90&part=pairing)。权重固定时，把两行表达值接反，预测会升高、降低还是不变？再试相似度 0.30 和 0.60，看看为什么单个 spot 的误差不能证明配对正确。
+
 首页搜 `OmiCLIP` 进入论文实验。新 spot 的 RNA 应该用来评分还是做预测？先看等权基线和加权结果，再用「带入」去 AI 图谱算参考权重。练习采用合成数字，原文链接和公式位置随题列出。当前标签页分别保存参数、计算步骤、对照选择和自测答案。
 
 ## 对照、读图与复习
@@ -72,6 +74,7 @@ node scripts/check.mjs
 以下脚本分别检查读图与教材之间的往返、方法表筛选与恢复，以及错题返回原图后继续作答。
 
 ```bash
+node scripts/verify-pairing-browser.mjs http://localhost:5176/
 node scripts/verify-paper-threshold-browser.mjs http://localhost:5176/
 node scripts/verify-paper-history-browser.mjs http://localhost:5176/ http://localhost:4173/
 node scripts/verify-project-learning-browser.mjs http://localhost:5176/
