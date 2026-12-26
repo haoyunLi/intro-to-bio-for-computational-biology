@@ -38,10 +38,13 @@
     const y=A.map((a,i)=>truth*a+(1-truth)*B[i]+(i===0?noise:-noise));
     const predict=w=>A.map((a,i)=>w*a+(1-w)*B[i]);
     const loss=w=>sum(predict(w).map((v,i)=>(v-y[i])**2));
-    const fitted=contrast>1e-12?Math.max(0,Math.min(1,(y[0]-B[0])/contrast)):null;
-    const bestLoss=loss(fitted??.5),grid=Array.from({length:101},(_,i)=>({w:i/100,loss:loss(i/100)}));
+    // y1 = B1 + .65c + ε and y2 = 10 - y1. When c=0, all w predict [5,5].
+    const unconstrained=contrast>1e-12?truth+noise/contrast:null;
+    const fitted=unconstrained===null?null:Math.max(0,Math.min(1,unconstrained));
+    const prediction=predict(fitted??.5),residuals=y.map((v,i)=>v-prediction[i]);
+    const bestLoss=sum(residuals.map(v=>v*v)),grid=Array.from({length:101},(_,i)=>({w:i/100,loss:loss(i/100)}));
     const near=grid.filter(v=>v.loss<=bestLoss+.1+1e-12);
-    return {truth,A,B,y,contrast,noise,fitted,bestLoss,grid,range:[near[0].w,near.at(-1).w],condition:contrast?10/contrast:null,prediction:predict(fitted??.5)};
+    return {truth,A,B,y,contrast,noise,unconstrained,fitted,bestLoss,grid,range:[near[0].w,near.at(-1).w],condition:contrast?10/contrast:null,prediction,residuals};
   }
   function abundance(expansion=3,capture=1){
     const rows=[];

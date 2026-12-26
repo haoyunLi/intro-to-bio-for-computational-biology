@@ -9,6 +9,9 @@
 | 你想做什么 | 在线入口 |
 | --- | --- |
 | 从基础按顺序学习 | [连续学习主线](https://haoyunli.github.io/intro-to-bio-for-computational-biology/#guided-route) |
+| 读图后判断能得出什么结论 | [6 道读图自测](https://haoyunli.github.io/intro-to-bio-for-computational-biology/evidence-practice.html) · [Soft assignment](https://haoyunli.github.io/intro-to-bio-for-computational-biology/evidence-practice.html#weight) |
+| 看边界误差怎么改变表达矩阵 | [CSGO 与 Mesmer · 逐列数 transcript](https://haoyunli.github.io/intro-to-bio-for-computational-biology/paper-lab.html?case=boundary&cut=5) |
+| 按问题、数据和验证条件选方法 | [Single-cell / Spatial 方法对照表](https://haoyunli.github.io/intro-to-bio-for-computational-biology/singlecell-spatial-lab.html#method-guide) |
 | 搜索和阅读完整教材 | [系统教材](https://haoyunli.github.io/intro-to-bio-for-computational-biology/textbook.html) |
 | 查 English term、例子和误区 | [术语解释](https://haoyunli.github.io/intro-to-bio-for-computational-biology/glossary.html) |
 | 看哪些 RNA 可用于预测与独立评分 | [OmiCLIP 与 PathLUPI](https://haoyunli.github.io/intro-to-bio-for-computational-biology/paper-lab.html?case=omiclip) |
@@ -32,6 +35,14 @@
 
 首页搜 `OmiCLIP` 进入论文实验。新 spot 的 RNA 应该用来评分还是做预测？先看等权基线和加权结果，再用「带入」去 AI 图谱算参考权重。练习采用合成数字，原文链接和公式位置随题列出。当前标签页分别保存参数、计算步骤、对照选择和自测答案。
 
+## 对照、读图与复习
+
+[边界实验](https://haoyunli.github.io/intro-to-bio-for-computational-biology/paper-lab.html?case=boundary&cut=5) 中，先固定第 5 列，再把预测边界移到第 7 列。总计数都是 12，但 Cell A 的 G 从 3 变成 8。带入 [AI 图谱](https://haoyunli.github.io/deep-learning-atlas/#/papers?case=boundary&cut=7) 比较两个实例的 IoU，再判断平均分能说明什么。两站各有 5 个论文实验，每个都能对照、逐步计算和反推两个参数目标。合成练习与原文结论分开标明。
+
+[读图自测](https://haoyunli.github.io/intro-to-bio-for-computational-biology/evidence-practice.html) 练习转录、测序深度、独立来源、UMI、Soft assignment 和 Radius graph。每道题可返回教材查依据，答对后在原图上核对结果。重练用过提示的题目不会改动教材的已读标记。
+
+章末短答可以「留待复习」。首页能直接进入待复习题目，重答时先收起上次的理由。30 章另有具体的读图或计算提示。D01 的批次题组与本章短答分开记录。方法表支持按主题和关键词筛选，材料展开后可直达相关实验，再返回原行。
+
 ## 本地预览与检查
 
 网站使用静态 HTML、CSS 和 JavaScript，无构建步骤和第三方运行时依赖。
@@ -51,6 +62,14 @@ node scripts/check.mjs
 检查包含课程/术语结构、学习顺序、计算例子、互动模型和站内文件引用。具体检查与可运行的 R recipes 见 [维护说明](docs/MAINTAINING.md)。
 
 安装 Playwright 和 Chrome 后，可用 `node scripts/verify-papers-browser.mjs <预览站根地址>` 复查论文实验的手机和电脑布局、滑块、浏览器返回与答案恢复。
+
+以下脚本分别检查读图与教材之间的往返、方法表筛选与恢复，以及错题返回原图后继续作答。
+
+```bash
+node scripts/verify-evidence-browser.mjs http://localhost:5176/
+node scripts/verify-method-guide-browser.mjs http://localhost:5176/
+node scripts/verify-design-browser.mjs http://localhost:5176/
+```
 
 ## 仓库结构
 

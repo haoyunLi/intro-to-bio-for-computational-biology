@@ -1,0 +1,25 @@
+.search-hints {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+}
+.search-hints button, .search-hints a {
+  min-height: 44px;
+  padding: 6px 0;
+  background: none;
+  color: #154e75;
+  border: 0;
+  font: 600 14px/1.55 var(--sans);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.search-hints a { display: inline-flex; align-items: center; }
+.search-hints :is(button,a):hover { text-decoration-thickness: 2px; }
+#path-results .search-hints :is(button,a) { color: #ffc095; }
+#book-toc .toc-empty { font-size: 14px; line-height: 1.6; color: #415b71; margin-bottom: 4px; }
+#book-toc .toc-hits a b { flex: none; color: #47617d; }
+#book-toc .toc-hits a span { min-width: 0; overflow-wrap: anywhere; }
+#book-toc .toc-hits a[aria-current] b { color: #174f7e; }

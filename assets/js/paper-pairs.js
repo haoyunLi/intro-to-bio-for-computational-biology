@@ -1,4 +1,27 @@
 window.BIOCS_PAIRS = {
+  boundary: {
+    name: "Mesmer",
+    title:
+      "Whole-cell segmentation of tissue images with human-level performance using large-scale data annotation and deep learning",
+    url: "https://doi.org/10.1038/s41587-021-01094-0",
+    where: "TissueNet · 配对核与完整细胞标注 · Fig. 2",
+    contrast:
+      "CSGO 针对 H&E 构造核与膜线索。Mesmer 采用核通道与膜或细胞质信号。即使输出都称为 cell mask，输入证据和验证域也不同。",
+    prompt: "假设你有两个细胞，能用哪种标注检验细胞质的分界？",
+    options: [
+      {
+        label: "只标了核",
+        math: "2 / 2 个核正确　·　边界未知",
+        why: "即使两个核都命中，核外区域仍可能交换。不能把核命中率填进 whole-cell 评价栏。",
+      },
+      {
+        label: "另有完整实例",
+        math: "A 的参考 6 列，预测 5 列 → IoU = 5 / 6",
+        why: "在这个左侧对齐的例子里，交集 5 列、并集 6 列。实际数据先确认配准和匹配，报告拆分、合并及未匹配实例。",
+      },
+    ],
+    lesson: "sp03",
+  },
   enact: {
     name: "Bin2cell",
     title: "Bin2cell reconstructs cells from high resolution Visium HD data",

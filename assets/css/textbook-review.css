@@ -1,0 +1,117 @@
+/* Keep the question, evidence links and answer in a single reading column. */
+#chapter-check {
+  padding: clamp(16px, 3vw, 32px);
+  background: #f2f6f8;
+  border-color: #c6d6df;
+  color: #16364d;
+  overflow-wrap: anywhere;
+}
+#chapter-check [hidden] { display: none; }
+#chapter-check h2 { font: 600 16px/1.6 var(--sans); letter-spacing: 0; color: #2e5674; }
+#chapter-check > p { font: 600 clamp(18px, 2vw, 23px)/1.65 var(--serif); color: #132f43; }
+#chapter-check summary,
+#chapter-check button,
+#chapter-check a,
+:is([data-review-back],.review-end) {
+  font: 500 15px/1.55 var(--sans);
+  min-height: 44px;
+  cursor: pointer;
+}
+#chapter-check summary { padding-block: 10px; color: #174e72; }
+#chapter-check a, :is([data-review-back],.review-end) {
+  display: inline-flex;
+  align-items: center;
+  color: #164f75;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+#chapter-check a:hover, :is([data-review-back],.review-end):hover { text-decoration-thickness: 2px; }
+#chapter-check :is(.review-tools,.review-assess) button,
+#chapter-check :is([data-rethink],[data-old-answer]) {
+  padding: 8px 12px;
+  background: transparent;
+  color: #174e72;
+  border: 1px solid #829eaf;
+  border-radius: 4px;
+}
+#chapter-check :is(.review-tools,.review-assess) button:hover,
+#chapter-check :is([data-rethink],[data-old-answer]):hover { background-color: #e2edf3; }
+#chapter-check [data-review-pin][aria-pressed=true] { background: #dbeee8; border-color: #417163; color: #174f40; }
+#chapter-check .review-tools,
+#chapter-check .review-queue:where(:not([hidden])),
+#chapter-check .review-assess {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  align-items: flex-start;
+}
+#chapter-check .review-tools { border-bottom: 1px solid #c6d6df; padding-bottom: 12px; }
+#chapter-check .review-queue { border-top: 1px solid #c6d6df; margin-top: 12px; padding-top: 8px; }
+#chapter-check .review-assess { margin-top: 16px; }
+#chapter-check .review-assess p, #chapter-check [data-review-note] { flex-basis: 100%; font-size: 14px; margin: 0; }
+#chapter-check :is([data-review-note],[data-review-result]):empty { display: none; }
+#chapter-check details { padding-top: 0; border: none; min-width: 0; }
+#chapter-check details p { font-size: 16px; line-height: 1.75; color: #223e50; }
+#chapter-check .check-answer { border-top: 1px solid #c6d6df; }
+#chapter-check .check-answer > summary { font-weight: 700; }
+#chapter-check .check-answer > p { margin: 0 0 12px; }
+#chapter-check [data-review-compare] p { white-space: pre-wrap; margin: 0; padding-left: 14px; border-left: 3px solid #7795a7; }
+#chapter-check nav { display: grid; gap: 4px; }
+#chapter-check nav a { padding-block: 6px; text-decoration: none; border-bottom: 1px solid #d3e1e8; }
+#chapter-check nav a.review-cue { display: block; font-weight: 700; }
+#chapter-check nav .review-cue span { display: block; margin-top: 6px; color: #195848; font-weight: 500; }
+.review-context {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  column-gap: 18px;
+  border-left: 3px solid #417163;
+  padding-left: 12px;
+  margin: 0 0 16px;
+  color: #195848;
+  font-size: 15px;
+  line-height: 1.7;
+}
+.review-context span { overflow-wrap: anywhere; }
+
+#chapter-check nav a:hover { text-decoration: underline; }
+#chapter-check nav a[aria-current] { font-weight: 700; }
+.review-end { margin-top: 12px; }
+@media (max-width: 480px) {
+  #chapter-check { margin-inline: -6px; padding: 14px; }
+  #chapter-check :is(.review-tools, .review-queue, .review-assess, .attempt-actions) { column-gap: 10px; }
+  #chapter-check button { padding-inline: 10px; }
+}
+
+.review-figure:not([hidden]) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid #c6d6df;
+  color: #3c5669;
+  font-size: 13px;
+  line-height: 1.4;
+  margin-bottom: 8px;
+}
+.review-figure button {
+  min-height: 44px;
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  color: #164f75;
+  font: 600 14px/1.5 var(--sans);
+  cursor: pointer;
+}
+.review-figure button[aria-disabled=true] { color: #617786; cursor: default; }
+
+.chapter-section [data-evidence-return] {
+  display:flex;
+  align-items:center;
+  width:fit-content;
+  min-height:44px;
+  color:#164f75;
+  font:600 15px/1.55 var(--sans);
+  text-decoration:underline;
+  text-underline-offset:4px;
+}

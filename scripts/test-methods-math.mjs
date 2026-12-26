@@ -76,6 +76,16 @@ equal(M.deconvolution(6, 0).range, [.62, .68], 'discrete loss-tolerance range, n
 equal(M.deconvolution(0, 0).fitted, null, 'non-identifiable mixture');
 equal(M.deconvolution(0, 0).range, [0, 1]);
 near(M.deconvolution(0, .3).bestLoss, .18);
+for (let k=0;k<=32;k++) for (let n=-20;n<=20;n++) {
+  const r=M.deconvolution(k/4,n/20);
+  // Measure distance outside the feasible observed-G1 range in units of 1/80.
+  const outside=Math.max(0,4*n-7*k)-Math.max(0,-4*n-13*k);
+  near(r.residuals[0],outside/80,'G1 observed minus predicted');
+  near(r.residuals[1],-outside/80,'G2 observed minus predicted');
+  near(r.bestLoss,2*(outside/80)**2,'loss at constrained optimum');
+  if (k) near(r.unconstrained,.65+n/(5*k),'unconstrained fraction');
+  else equal(r.unconstrained,null,'identical references cannot be divided');
+}
 
 // The third type alone expands. A/B log-ratio is unchanged unless capture
 // selectively alters A; each paired donor then changes by log2(capture).

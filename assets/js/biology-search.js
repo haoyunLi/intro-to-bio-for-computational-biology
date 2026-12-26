@@ -1,7 +1,8 @@
 /* Search spelling bridges; displayed scientific names remain unchanged. */
 (function (root) {
   'use strict';
-  const normalize = value => String(value ?? '').normalize('NFKC').toLocaleLowerCase().replace(/[\s\-–—_/]+/g, '');
+  const compact = text => text.replace(/[\s\-–—_/]+/g,'');
+  const normalize = value => compact(String(value ?? '').normalize('NFKC').toLowerCase());
   const aliases = {
     simpson: ['混杂与多重检验'],
     '辛普森悖论': ['混杂与多重检验'],
@@ -56,20 +57,48 @@
     '空间分配': ['bin to cell', 'transcript assignment'],
     '队列': ['cohort'],
     singlecell: ['scRNA-seq', 'single nucleus RNA-seq'],
-    scrna: ['scRNA-seq'],
+    scrna: ['scRNA-seq','single-cell'],
+    '归属': ['assignment'], '分配': ['assignment'], assignment: ['归属','分配'],
+    '配体': ['ligand'], '受体': ['receptor'], ligand: ['配体'], receptor: ['受体'],
+    '批次': ['batch'], '供体': ['donor'], donor: ['供体'], batch: ['批次'],
+    '空间': ['spatial'], spatial: ['空间'], '邻居': ['neighbors','neighbours'],
+    '质控': ['quality control'], qc: ['quality control','质控'],
     scrnaseq: ['single-cell RNA sequencing'],
     snrna: ['single nucleus RNA-seq'],
     '细胞通讯': ['cell communication', 'ligand receptor']
   };
+  // The compact spelling handles joined forms. Keep the original word boundaries
+  // too: a short query like EM must not match "embedding" or RSEM.
+  function field(value) {
+    const text = String(value ?? '').normalize('NFKC').toLowerCase();
+    return {text, compact:compact(text)};
+  }
+  const options = new Map(Object.entries(aliases).map(([word, forms]) => [word, forms.map(normalize)]));
+  function term(word,compound=false) {
+    const alternatives = options.get(word) || [];
+    const boundary = compound && word === 'graph' ? /(^|[^a-z0-9])graph(s|sage)?([^a-z0-9]|$)/ :
+      /^[a-z]{1,3}$/.test(word) ? new RegExp('(^|[^a-z0-9])'+word+'([^a-z0-9]|$)') : null;
+    return ({text,compact}) => (boundary ? boundary.test(text) : compact.includes(word)) ||
+      alternatives.some(form=>compact.includes(form));
+  }
+  // Allow both "单细胞 QC" and "单细胞QC". Keep established phrases together
+  // so e.g. "in vivo" never turns into two incidental word hits.
+  function parts(input) {
+    const text = String(input).normalize('NFKC').toLowerCase()
+      .replace(/\bspatial[-_]?(gcn|gat|gnn)\b/g,'spatial $1')
+      .replace(/\b(single\s+cell|(?:sc|sn)?rna\s+seq|bin\s+to\s+cell|(?:in|ex)\s+(?:vivo|vitro|silico)|graph\s+(?:convolutional|attention|neural)\s+networks?)\b/g, compact);
+    return [...new Set((text.match(/[\p{Script=Han}]+|[a-z0-9]+(?:[-_/–—][a-z0-9]+)*/gu)||[]).map(normalize))];
+  }
+  function requiresWords(tokens) {
+    return tokens.length>1 && tokens.some(t=>/^(em|rl|lr|tf|gcn|gat|gnn|qc)$/.test(t));
+  }
   function matches(text, query) {
-    const needle = normalize(query);
-    if (!needle) return true;
-    const haystack = normalize(text);
-    const alternatives = aliases[needle];
-    if (Object.hasOwn(aliases, needle) && alternatives.some(value => haystack.includes(normalize(value)))) return true;
-    if (needle.length <= 3 && /^[a-z]+$/.test(needle))
-      return new RegExp(`(^|[^a-z0-9])${needle}([^a-z0-9]|$)`, 'i').test(String(text));
-    return haystack.includes(needle);
+    const word = normalize(query);
+    if (!word) return true;
+    const value = field(text);
+    const tokens = parts(query);
+    if (!requiresWords(tokens) && term(word)(value)) return true;
+    return tokens.length>1 && tokens.every(token=>term(token,true)(value));
   }
   // Exact study questions go to the chapter that teaches the method.
   // Keep the rest of the matches, including incidental mentions, below it.
@@ -77,55 +106,134 @@
     sp08:['OmiCLIP','跨模态检索','Loki','Loki PredEx','Loki Retrieve','空间表达预测'],
     s08:['PathLUPI','特权信息'],
     sc01:['单细胞测序','单细胞转录组','scRNA','scRNA-seq','单细胞RNA测序'],
-    sc02:['单细胞质控','scRNA质控','single-cell QC'],
+    sc02:['单细胞 QC','单细胞质控','scRNA质控','single-cell QC'],
     sc04:['降维聚类','单细胞聚类','Leiden'],
     sc05:['细胞注释','细胞类型注释','细胞类型','cell type'],
     sc06:['伪批量','pseudo-bulk','单细胞差异表达'],
     sc07:['通路评分','pathway score'],
     sc08:['STHD','空间分型','空间转录组','空间转录组学','spatial transcriptomics'],
-    sc09:['ENACT','Bin2cell','归属不确定性','细胞分配','空间分配','bin-to-cell','bin-to-cell assignment','bin 归属','assignment uncertainty'],
+    sc09:['分配','归属','assignment','EM','RL','ENACT','Bin2cell','归属不确定性','细胞分配','空间分配','bin-to-cell','bin-to-cell assignment','bin 归属','assignment uncertainty'],
     sc12:['scDesign3','模拟单细胞'],
     sc14:['双细胞','doublet'],
     sc16:['批次校正','batch correction','整合','Harmony'],
     sc19:['拟时序','pseudotime'],
-    sp03:['Cellpose','转录本分配','细胞分割','segmentation'],
+    sp03:['CSGO','Mesmer','全细胞分割','完整细胞分割','细胞边界','whole-cell segmentation','cell mask','细胞膜分割','TissueNet','Cellpose','转录本分配','细胞分割','segmentation'],
     sp04:['空间图','空间建图','Spatial graph','图神经网络','GNN'],
     sp07:['空间通讯','空间细胞通讯'],
     d01:['批次效应','batch effect','实验设计','生物学重复'],
     d04:['差异表达','差异表达分析','RNA-seq'],
     om04:['TMM','size factor'],
     om09:['过度富集分析','ORA'],
-    om10:['富集分析','基因集富集分析','GSEA'],
+    om10:['富集','enrichment','富集分析','基因集富集分析','GSEA'],
     q05:['测序深度'],
     rb01:['体内','体外','in vivo','in vitro'],
     rb03:['体细胞突变','生殖系突变','germline','somatic'],
     rb04:['TF活性','转录因子活性'],
     rb05:['增强子靶基因','enhancer gene'],
-    rb07:['CellPhoneDB','LR','配体受体','ligand receptor'],
+    rb07:['配体','ligand','CellPhoneDB','LR','配体受体','ligand receptor'],
     x06:['TF','转录因子','enhancer','增强子']
   };
   const preferred = new Map(Object.entries(starters).flatMap(([id, queries]) =>
     queries.map(q => [normalize(q), id])));
+  // Compound searches use the same topic in either order and either language.
+  // These anchors identify a chapter to start with, not a list of required synonyms.
+  const topics = new Map();
+  for (const [topic,forms] of Object.entries({
+    singlecell:['单细胞','scRNA','scRNA-seq'], qc:['质控'], doublet:['双细胞','doublets'],
+    spatial:['空间'], assignment:['归属','分配','bin-to-cell','bin'], ligand:['配体'], receptor:['受体'],
+    donor:['供体','donors'], batch:['批次','批次效应'], graph:['图','建图'],
+    gcn:['graph convolutional network','graph convolutional networks','图卷积网络'],
+    gat:['graph attention network','graph attention networks','图注意力网络'],
+    gnn:['graph neural network','graph neural networks','图神经网络']
+  })) for (const form of forms) topics.set(normalize(form),topic);
+  const topicOf = token => topics.get(token) || token;
+  const compound = tokens => [...new Set(tokens.map(topicOf))].sort().join(' ');
+  const entryPoints = new Map([
+    ['qc singlecell','sc02'], ['doublet singlecell','sc14'], ['ligand receptor','rb07'],
+    ['assignment em','sc09'], ['assignment rl','sc09'], ['assignment spatial','sc09'],
+    ['batch donor','sc16'], ['graph spatial','sp04'], ['gnn spatial','sp04'], ['gnn','sp04'],
+    ['gcn spatial','sp04'], ['gat spatial','sp04'], ['gcn','sp04'], ['gat','sp04']
+  ]);
+  function modelLink(query) {
+    const tokens = parts(query).map(topicOf);
+    if (!tokens.every(t=>['spatial','gat','gcn','gnn','graph'].includes(t))) return null;
+    if (tokens.includes('gcn') && tokens.includes('gat')) return null;
+    if (tokens.includes('gcn')) return {id:'bio-gcn-propagation',label:'GCN 的消息传播'};
+    if (tokens.includes('gat')) return {id:'bio-gat-attention',label:'GAT 的邻居权重'};
+    return null;
+  }
   // Both the home finder and the full table of contents use the same ordering.
+  // Normalize full chapters only once. Each keystroke compiles just the query.
   function chapterIndex(courses) {
     const rows = courses.flatMap(course => course.chapters.map(ch => {
       const names = (ch.terms || []).map(t => t[0]).join(' ');
       const body = [course.title, ch.intro, ch.core, ...(ch.intuition || root.BIOCS_INTUITION?.[ch.id] || []),
         ...ch.sections.map(s => s[0]+' '+s[1]), ...(ch.terms||[]).map(t => t[1])].join(' ').replace(/<[^>]+>/g,' ');
-      return {chapter:ch, names, body, subtitle:ch.subtitle || ''};
+      return {chapter:ch, fields:[ch.title,names,ch.subtitle,body,ch.id].map(field)};
     }));
-    return query => {
+    function strength(fields,test) {
+      const i = fields.findIndex(test);
+      return i === -1 ? 0 : Math.max(1,4-i);
+    }
+    function find(query) {
       const q = normalize(query);
       if (!q) return [];
+      const tokens = parts(query);
+      const start = preferred.get(q) || entryPoints.get(compound(tokens)) || (modelLink(query) ? 'sp04' : null);
+      const phrase = requiresWords(tokens) ? null : term(q);
+      const tests = tokens.length>1 && tokens.length<=8 ? tokens.map(t=>term(t,true)) : [];
       const result = [];
-      for (const {chapter, names, body, subtitle} of rows) {
-        const rank = normalize(chapter.id) === q ? 7 : preferred.get(q) === chapter.id ? 6 : normalize(chapter.title) === q ? 5 :
-          matches(chapter.title,query) ? 4 : matches(names,query) ? 3 :
-          matches(subtitle,query) ? 2 : matches(body,query) || matches(chapter.id,query) ? 1 : 0;
+      for (const {chapter,fields} of rows) {
+        let rank = fields[4].compact === q ? 7 : start === chapter.id ? 6 :
+          fields[0].compact === q ? 5 : phrase ? strength(fields,phrase) : 0;
+        if (!rank && tests.length) {
+          // Separate mentions must co-occur in one chapter. Keep them below
+          // phrase hits even if they happen to be in high-priority fields.
+          let total = 0;
+          for (const test of tests) {
+            const score = strength(fields,test);
+            if (!score) { total=0; break; }
+            total+=score;
+          }
+          if (total) rank = total/tests.length / 5;
+        }
         if (rank) result.push({chapter,rank});
       }
       return result.sort((a,b) => b.rank - a.rank).map(r => r.chapter);
+    }
+    find.suggest = query => {
+      const tokens = parts(query);
+      const choices = tokens.length > 1 ? tokens.slice(0,6).filter(t=>t.length>1 && t.length<=30 && find(t).length) : [];
+      return choices.length ? choices.slice(0,3).map(t=>/^[a-z]{2,3}$/.test(t)?t.toUpperCase():t) :
+        ['单细胞 QC','空间图','配体受体'].filter(t=>rows.some(row=>row.chapter.id===preferred.get(normalize(t))));
     };
+    return find;
   }
-  root.BIOCS_SEARCH = { matches, normalize, chapterIndex };
+  function searchHints(host,input,find,matches) {
+    const query = input.value.trim();
+    const model = modelLink(query);
+    if (matches.length && !model) return;
+    const hints = document.createElement('div');
+    hints.className = 'search-hints';
+    if (model) {
+      const a = document.createElement('a');
+      a.textContent = 'AI 教材 · '+model.label+' ↗';
+      a.href = 'https://haoyunli.github.io/deep-learning-atlas/#/lesson/'+model.id+'?animation=1';
+      hints.append(a);
+    } else {
+      for (const suggestion of find.suggest(query)) {
+        const b = document.createElement('button');
+        b.type='button';
+        b.textContent=suggestion;
+        b.addEventListener('click',()=>{
+          input.value=suggestion;
+          input.focus({preventScroll:true});
+          input.dispatchEvent(new Event('input',{bubbles:true}));
+        });
+        hints.append(b);
+      }
+    }
+    host.append(hints);
+  }
+  root.BIOCS_SEARCH = { matches, normalize, chapterIndex, modelLink, searchHints };
 })(typeof window !== 'undefined' ? window : globalThis);

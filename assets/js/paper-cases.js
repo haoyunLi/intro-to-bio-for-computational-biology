@@ -103,6 +103,26 @@
       failure:
         "若某基因两侧独占计数都为 0，比例无定义。单列缺失的分配量，再检查背景、配准与漏分的细胞。",
     },
+    practice: {
+      clue: "把 G 的 4∶1 和 H 的 1∶4 分开看。一个面积比例能同时满足两种分配吗？",
+      see: 2,
+      tasks: [
+        {
+          prompt: "让按面积和按基因分配给 A 的 G 相同。",
+          answer: 80,
+          step: 1,
+          hint: "看 A 的 G。基因权重是 4 / (4 + 1)，面积决定另一条柱子的长度。",
+          why: "面积达到 80% 时，两种方法都给 A 8 个 G。再看 H，两个估计相差 6。",
+        },
+        {
+          prompt: "让 A 得到的 G + H 总数相同，但两个基因的分配都不同。",
+          answer: 50,
+          step: 3,
+          hint: "按基因分配给 A 共 8 + 2 个。按面积给 A 的总数是 20 × 面积比例。",
+          why: "各给 A 10 个总计数，一种是 5 G + 5 H，另一种是 8 G + 2 H。总数相同仍可能改变 marker 比例。",
+        },
+      ],
+    },
     check: {
       prompt: "A 占 80% 面积时，两种方法都分给 A 8 个 G。它们对 H 也一致吗？",
       options: [
@@ -236,6 +256,26 @@
       failure:
         "小群体消失时，先去掉跨界边或减小 β。若 β = 0 也错，回查参考是否缺少该类型、计数深度是否足够。",
     },
+    practice: {
+      clue: "分别检查第 1 步的中心项和第 3 步的邻域项。哪一项提供了独立验证标签？",
+      see: 2,
+      tasks: [
+        {
+          prompt: "找到让偏 A 和偏 B 两种总 loss 打平的 β。",
+          answer: 1,
+          step: 3,
+          hint: "一项偏向中心，一项偏向邻域。找两种偏好的差距刚好抵消的那一格。",
+          why: "这里两项的差距大小相同、方向相反。β = 1 时相互抵消，这是这个例子的对称性。",
+        },
+        {
+          prompt: "从 0 开始，哪一格第一次让偏 B 的总 loss 严格更低？",
+          answer: 1.1,
+          step: 3,
+          hint: "看两项相等的地方，再增加最小的一格。打平还不算偏 B。",
+          why: "β = 1.1 是这个滑块上第一个超过 1 的刻度。中心没有变化，邻域却改变了胜负。",
+        },
+      ],
+    },
     check: {
       prompt: "增大 β 后地图变得连贯，中心计数没有变。能由此判断分型更准确吗？",
       options: [
@@ -355,6 +395,26 @@
       failure:
         "总体相关吻合但组内不符时，先按 cell type 和 donor 分层。只用训练 donor 拟合，再用留出的真实 donor 检查。",
     },
+    practice: {
+      clue: "先圈出 G+ 的 40 个，再圈所有 100 个。两个比率的分子和分母各是什么？",
+      see: 1,
+      tasks: [
+        {
+          prompt: "固定两种边际检出率，让二元相关 φ 恰好为 0。",
+          answer: 12,
+          step: 0,
+          hint: "独立时，100 个 cell 中同时检出的期望数是两个检出率的乘积再乘 100。",
+          why: "共同检出 12 个时，12 / 40 = 30%，与总体 H+ 占比相同。这个二元表与独立分布吻合。",
+        },
+        {
+          prompt: "让 G+ 中一半也是 H+，同时保持总体 H+ 为 30%。",
+          answer: 20,
+          step: 1,
+          hint: "分母是 40 个 G+，再检查剩下的 H+ 都落在哪一格。",
+          why: "共同检出 20 个，另有 10 个只检出 H。总体仍有 30 个 H+，但条件检出率升至 50%。",
+        },
+      ],
+    },
     check: {
       prompt:
         "若 30 个 H+ 全在 G+ 中，H 的总体检出率和 G+ 中的检出率各是多少？",
@@ -456,6 +516,26 @@
       failure:
         "相关性高却整体偏低时，按患者检查绝对误差和表达尺度。若相似度含负值，检查权重和是否接近零。",
     },
+    practice: {
+      clue: "相邻 spot 可能共享患者和组织信息。测试误差是否来自没见过的患者，要检查哪一层的划分？",
+      see: 3,
+      tasks: [
+        {
+          prompt: "让加权预测与等权基线完全相同。",
+          answer: 0.6,
+          step: 1,
+          hint: "基线把 A 与 B 各算一半。相似度归一化后，哪种情形给它们相等的权重？",
+          why: "同为 0.60 时两项各占一半。两种预测都是 5，都比留出值 6 少 1。",
+        },
+        {
+          prompt: "在可选范围内，把绝对误差降到 0.40。",
+          answer: 0.9,
+          step: 3,
+          hint: "留出值是 6，预测还偏低。哪一个参考值更高，怎样能把它的权重调大？",
+          why: "B 占 60% 时得到 5.60，误差为 0.40。用已知答案倒推是练习，正式评估应在接触测试标签前冻结设置。",
+        },
+      ],
+    },
     check: {
       prompt: "随机拆分 spot 的误差很低，但换患者就变差。下一步应优先做什么？",
       options: [
@@ -467,5 +547,154 @@
       why: "同一切片的相邻位置可能相似。按患者分组可以检验跨患者泛化。只有完成拟合与模型选择后，才用独立测试组作最终评价。",
     },
   };
-  window.BIOCS_PAPERS = [enact, sthd, scdesign3, omiclip];
+  const columns = (window.BIOCS_BOUNDARY_G = [
+    0, 1, 0, 1, 1, 3, 2, 0, 1, 1, 1, 1,
+  ]);
+  const boundary = {
+    id: "boundary",
+    name: "CSGO",
+    year: "2025",
+    bio: "sp03",
+    ai: "segmentation-task-metrics",
+    keywords: ["whole-cell segmentation", "H&E", "CSGO", "Mesmer", "细胞边界"],
+    question: "边界只移动一列，多少个 transcript 会换 cell？",
+    source: {
+      title: "Cell Segmentation With Globally Optimized Boundaries (CSGO)",
+      url: "https://doi.org/10.1016/j.labinv.2024.102184",
+      where: "Fig. 1 · Nuclei、membrane 与 watershed",
+      finding:
+        "CSGO 从 H&E 提取核与膜线索，交给 watershed 划分实例。核提供起点，膜预测帮助决定在哪里停止。这个演示只移动最终边界，用合成计数检查下游敏感性。",
+    },
+    input:
+      "A 在左，B 在右。黑框是核，每个圆点是一个 G transcript。参考在第 6 列后，预测由竖实线决定。圆点只用于事后查错。",
+    control: {
+      label: "A 占左侧几列",
+      min: 3,
+      max: 9,
+      step: 1,
+      initial: 5,
+      unit: " 列",
+      hint: "先固定第 5 列，再换到第 7 列。两次都只差一列，穿过的圆点一样多吗？",
+    },
+    presets: [
+      { label: "参考边界", value: 6 },
+      { label: "右移一列", value: 7 },
+    ],
+    run(cut) {
+      const a = columns.slice(0, cut).reduce((s, n) => s + n, 0),
+        b = 12 - a,
+        delta = a - 6,
+        moved = Math.abs(delta);
+      const swept = columns.slice(Math.min(cut, 6), Math.max(cut, 6));
+      return {
+        headline: moved
+          ? "有 " +
+            moved +
+            " 个 G 从 " +
+            (delta > 0 ? "B 换到 A" : "A 换到 B") +
+            "，总量仍是 12"
+          : "与参考一致，A 和 B 各有 6 个 G",
+        metrics: [
+          { label: "Cell A · G", value: String(a) },
+          { label: "Cell B · G", value: String(b) },
+        ],
+        plot: {
+          title: "把 G 写入两行表达矩阵",
+          unit: "counts",
+          max: 12,
+          legend: ["参考边界", "预测边界"],
+          rows: [
+            { label: "Cell A", a: 6, b: a },
+            { label: "Cell B", a: 6, b: b },
+          ],
+        },
+        steps: [
+          {
+            title: "固定同一批 transcript",
+            body: "参考边界左侧是前 6 列。把每列的 G 计数相加，得到参考矩阵中 A 的一行。",
+            math: "A　0 + 1 + 0 + 1 + 1 + 3 = 6",
+            row: 0,
+          },
+          {
+            title: "数边界扫过的点",
+            body: "改变边界，只重分配经过的列。核位置和 RNA 坐标都没变。",
+            math: swept.length
+              ? "经过 " +
+                swept.length +
+                " 列　" +
+                swept.join(" + ") +
+                " = " +
+                moved +
+                " 个 G"
+              : "边界重合，重分配 0 个 G",
+            row: 0,
+          },
+          {
+            title: "同一批点，一增一减",
+            body: "按列整体分配。转出去的每个 G 必须在另一行出现一次。",
+            math:
+              "A = 6 " +
+              (delta >= 0 ? "+" : "−") +
+              " " +
+              moved +
+              " = " +
+              a +
+              "　B = 12 − " +
+              a +
+              " = " +
+              b,
+            row: 1,
+          },
+          {
+            title: "查守恒，再查错配",
+            body: "两行的绝对误差相加会把每次转移算两遍。这里没有未分配或丢失，才能除以 2 还原转移数。",
+            math: "(|" + a + " − 6| + |" + b + " − 6|) / 2 = " + moved,
+            row: 1,
+          },
+        ],
+        explain:
+          cut === 6
+            ? "两侧都是 6。若边界左右各偏一列，哪边会吞入更多 G？"
+            : "参考左邻列有 3 个 G，右邻列只有 2 个。一样大的几何位移可以改变不同数量的 transcript。只有面积误差还不能推断表达偏差。",
+      };
+    },
+    decision: {
+      use: "需要把 transcript 汇总成 cell × gene 时，先确认有坐标一致的实例边界。只有核时，给核扩张保留单独的基线名称。",
+      tune: "固定核和坐标系，先按物理距离做向内与向外扰动。分开汇报边界附近和内部的计数变化，并记录待定与背景比例。",
+      failure:
+        "总数没变仍可能串到邻居。查配准偏移、相邻细胞的交界处和独立标注。不要用参与画边界的同一组 marker 单独证明归属正确。",
+    },
+    practice: {
+      clue: "比较第 6 列和第 7 列分别有几个点。相同的面积变化是否意味着相同的转移量？",
+      see: 1,
+      tasks: [
+        {
+          prompt: "只移动一列，让 A 丢掉 3 个 G。",
+          answer: 5,
+          step: 1,
+          hint: "缩小 A，先看参考线左边紧挨着的那一列。",
+          why: "第 6 列有 3 个 G。分界改在第 5 列后，A 从 6 变成 3，B 从 6 变成 9。",
+        },
+        {
+          prompt: "向右移动，找到第一处让 A 恰好有 8 个 G 的边界。",
+          answer: 7,
+          step: 2,
+          hint: "A 原有 6 个。逐列扩张，注意有的列一个点也没有。",
+          why: "第 7 列增加 2 个，第 8 列增加 0 个。两处读数都是 8，但第 7 列是第一次达到。计数相同也无法证明几何边界相同。",
+        },
+      ],
+    },
+    check: {
+      prompt:
+        "预测边界落在第 7 或第 8 列后，A 都有 8 个 G。能选定更准确的边界吗？",
+      options: [
+        "仅凭 G 不能，需要独立边界证据",
+        "两张 mask 一定完全相同",
+        "总数守恒就说明两个结果都正确",
+      ],
+      correct: 0,
+      why: "第 8 列没有 G，越过它不会改变这一个基因的计数。独立实例标注或留出的膜信号能进一步约束边界。",
+    },
+  };
+  window.BIOCS_PAPERS = [enact, sthd, scdesign3, omiclip, boundary];
 })();

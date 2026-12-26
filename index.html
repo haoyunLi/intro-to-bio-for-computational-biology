@@ -39,15 +39,17 @@
   <script src="assets/js/textbook-singlecell-methods.js?v=20261028-3" defer></script>
   <script src="assets/js/textbook-spatial-methods.js?v=20261028-3" defer></script>
   <script src="assets/js/textbook-regulation-bridge.js?v=20261029-2" defer></script>
-  <script src="assets/js/biology-search.js?v=paper1" defer></script>
+  <script src="assets/js/biology-search.js?v=boundary2" defer></script>
   <script src="assets/js/textbook-terminology.js" defer></script>
   <script src="assets/js/uiuc-curriculum.js?v=20260925-1" defer></script>
   <script src="assets/js/guided-path.js?v=20261029-2" defer></script>
-  <script src="assets/js/chapter-navigation.js?v=paper1" defer></script>
-  <script src="assets/js/uiuc-path.js?v=paper1" defer></script>
+  <script src="assets/js/chapter-navigation.js?v=boundary1" defer></script>
+  <script src="assets/js/textbook-review.js?v=figures1" defer></script>
+  <script src="assets/js/uiuc-path.js?v=design1" defer></script>
   <link rel="stylesheet" href="assets/css/regulation-links.css?v=20261029-1">
   <link rel="stylesheet" href="assets/css/reading-design.css?v=20261208-1">
-  <link rel="stylesheet" href="assets/css/path-finder.css?v=2">
+  <link rel="stylesheet" href="assets/css/path-finder.css?v=4">
+  <link rel="stylesheet" href="assets/css/search-hints.css?v=1">
 </head>
 <body>
   <a class="skip-link" href="#guided-route">跳到学习主线</a>
@@ -68,7 +70,12 @@
         </form>
         <div id="path-results" hidden></div>
         <a id="recent-chapter" hidden></a>
+        <a id="pending-review" hidden></a>
         <div class="path-actions"><a id="hero-resume" href="textbook.html#b01">开始连续主线 →</a><a href="#guided-route">先看学习顺序 ↓</a></div>
+        <div class="path-lab-shortcuts">
+          <a href="singlecell-spatial-lab.html">Spatial 实验 →</a>
+          <a id="paper-resume" href="paper-lab.html">论文实验 →</a>
+        </div>
       </div>
       <div class="path-hero-visual evidence-ladder" aria-label="从 DNA 变化到患者结果的六层问题；层与层之间需要额外证据">
         <h2>同一个问题，六层证据</h2>
@@ -86,6 +93,7 @@
 
     <nav class="path-lab-links" aria-label="实验与项目入口">
       <span>动手理解</span>
+      <a href="evidence-practice.html">读图自测 · 从 DNA 到 Spatial →</a>
       <a href="foundations-lab.html#mechanism-workbench">交互机制：改参数，看过程 →</a>
       <a href="singlecell-spatial-lab.html">Single-cell / Spatial 方法实验 →</a>
       <a href="paper-lab.html">论文实验 · ENACT / OmiCLIP 等 →</a>

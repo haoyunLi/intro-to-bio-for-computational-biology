@@ -29,7 +29,16 @@
     sp03:{id:'sthd',label:'Cellpose 实例分割',compare:'cellpose'},
     rb07:{id:'scdesign3',label:'CellPhoneDB 亚基表达',compare:'cellphonedb'}
   });
+  const boundaryQueries = new Set(['csgo','mesmer','全细胞分割','完整细胞分割','细胞边界','wholecellsegmentation','cellmask','细胞膜分割','tissuenet']);
+  function boundaryCase(id,query) {
+    return id==='sp03' && boundaryQueries.has(window.BIOCS_SEARCH?.normalize(query));
+  }
   function paperHref(id, query = '') {
+    if(boundaryCase(id,query)) {
+      const opts = new URLSearchParams({case:'boundary',from:id,q:query});
+      if (['mesmer','tissuenet'].includes(window.BIOCS_SEARCH.normalize(query))) opts.set('part','compare');
+      return 'paper-lab.html?'+opts;
+    }
     if(!Object.hasOwn(papers,id)) return '';
     const paper=papers[id];
     const params=new URLSearchParams({case:paper.id,from:id});
@@ -77,5 +86,5 @@
     if (!remainingWords) return html;
     return remainder;
   }
-  window.BIOCS_CHAPTER_NAV = Object.freeze({ regulationIds, regulationHref, omicsHref, papers, paperHref, resolve, omitRepeatedOpening, experimentHref, experimentSource });
+  window.BIOCS_CHAPTER_NAV = Object.freeze({ regulationIds, regulationHref, omicsHref, papers, paperHref, boundaryCase, resolve, omitRepeatedOpening, experimentHref, experimentSource });
 })();

@@ -90,6 +90,18 @@
   const field = document.querySelector('#path-search');
   const hits = document.querySelector('#path-results');
   const recent = document.querySelector('#recent-chapter');
+  const pending = document.querySelector('#pending-review');
+  const experiment = document.querySelector('#paper-resume');
+  const paperNames = {enact:'ENACT',sthd:'STHD',scdesign3:'scDesign3',omiclip:'OmiCLIP',boundary:'CSGO'};
+  function showPaper() {
+    if (!experiment) return;
+    let id;
+    try { id=sessionStorage.getItem('bio:active-paper'); } catch (_) {}
+    const known = Object.hasOwn(paperNames,id);
+    experiment.textContent = known ? '接着算 · '+paperNames[id]+' →' : '论文实验 →';
+    experiment.href = known ? 'paper-lab.html?case='+id+'&part=resume' : 'paper-lab.html';
+  }
+  let queue;
   let find;
   function showRecent() {
     let id;
@@ -99,6 +111,17 @@
     if (byChapter.has(last?.id)) id = last.id;
     const chapter = byChapter.get(id);
     recent.hidden = !chapter || Boolean(field.value.trim());
+    if (pending && window.BIOCS_REVIEW) {
+      queue ??= window.BIOCS_REVIEW.list(courses);
+      pending.hidden = !queue.length || Boolean(field.value.trim());
+      if (!pending.hidden) {
+        const first=queue[0].id;
+        const label=first==='d01-design'?'D01 批次混杂题组':first.toUpperCase()+' 短答';
+        const q=typeof last?.q==='string' && last.id===(first==='d01-design'?'d01':first) ? last.q : '';
+        pending.href = window.BIOCS_REVIEW.href(first,q);
+        pending.textContent = '待复习 '+queue.length+' 项 · 从 '+label+' 开始 →';
+      }
+    }
     if (chapter) {
       const params = new URLSearchParams();
       let suffix='';
@@ -109,6 +132,8 @@
           const step=last.section.match(/^step-[a-z0-9]+-(\d+)$/);
           if (step) suffix=' · 第 '+step[1]+' 节';
           else if (last.section==='chapter-check') suffix=' · 本章试答';
+          else if (last.section==='design-quiz') suffix=' · 批次混杂题组';
+          else if (/^design-q-[123]$/.test(last.section)) suffix=' · 批次混杂第 '+last.section.slice(-1)+' 题';
           else suffix=' · 实验';
         }
       }
@@ -118,7 +143,7 @@
   }
   function firstAction(chapter,query) {
     const nav=window.BIOCS_CHAPTER_NAV;
-    if(nav.papers[chapter.id] && ['omiclip','跨模态检索','loki','lokipredex','lokiretrieve','pathlupi','空间表达预测','特权信息','enact','bin2cell','sthd','cellpose','scdesign3','cellphonedb','空间分型','模拟单细胞'].includes(window.BIOCS_SEARCH.normalize(query)))
+    if(nav.boundaryCase(chapter.id,query) || nav.papers[chapter.id] && ['omiclip','跨模态检索','loki','lokipredex','lokiretrieve','pathlupi','空间表达预测','特权信息','enact','bin2cell','sthd','cellpose','scdesign3','cellphonedb','空间分型','模拟单细胞'].includes(window.BIOCS_SEARCH.normalize(query)))
       return ['论文实验',nav.paperHref(chapter.id,query)];
     const lab=nav.experimentHref(chapter.id,chapter.title,query) || nav.regulationHref(chapter.id,query,true);
     if (lab) return ['调参数',lab];
@@ -136,15 +161,18 @@
     find ||= window.BIOCS_SEARCH.chapterIndex(courses);
     const matches = find(query);
     const url = 'textbook.html?q='+encodeURIComponent(query);
+    const caption = window.BIOCS_SEARCH.modelLink(query) ? '先学 Spatial graph，再看模型传播' : '找到 '+matches.length+' 章';
     hits.innerHTML = matches.length ?
-      '<p role="status">找到 '+matches.length+' 章</p>'+matches.slice(0,3).map((ch,i) => {
+      '<p role="status">'+caption+'</p>'+matches.slice(0,3).map((ch,i) => {
         const link='<a href="'+url+'#'+escape(ch.id)+'"><b>'+escape(ch.id.toUpperCase())+'</b>'+escape(ch.title)+'</a>';
         if (i) return link;
         const [label,href]=firstAction(ch,query);
         return '<div class="path-best">'+link+'<a class="path-try" href="'+escape(href)+'" aria-label="'+label+' · '+escape(ch.title)+'">'+label+' →</a></div>';
       }).join('')+
       (matches.length>3 ? '<a href="'+url+'&amp;catalog=1#'+escape(matches[0].id)+'">查看全部结果 →</a>' : '') :
-      '<p role="status">没有匹配的章节。试试更短的词，或<a href="glossary.html?q='+encodeURIComponent(query)+'">查术语解释 →</a></p>';
+      '<p role="status">没有匹配的章节。换个词再试试。</p>';
+    window.BIOCS_SEARCH.searchHints(hits,field,find,matches);
+    if (!matches.length) hits.insertAdjacentHTML('beforeend','<a href="glossary.html?q='+encodeURIComponent(query)+'">查术语解释 →</a>');
   }
   field.addEventListener('input',updateFinder);
   field.addEventListener('keydown',e=>{
@@ -158,6 +186,8 @@
     if (first) first.click();
   });
   function refreshHome() {
+    showPaper();
+    queue = undefined;
     const fresh = readProgress();
     if (completed.size !== fresh.size || [...fresh].some(id=>!completed.has(id))) {
       const expanded = [...document.querySelectorAll('.guided-unit[open],.track-more[open]')];
@@ -178,8 +208,10 @@
   window.addEventListener('storage', e => {
     if (e.key === 'biocs-textbook-progress-v1' || e.key === null) refreshHome();
     else if (e.key === 'biocs-recent-chapter-v1') showRecent();
+    else if (e.key?.startsWith('biocs-review-v1:')) {queue = undefined; showRecent();}
   });
   updateFinder();
+  showPaper();
   renderGuided();
   renderTracks();
   renderStages();

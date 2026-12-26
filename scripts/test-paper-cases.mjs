@@ -16,7 +16,7 @@ const papers = window.BIOCS_PAPERS;
 const sketch = window.BIOCS_PAPER_SKETCH;
 assert.deepEqual(
   Array.from(papers, (p) => p.id),
-  ["enact", "sthd", "scdesign3", "omiclip"],
+  ["enact", "sthd", "scdesign3", "omiclip", "boundary"],
 );
 const [enact, sthd, scdesign3] = papers;
 const near = (a, b) =>
@@ -141,3 +141,73 @@ assert.equal(sketch("enact", "<script>"), "");
 console.log(
   `PASS · ENACT, STHD, scDesign3, OmiCLIP · ${states} settings · ${diagrams} step diagrams`,
 );
+// Check the entire slider domain. Each inverse exercise must have exactly one
+// reachable solution, and the figure and explanation must refer to that step.
+for (const [i, entry] of papers.entries()) {
+  const { practice, control } = entry;
+  const ticks = Array.from(
+    { length: 1 + Math.round((control.max - control.min) / control.step) },
+    (_, i) => +(control.min + i * control.step).toFixed(5),
+  );
+  const rows = ticks.map((v) => entry.run(v));
+  const solutions = [
+    [
+      (r) => r.plot.rows[0].a === r.plot.rows[0].b,
+      ({
+        plot: {
+          rows: [g, h],
+        },
+      }) => g.a + h.a === g.b + h.b && g.a !== g.b && h.a !== h.b,
+    ],
+    [
+      (r) => r.plot.rows[2].a === r.plot.rows[2].b,
+      (r, v) =>
+        r.plot.rows[2].a > r.plot.rows[2].b &&
+        ticks.findIndex(
+          (_, i) => rows[i].plot.rows[2].a > rows[i].plot.rows[2].b,
+        ) === ticks.indexOf(v),
+    ],
+    [
+      (r) => Number(r.metrics[1].value) === 0,
+      (r) =>
+        r.plot.rows[0].b / 40 === 0.5 &&
+        r.plot.rows[0].b + r.plot.rows[2].b === 30,
+    ],
+    [
+      (r) => r.plot.rows[0].b === r.plot.rows[1].b,
+      (r) => Number(r.metrics[1].value) === 0.4,
+    ],
+    [
+      (r, v) => Math.abs(v - 6) === 1 && r.plot.rows[0].b === 3,
+      (r, v) =>
+        v > 6 &&
+        r.plot.rows[0].b === 8 &&
+        rows[ticks.indexOf(v) - 1].plot.rows[0].b < 8,
+    ],
+  ];
+  assert.equal(practice.tasks.length, 2);
+  assert.ok(practice.clue.length >= 12 && rows[0].steps[practice.see]?.math);
+  for (const [j, t] of practice.tasks.entries()) {
+    assert.ok(t.prompt && t.hint && t.why && rows[0].steps[t.step]?.math);
+    const matches = ticks.filter((v, k) => solutions[i][j](rows[k], v));
+    assert.deepEqual(matches, [t.answer], entry.id + " task " + j);
+  }
+}
+console.log(
+  "PASS · 10 inverse exercises with unique solutions across all control values",
+);
+
+const expectedCounts = [1, 2, 3, 6, 8, 8, 9];
+// Compare with the actual dot coordinates, not just the two displayed readouts.
+for (let cut = 3; cut <= 9; cut++) {
+  const drawing = sketch("boundary", cut, 1);
+  const points = [...drawing.matchAll(/<circle cx="(\d+)"/g)].map((m) => +m[1]);
+  assert.equal(points.length, 12);
+  assert.equal(
+    points.filter((x) => x < 16 + 24 * cut).length,
+    expectedCounts[cut - 3],
+  );
+  const r = papers[4].run(cut);
+  assert.equal(r.plot.rows[0].b, expectedCounts[cut - 3]);
+  assert.equal(r.plot.rows[1].b, 12 - expectedCounts[cut - 3]);
+}

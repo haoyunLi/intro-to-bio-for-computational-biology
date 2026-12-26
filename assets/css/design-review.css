@@ -1,0 +1,72 @@
+/* D01 batch design only. Keep the active question and visual evidence linked. */
+#batch-design-exercise :is(#design-quiz, #design-evidence, .design-questions fieldset) {
+  scroll-margin-top: 86px;
+  overflow-wrap: anywhere;
+}
+#batch-design-exercise .design-guide {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+  align-items: center;
+  margin: 10px 0 16px;
+  color: #174863;
+  font-size: 15px;
+  line-height: 1.65;
+}
+#batch-design-exercise :is([data-design-cue], [data-design-note], [data-design-score]) {
+  flex-basis: 100%;
+}
+#batch-design-exercise :is([data-design-cue], [data-design-reason], [data-design-note], [data-design-score]):empty { display: none; }
+#batch-design-exercise a[data-design-graph],
+#batch-design-exercise .design-guide a:not([hidden]),
+#batch-design-exercise a[data-design-summary] {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  font-size: 15px;
+  color: #1a5176;
+  text-decoration: underline;
+}
+#batch-design-exercise [data-design-pin] {
+  min-height: 44px;
+  background: transparent;
+  border-color: #829eaf;
+  color: #174e72;
+  padding: 8px 12px;
+  font-size: 15px;
+}
+#batch-design-exercise [data-design-pin][aria-pressed=true] {
+  background: #dbeee8;
+  border-color: #417163;
+  color: #174f40;
+}
+#batch-design-exercise [data-design-reason] {
+  margin: 8px 0;
+  padding-left: 12px;
+  border-left: 3px solid #417163;
+  font-size: 15px;
+  line-height: 1.65;
+  color: #233e50;
+}
+#batch-design-exercise .design-questions label strong:not(:empty) {
+  display: block;
+  font-size: 14px;
+  color: #1c6656;
+}
+#batch-design-exercise .design-questions input:checked + span strong { color: #174e72; }
+#batch-design-exercise .design-questions label { min-height: 44px; }
+#batch-design-exercise .design-questions legend { max-width: 100%; }
+#batch-design-exercise .design-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 10px;
+}
+#batch-design-exercise [data-design-overview] {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-size: 15px;
+  text-decoration: underline;
+}
+#batch-design-exercise [data-retry-top] { min-height: 44px; font-size: 15px; }

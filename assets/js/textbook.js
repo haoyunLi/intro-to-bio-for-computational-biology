@@ -13,8 +13,31 @@
   const $ = selector => document.querySelector(selector);
   const chapterSearch = $('#chapter-search');
   const readingParams = new URLSearchParams(location.search);
+  const enteringReview = readingParams.get('review') === '1' && byId.has(location.hash.slice(1));
+  const figureSteps = {
+    rna:'m03-1', depth:'k04-2', replicate:'d01-6',
+    umi:'sc01-1', weight:'sc09-1', radius:'sp04-1'
+  };
+  function figurePracticeReturn(id) {
+    const key = history.state?.figurePractice || readingParams.get('practice');
+    if (!Object.hasOwn(figureSteps,key) || !figureSteps[key].startsWith(id+'-')) return;
+    const step = 'step-'+figureSteps[key];
+    if (!history.state?.figurePractice && readingParams.get('focus') !== step) return;
+    const anchor = document.getElementById(step);
+    if (!anchor) return;
+    history.replaceState({...history.state,reviewChapter:id,figurePractice:key},'');
+    const link=document.createElement('a');
+    link.dataset.evidenceReturn='';
+    link.href='evidence-practice.html#'+key;
+    link.textContent='← 回到读图自测';
+    anchor.prepend(link);
+    anchor.append(link.cloneNode(true));
+    return step;
+  }
+  let review, response;
   const currentSection = () => history.state?.readingSection || '';
-  const canResume = (section,id) => ['chapter-check','composition','bin-counts','batch-design-exercise','chapter-method-link','chapter-regulation-link','chapter-omics-link','chapter-paper-link'].includes(section)
+  const designSection = section => /^design-(quiz|evidence|q-[123])$/.test(section);
+  const canResume = (section,id) => (id==='d01' && designSection(section)) || ['chapter-check','composition','bin-counts','batch-design-exercise','chapter-method-link','chapter-regulation-link','chapter-omics-link','chapter-paper-link'].includes(section)
     || (typeof section==='string' && section.startsWith('step-'+id+'-') && /^step-[a-z0-9]+-\d+$/.test(section));
   const resumingFromExperiment = readingParams.get('focus') === 'methods';
   chapterSearch.value = history.state?.chapterSearch ?? readingParams.get('q') ?? '';
@@ -45,8 +68,10 @@
       findChapters ||= window.BIOCS_SEARCH.chapterIndex(courses);
       const hits = findChapters(term);
       const rows = hits.map(ch => `<a href="#${escape(ch.id)}" data-id="${escape(ch.id)}" ${ch.id===state.active?'aria-current="page"':''} class="${state.completed.has(ch.id)?'is-complete':''}"><b>${escape(ch.id.toUpperCase())}</b><span>${escape(ch.title)}</span></a>`).join('');
-      $('#book-toc').innerHTML = `<section class="toc-course toc-hits">${rows || '<p class="toc-empty">没有匹配章节。试试更短的词，或查术语。</p>'}</section>`;
-      $('#search-status').textContent = `找到 ${hits.length} 章 · 章号和标题优先`;
+      $('#book-toc').innerHTML = `<section class="toc-course toc-hits">${rows || '<p class="toc-empty">没有匹配的章节。换个词再试试。</p>'}</section>`;
+      $('#search-status').textContent = window.BIOCS_SEARCH.modelLink(term) ?
+        '先学 Spatial graph，再看模型传播' : `找到 ${hits.length} 章 · 章号和标题优先`;
+      window.BIOCS_SEARCH.searchHints($('#book-toc'),chapterSearch,findChapters,hits);
       $('.sidebar-glossary-link').href = 'glossary.html?q='+encodeURIComponent(term);
       return;
     }
@@ -212,8 +237,7 @@
     const transfer = routeStep && routeStep.index === routeStep.unit.core.length - 1 ? `<section class="chapter-transfer" aria-label="把本单元应用到自己的数据"><span>单元 ${String(routeStep.unitIndex + 1).padStart(2,'0')} · 主线最后一章</span><h2>把这一步用在自己的数据上</h2><p>${escape(routeStep.unit.transfer[0])}</p><a href="${escape(routeStep.unit.transfer[1])}">去整理自己的项目 →</a></section>` : '';
     const refs = `<section class="book-sources"><h2>来源与继续阅读</h2><ol>${[...sourceKeys].map(key=>`<li>${sourceLink(key)}</li>`).join('')}</ol></section>`;
     const prereq = chapter.prereq?.length ? `<p class="prereq">建议先读：${chapter.prereq.map(id=>`<a href="#${escape(id)}">${escape(byId.get(id)?.title||id)}</a>`).join(' · ')}</p>` : '<p class="prereq">不要求生物学前置知识。</p>';
-    const paperHref=chapterNav.paperHref(chapter.id,chapterSearch.value);
-    const paperLink=paperHref ? `<a id="chapter-paper-link" class="chapter-practice-link" href="${escape(paperHref)}">论文实验 · ${escape(chapterNav.papers[chapter.id].label)} →</a>` : '';
+    const paperLink=paperChoices(chapter.id);
     const omicsHref = chapterNav.omicsHref(chapter.id,chapterSearch.value);
     const omicsLink = omicsHref ? `<a id="chapter-omics-link" class="chapter-practice-link" href="${escape(omicsHref)}">到 Omics Workbench：改参数、看中间值、对照课程材料 →</a>` : '';
     const experimentHref = chapterNav.experimentHref(chapter.id, chapter.title, chapterSearch.value);
@@ -238,9 +262,15 @@
       anchor.after(host);
       window.BIOCS_COMPOSITION.mount(host,chapter.id,scroll ? new URLSearchParams() : readingParams);
     }
-    window.BIOCS_RESPONSE.attach($('#chapter-check'),chapter);
+    const reviewNow = !scroll && enteringReview;
+    const designReview = reviewNow && chapter.id==='d01' && readingParams.get('focus')==='design-quiz';
+    review?.dispose();
     if (chapter.id==='d01') window.BIOCS_PRACTICE.resumeDesign($('#batch-design-exercise'));
+    review = window.BIOCS_REVIEW.attach($('#chapter-check'),chapter,courses,chapterSearch);
+    response = window.BIOCS_RESPONSE.attach($('#chapter-check'),chapter,reviewNow && !designReview);
+    if (reviewNow) history.replaceState({...history.state,reviewChapter:chapter.id},'');
     markInlineTerms(chapter);
+    const figureStep = figurePracticeReturn(chapter.id);
     $('#chapter-position').textContent = pathLabel;
     if(window.BIOCS_MOTION?.scenes?.some(scene=>scene.chapters.includes(chapter.id))){
       const motionHost=document.createElement('section');
@@ -272,17 +302,25 @@
     document.title = `${chapter.title} · Bio/CS 零基础教材`;
     renderToc($('#chapter-search').value);
     renderProgress();
-    const focus=(!scroll && readingParams.get('focus')) || currentSection();
+    const focus=reviewNow && !designReview ? 'chapter-check' : (!scroll && readingParams.get('focus')) || currentSection();
     const section = focus==='methods' ? 'chapter-method-link' : focus;
     const target = canResume(section,chapter.id) && document.getElementById(section);
     if (scroll || readingParams.get('catalog') !== '1') rememberChapter(target ? section : '');
     if (target) {
-      requestAnimationFrame(()=>{
-        if(!target.isConnected)return;
+      if (designSection(section) && section!=='design-evidence') $('#design-quiz').open=true;
+      const evidence = history.state?.reviewBack === target.id;
+      if (evidence) review?.showReturn(target);
+      const resume = () => requestAnimationFrame(()=>{
+        if(!target.isConnected || currentSection()!==section)return;
         target.tabIndex=-1;
         target.focus({preventScroll:true});
         target.scrollIntoView({block:section.startsWith('chapter-') && section.endsWith('-link')?'center':'start',behavior:'instant'});
       });
+      // On reload Chrome may replay a stale pixel offset after pageshow. Wait
+      // for that restoration only for explicit review anchors, never on bfcache.
+      if (!scroll && (evidence || section===figureStep || section==='chapter-check' || designSection(section)) && document.readyState!=='complete') {
+        window.addEventListener('pageshow',resume,{once:true});
+      } else resume();
     } else if (scroll) { $('#chapter').focus({preventScroll:true}); window.scrollTo({top:0,behavior:'instant'}); }
   }
   function resumeExperimentReading() {
@@ -291,13 +329,30 @@
     link.focus({preventScroll:true});
     link.scrollIntoView({block:'center',behavior:'instant'});
   }
+  function paperChoices(id) {
+    const q=chapterSearch.value;
+    const href=chapterNav.paperHref(id,q);
+    if (!href) return '';
+    const boundary=chapterNav.boundaryCase(id,q);
+    const label=boundary?'CSGO 与 Mesmer':chapterNav.papers[id].label;
+    const first=`<a id="chapter-paper-link" class="chapter-practice-link" href="${escape(href)}">论文实验 · ${escape(label)} →</a>`;
+    if (id!=='sp03') return first;
+    // SP03 has two different reading questions. Keep the query intact in both.
+    const other=new URL(chapterNav.paperHref(id,boundary?'Cellpose':'CSGO'),location.href);
+    if(q) other.searchParams.set('q',q); else other.searchParams.delete('q');
+    return first+`<a data-other-paper class="chapter-practice-link" href="${escape(other.href)}">${boundary?'Cellpose · 实例如何分开':'CSGO · 边界移动一列，哪些计数会换 cell'} →</a>`;
+  }
   chapterSearch.addEventListener('input', () => {
     const url = new URL(location.href);
     if (chapterSearch.value) url.searchParams.set('q',chapterSearch.value);
     else url.searchParams.delete('q');
     history.replaceState({...history.state, chapterSearch:chapterSearch.value}, '', url);
+    review?.syncQuery();
     const paper=$('#chapter-paper-link');
-    if(paper) paper.href=chapterNav.paperHref(state.active,chapterSearch.value);
+    if(paper) {
+      $('[data-other-paper]')?.remove();
+      paper.outerHTML=paperChoices(state.active);
+    }
     const omics=$('#chapter-omics-link');
     if(omics) omics.href=chapterNav.omicsHref(state.active,chapterSearch.value);
     const regulation=$('#chapter-regulation-link');
@@ -312,9 +367,9 @@
     if (link) link.href = chapterNav.experimentHref(chapter.id, chapter.title, chapterSearch.value);
   });
   $('#chapter-body').addEventListener('click', e => {
-    const method = e.target.closest('#chapter-method-link, #chapter-regulation-link, #chapter-omics-link, #chapter-paper-link');
+    const method = e.target.closest('#chapter-method-link, #chapter-regulation-link, #chapter-omics-link, #chapter-paper-link, [data-other-paper]');
     if (method && e.button === 0 && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) {
-      rememberChapter(method.id);
+      rememberChapter(method.id || 'chapter-paper-link');
       return;
     }
     const term=e.target.closest('.inline-term');
@@ -335,6 +390,7 @@
       template.innerHTML=ui;
       const updated=template.content.firstElementChild;
       const left=section.querySelector('.design-figure-scroll').scrollLeft;
+      practice.designReturn(updated,section.querySelector('[data-design-return]').hash);
       const wasOpen=section.querySelector('.design-numeric-table').open;
       const previousOffset=cross.getBoundingClientRect().top;
       updated.querySelector('.design-self-check').replaceWith(section.querySelector('.design-self-check'));
@@ -347,27 +403,56 @@
       practice.saveDesign(updated);
       return;
     }
-    const check=e.target.closest('[data-check-design]');
-    if (check) {
-      window.BIOCS_PRACTICE.markDesign(check.closest('.design-exercise'));
+    if (e.target.closest('[data-design-pin]')) {
+      review.toggleDesign();
       return;
     }
-    const retry=e.target.closest('[data-retry-design]');
+    const check=e.target.closest('[data-check-design]');
+    if (check) {
+      const section=check.closest('.design-exercise');
+      window.BIOCS_PRACTICE.markDesign(section);
+      if (check.disabled) {
+        const first=section.querySelector('[data-design-first]');
+        const destination=first.hidden?'design-quiz':first.hash.slice(1);
+        const target=document.getElementById(destination);
+        rememberChapter(destination);
+        target.focus({preventScroll:true});
+        target.scrollIntoView({block:'start',behavior:'instant'});
+      }
+      return;
+    }
+    const retry=e.target.closest('[data-retry-design],[data-retry-top]');
     if (retry) {
       const section=retry.closest('.design-exercise');
       section.querySelectorAll('.design-questions input').forEach(input=>{input.checked=false;input.disabled=false;});
       section.querySelector('[data-check-design]').disabled=false;
-      retry.hidden=true;
+      section.querySelectorAll('[data-retry-design],[data-retry-top]').forEach(button=>button.hidden=true);
+      section.querySelectorAll('[data-design-reason],[data-design-score],.design-questions label strong').forEach(el=>el.textContent='');
+      section.querySelector('[data-design-first]').hidden=true;
+      const jump=section.querySelector('[data-design-summary]');
+      jump.href='#design-quiz';
+      jump.textContent='回到题组，复习或看图 ↑';
       section.querySelector('[data-design-feedback]').textContent='可以重新作答，图和参数已保留。';
-      section.querySelector('.design-questions input').focus();
+      section.querySelector('.design-questions input').focus({preventScroll:true});
+      section.querySelector('#design-q-1').scrollIntoView({block:'start',behavior:'instant'});
       window.BIOCS_PRACTICE.saveDesign(section);
       return;
     }
-    const link=e.target.closest('.chapter-story-map a, .chapter-quick-links a, a[href="#batch-design-exercise"]');
+    const link=e.target.closest('.chapter-story-map a, .chapter-quick-links a, [data-review-links] a, [data-review-back], .review-end, [data-design-overview], [data-design-summary], [data-design-return], [data-design-first], [data-design-graph], a[href="#batch-design-exercise"]');
     if (!link) return;
     const target=document.getElementById(link.hash.slice(1));
     if (!target) return;
     e.preventDefault();
+    if (link.hasAttribute('data-design-graph')) {
+      const section=link.closest('.design-exercise');
+      const origin=link.closest('fieldset');
+      window.BIOCS_PRACTICE.designReturn(section,origin?'#'+origin.id:'#design-quiz');
+      window.BIOCS_PRACTICE.saveDesign(section);
+    }
+    if (designSection(target.id) && target.id!=='design-evidence') $('#design-quiz').open=true;
+    if (link.closest('[data-review-links]')) {
+      history.replaceState({...history.state,reviewBack:target.id},'');
+    }
     rememberChapter(target.id);
     target.tabIndex=-1;
     target.scrollIntoView({behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth',block:'start'});
@@ -414,8 +499,11 @@
     const id=state.active;
     const q=chapterSearch.value;
     if (!canResume(section,id)) section='';
-    try { localStorage.setItem('biocs-recent-chapter-v1',id); } catch (_) {}
-    try { sessionStorage.setItem('biocs-reading-v1',JSON.stringify({id,q,section})); } catch (_) {}
+    // A review detour must not replace the last ordinary reading position.
+    if (history.state?.reviewChapter !== id) {
+      try { localStorage.setItem('biocs-recent-chapter-v1',id); } catch (_) {}
+      try { sessionStorage.setItem('biocs-reading-v1',JSON.stringify({id,q,section})); } catch (_) {}
+    }
     if (section!==currentSection() || history.state?.chapterSearch!==q) {
       try {
         history.replaceState({...history.state,chapterSearch:q,readingSection:section,
@@ -424,12 +512,13 @@
     }
   }
   $('#chapter-body').addEventListener('focusin',e=>{
-    const section=e.target.closest('#chapter-check,#composition,#bin-counts,#batch-design-exercise');
+    const section=e.target.closest('#chapter-check,#composition,#bin-counts,#batch-design-exercise,#design-quiz,#design-evidence,.design-questions fieldset');
     if (section && currentSection()!==section.id) rememberChapter(section.id);
   });
   $('#book-toc').addEventListener('click', e => {
     const link=e.target.closest('a');
     if (!link) return;
+    if (!link.hash.startsWith('#') || link.hash.startsWith('#/')) return;
     if (link.hash==='#'+state.active) {
       rememberChapter();
       window.scrollTo({top:0,behavior:'instant'});
@@ -461,8 +550,10 @@
   });
   renderCurriculum();
   renderChapter(location.hash.slice(1));
-  if (readingParams.has('mix') || readingParams.has('bin') || canResume(readingParams.get('focus'),state.active)) {
+  if (readingParams.has('review') || readingParams.has('mix') || readingParams.has('bin') || canResume(readingParams.get('focus'),state.active)) {
     const clean=new URL(location.href);
+    clean.searchParams.delete('review');
+    clean.searchParams.delete('practice');
     clean.searchParams.delete('mix');
     clean.searchParams.delete('bin');
     if (!resumingFromExperiment) clean.searchParams.delete('focus');
@@ -482,7 +573,15 @@
     history.replaceState({...history.state, chapterSearch:chapterSearch.value, resumeMethods:true}, '', cleanUrl);
   }
   if (resumingFromExperiment || history.state?.resumeMethods) requestAnimationFrame(resumeExperimentReading);
+  window.addEventListener('storage',e=>{
+    if (!e.key || e.key.startsWith('biocs-review-v1:')) review?.refresh();
+  });
   window.addEventListener('pageshow', e => {
+    if (e.persisted) {
+      if (state.active==='d01') window.BIOCS_PRACTICE.resumeDesign($('#batch-design-exercise'));
+      review?.refresh();
+      response?.restore();
+    }
     if (e.persisted && history.state?.resumeMethods) resumeExperimentReading();
     else if (e.persisted && ['chapter-regulation-link','chapter-omics-link','chapter-paper-link'].includes(currentSection())) {
       document.getElementById(currentSection())?.scrollIntoView({block:'center',behavior:'instant'});

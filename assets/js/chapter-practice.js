@@ -115,6 +115,11 @@
       ${rows}<small>灰条是观测，B1、B2 指 batch。${!stage?'点下一步，开始分解。':stage===3?'蓝线是预测。看蓝线是否对齐灰条末端。':'蓝线是当前小计，还没加完所有项。'}</small>`;
   }
   const designKey='biocs-design-d01-v1';
+  // A page restored from the back/forward cache may contain an older attempt.
+  // Don't let automatic form change events overwrite the current tab's attempt.
+  let suspended=false;
+  window.addEventListener?.('pagehide',()=>{ suspended=true; });
+  window.addEventListener?.('pageshow',()=>{ suspended=false; });
   function readDesign() {
     try {
       const d=JSON.parse(sessionStorage.getItem(designKey));
@@ -125,12 +130,13 @@
     } catch (_) { return null; }
   }
   function saveDesign(section) {
-    if (!section?.isConnected) return;
+    if (suspended || !section?.isConnected) return;
     const get=s=>section.querySelector(s);
     const d={
       crossed:section.dataset.crossed==='true',
       effect:Number(get('[data-treatment-effect]').value),
       stage:Number(section.dataset.designStage),
+      target:get('[data-design-return]').hash,
       table:get('.design-numeric-table').open,
       quiz:get('.design-self-check').open,
       left:get('.design-figure-scroll').scrollLeft,
@@ -139,13 +145,47 @@
     };
     try { sessionStorage.setItem(designKey,JSON.stringify(d)); } catch (_) {}
   }
+  const designHints=[
+    '先看原来的 5 与 8。切换解释 A 和 D，哪些预测保持不变？',
+    '加入批次内对照后，切换解释 A 和 C。哪两行区分了两种解释？',
+    '即使四行预测都吻合，每个组合有几个独立观测？能估计噪声吗？'
+  ];
+  function designReturn(section,hash) {
+    const index=designQuestions.findIndex((_,i)=>hash==='#design-q-'+(i+1));
+    const back=section.querySelector('[data-design-return]');
+    back.href=index<0?'#design-quiz':hash;
+    back.textContent=index<0?'去做三个判断 ↓':'回到第 '+(index+1)+' 题 ↓';
+    section.querySelector('[data-design-cue]').textContent=index<0?'':designHints[index];
+  }
   function markDesign(section) {
     const answers=designQuestions.map((_,i)=>section.querySelector('input[name="design-'+i+'"]:checked')?.value);
     const feedback=evaluateDesign(answers);
-    section.querySelector('[data-design-feedback]').textContent=feedback.message;
-    if (feedback.complete) {
+    const status=section.querySelector('[data-design-feedback]');
+    if (!feedback.complete) status.textContent=feedback.message;
+    else {
+      const missed=[];
+      designQuestions.forEach((question,i)=>{
+        const correct=answers[i]===question.answer;
+        const field=section.querySelector('#design-q-'+(i+1));
+        field.querySelector('[data-design-reason]').textContent=(correct?'判断成立。':'需要重看。')+question.feedback;
+        field.querySelectorAll('input').forEach(input=>{
+          const result=input.closest('label').querySelector('strong');
+          result.textContent=input.checked?(correct?'选择正确':'你的选择'):input.value===question.answer?'有依据的判断':'';
+        });
+        if (!correct) missed.push(i+1);
+      });
+      const summary=section.querySelector('[data-design-score]');
+      summary.textContent='本轮 '+feedback.correct+'/3'+(missed.length?' · 再看第 '+missed.join('、')+' 题':' 个判断成立');
+      status.textContent=feedback.message.split('\n')[0];
+      const jump=section.querySelector('[data-design-summary]');
+      jump.textContent=missed.length?'查看第 '+missed[0]+' 题的理由 ↑':'回到题组，调整复习清单 ↑';
+      jump.href=missed.length?'#design-q-'+missed[0]:'#design-quiz';
+      const first=section.querySelector('[data-design-first]');
+      first.href='#design-q-'+(missed[0] || 1);
+      first.hidden=!missed.length;
       section.querySelectorAll('.design-questions input,[data-check-design]').forEach(input=>input.disabled=true);
       section.querySelector('[data-retry-design]').hidden=false;
+      section.querySelector('[data-retry-top]').hidden=false;
     }
     saveDesign(section);
   }
@@ -157,6 +197,7 @@
     const current=window.document.getElementById('batch-design-exercise');
     current.querySelector('.design-numeric-table').open=d.table===true;
     current.querySelector('.design-self-check').open=d.quiz===true;
+    designReturn(current,d.target);
     if (Number.isFinite(d.left)) current.querySelector('.design-figure-scroll').scrollLeft=d.left;
     designQuestions.forEach((_,i)=>{
       current.querySelectorAll('input[name="design-'+i+'"]').forEach(input=>input.checked=input.value===d.answers?.[i]);
@@ -225,7 +266,10 @@
       <p>把 observed signal 的黑框保留不动，再改变假设的 treatment 与 batch 分解。原创合成 assay signal，任意 log-scale 单位；每个组合只有一个示意观测，没有误差条或独立重复。这不是 RNA-seq raw counts，不用于 DESeq2 拟合。</p>
       <p class="design-equation">signal = <span>baseline 5</span> + <span class="treatment-term">β treatment × treated</span> + <span class="batch-term">β batch × batch 2</span></p>
       <p>两项指标各为 0/1；假设没有 interaction。两种效应的和固定为 3，但各项可以为负。滑块 −2 到 5 只是演示范围，不是由观测推断的界限。蓝、棕箭头是待比较的假设，不是测定的 biological mechanism。</p>
-      <label class="design-effect-label">假设的 β treatment<output data-treatment-output>${treatmentEffect.toFixed(2)}</output><input aria-label="假设的 β treatment" data-treatment-effect type="range" min="-2" max="5" step="0.25" value="${treatmentEffect}"></label>
+      <div id="design-evidence" class="design-guide" tabindex="-1">
+        <span data-design-cue></span><a href="#design-quiz" data-design-return>去做三个判断 ↓</a>
+      </div>
+      <label class="design-effect-label">假设的 β treatment<output data-treatment-output>${treatmentEffect.toFixed(2)}</output><input aria-label="假设的 β treatment" data-treatment-effect type="range" autocomplete="off" min="-2" max="5" step="0.25" value="${treatmentEffect}"></label>
       <div class="design-preview">${designPreview(model,stage)}</div>
       <div class="design-hypotheses" role="group" aria-label="比较同样差值的四个解释"><button data-design-hypothesis="3" aria-pressed="${treatmentEffect===3}">解释 A：treatment 3 + batch 0</button><button data-design-hypothesis="0" aria-pressed="${treatmentEffect===0}">解释 B：treatment 0 + batch 3</button><button data-design-hypothesis="1" aria-pressed="${treatmentEffect===1}">解释 C：treatment 1 + batch 2</button><button data-design-hypothesis="-1" aria-pressed="${treatmentEffect===-1}">解释 D：treatment −1 + batch 4</button></div>
       <div class="design-playback"><button data-design-back ${stage===0?'disabled':''}>← 分解上一步</button><button data-play-design aria-pressed="false" ${isReducedMotion()?'disabled':''}>播放分解</button><button data-design-next ${stage===3?'disabled':''}>分解下一步 →</button><button data-design-replay>回到第一步</button></div>
@@ -236,8 +280,26 @@
       <button type="button" data-cross-design="${!crossed}">${crossed?'回到完全混杂设计':'加入批次内 control / treated'}</button><p>加入新组合改变可用信息；切换设计保留下面的三个判断。改变假设不会改动观测数据。</p>
       <p data-model-result role="status" aria-live="polite">${designStatus(model)}</p>
       <details class="design-numeric-table"><summary>对照每个组合的完整模型预测</summary><div class="design-table-scroll" role="region" tabindex="0" aria-label="观测和模型预测对照表"><table><thead><tr><th scope="col">组合</th><th scope="col">观测</th><th scope="col">此假设的预测</th></tr></thead><tbody>${model.rows.map((row,i)=>`<tr><th scope="row">${labels[i]}</th><td>${row.value}</td><td data-prediction="${i}">${row.prediction.toFixed(2)}</td></tr>`).join('')}</tbody></table></div></details>
-      <details class="design-self-check"><summary>可选：用三个判断检查证据边界</summary><div class="design-questions">${designQuestions.map((question,i)=>`<fieldset><legend>${escape(question.prompt)}</legend>${question.choices.map(([id,label])=>`<label><input type="radio" name="design-${i}" value="${id}"><span>${escape(label)}</span></label>`).join('')}</fieldset>`).join('')}</div><button type="button" data-check-design>检查三个判断</button><button type="button" data-retry-design hidden>清空本题，重新判断</button><p data-design-feedback class="design-feedback" role="status" aria-live="polite">先比较假设和观测；这三个判断不代表已掌握实验设计。</p></details>
+      <details class="design-self-check" id="design-quiz" tabindex="-1">
+        <summary>用三个判断检查证据边界</summary>
+        <div class="design-guide">
+          <strong data-design-score></strong>
+          <button type="button" data-retry-top hidden>遮住答案重做</button>
+          <a href="#design-q-1" data-design-first hidden>去看第一道错题 ↓</a>
+          <a href="#design-evidence" data-design-graph>回看分解图 ↑</a>
+          <button type="button" data-design-pin aria-pressed="false">留这组题复习</button>
+          <a data-design-next-review hidden>下一道待复习题 →</a>
+          <span role="status" data-design-note></span>
+        </div>
+        <div class="design-questions">${designQuestions.map((question,i)=>`<fieldset id="design-q-${i+1}" tabindex="-1"><legend>${escape(question.prompt)}</legend>${question.choices.map(([id,label])=>`<label><input type="radio" autocomplete="off" name="design-${i}" value="${id}"><span><strong></strong>${escape(label)}</span></label>`).join('')}
+          <p data-design-reason></p>
+          <div class="design-row"><a href="#design-evidence" data-design-graph>对照第 ${i+1} 题看图 ↑</a>
+            <a href="#design-quiz" data-design-overview>回到题组 ↑</a></div>
+        </fieldset>`).join('')}</div>
+        <button type="button" data-check-design>检查三个判断</button><button type="button" data-retry-design hidden>清空本题，重新判断</button><p data-design-feedback class="design-feedback" role="status" aria-live="polite">先比较假设和观测。这三个判断只对应当前例子。</p>
+        <a href="#design-quiz" data-design-summary>回到题组，复习或看图 ↑</a>
+      </details>
       <p>模型边界：baseline 固定为 5，无噪声、无 interaction、每个组合一个示意值；系数可识别不等于估计精确或已证因果。</p><p>继续阅读：<a href="https://bioconductor.org/packages/release/bioc/vignettes/DESeq2/inst/doc/DESeq2.html#linear-combinations" target="_blank" rel="noopener noreferrer">DESeq2：Linear combinations</a> · <a href="https://www.ebi.ac.uk/training/materials/introduction-to-rna-seq-materials/course-content/" target="_blank" rel="noopener noreferrer">EMBL-EBI RNA-seq 课程</a>。图、数值与解释均为原创教学内容。</p></section>`;
   }
-  window.BIOCS_PRACTICE={designPreview,saveDesign,resumeDesign,markDesign,attemptForm,attemptError,designMarkup,designQuestions,evaluateDesign,designModel,designStatus,matrixRank,designFigure,designContributions,designStepText,designStages,stopDesignAnimation,syncDesign,setDesignStage,setDesignHypothesis,playDesign};
+  window.BIOCS_PRACTICE={designReturn,designPreview,saveDesign,resumeDesign,markDesign,attemptForm,attemptError,designMarkup,designQuestions,evaluateDesign,designModel,designStatus,matrixRank,designFigure,designContributions,designStepText,designStages,stopDesignAnimation,syncDesign,setDesignStage,setDesignHypothesis,playDesign};
 })();

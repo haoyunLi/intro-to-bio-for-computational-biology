@@ -67,6 +67,8 @@ const {paperHref}=ctx.window.BIOCS_CHAPTER_NAV;
 for(const [term,chapter,paper,compare] of [
  ['ENACT','sc09','enact',false], ['Bin2cell','sc09','enact',true],
  ['STHD','sc08','sthd',false], ['Cellpose','sp03','sthd',true],
+ ['CSGO','sp03','boundary',false], ['Mesmer','sp03','boundary',true],
+ ['完整细胞分割','sp03','boundary',false], ['TissueNet','sp03','boundary',true],
  ['scDesign3','sc12','scdesign3',false], ['CellPhoneDB','rb07','scdesign3',true],
  ['Loki PredEx','sp08','omiclip',false], ['PathLUPI','s08','omiclip',true],
  ['空间表达预测','sp08','omiclip',false], ['OmiCLIP','sp08','omiclip',false]

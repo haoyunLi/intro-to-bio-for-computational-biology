@@ -37,3 +37,24 @@
 @media(max-width:900px){.fl-jump{grid-template-columns:repeat(2,minmax(0,1fr))}.mw-controls{grid-template-columns:repeat(2,minmax(0,1fr))}.mw-process{grid-template-columns:repeat(2,minmax(0,1fr))}.mw-topics button{font-size:14px;padding:13px 11px}}
 @media(max-width:600px){.fl-jump{grid-template-columns:1fr}#mechanism-workbench{padding:45px 20px}.mw-topics{display:grid;grid-template-columns:1fr 1fr}.mw-topics button{text-align:left;line-height:1.5}.mw-controls{grid-template-columns:1fr}.mw-question h3{font-size:27px}.mw-stage-controls{display:grid;grid-template-columns:1fr 1fr}.mw-stage-controls button{text-align:left;font-size:13px}.mw-readout{gap:18px 25px}.mw-readout dd{font-size:19px}.mw-process>div{padding:14px 8px;font-size:12px;overflow-wrap:anywhere}.mw-process svg{width:16px}.mw-step-text{min-height:0}.mw-plot{max-height:none}}
 @media(prefers-reduced-motion:no-preference){.mw-controls input,.mw-topics button,.mw-stage-controls button{transition:background-color 180ms ease-out,color 180ms ease-out}}
+.mw-controls input[type=range] { min-height: 42px; margin: 2px 0 0; }
+.mw-controls { align-items: end; gap: 12px 24px; padding-block: 16px; }
+.mw-controls select { margin-top: 4px; min-height: 44px; }
+.mw-controls:has(+ .mw-timeline) { margin-bottom: 12px; }
+.mw-timeline { margin-bottom: 12px; font-variant-numeric: tabular-nums; }
+.mw-timeline .mw-actions { align-items: center; gap: 8px; font-size: 14px; }
+.mw-timeline button { min-height: 44px; }
+.mw-timeline [data-mw-play]:enabled { color: white; background: #1b55b5; border-color: #1b55b5; }
+.mw-timeline [data-mw-play]:enabled:hover { background: #15448f; }
+.mw-timeline [data-mw-position] { font-weight: 700; }
+.mw-timeline p { margin: 6px 0 0; color: #234e83; font-size: 14px; line-height: 1.65; }
+.mw-timeline p:empty { display: none; }
+.mw-timeline [data-mw-current] { text-wrap: balance; }
+.mw-readout dd { font-variant-numeric: tabular-nums; }
+@media (max-width: 600px) {
+  .mw-controls { gap: 5px; }
+  .mw-timeline .mw-actions { font-size: 13px; gap: 6px; }
+  .mw-timeline button { padding-inline: 9px; }
+  .mw-timeline [data-mw-play] { min-width: 76px; }
+  .mw-timeline [data-mw-current] { min-height: 2lh; }
+}

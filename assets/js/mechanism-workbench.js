@@ -43,13 +43,29 @@
     for (let i = 0; i < generations; i++) { const p = points[i]; points.push(p * (1 + selection) / (1 + selection * p)); }
     return points;
   }
-  const math = { enzyme, receptor, expression, population, selectionPath, seeded };
+  // Tiny rates should not look exactly zero (or negative zero).
+  const fmt = (n, digits = 2) => {
+    if (n !== 0 && Math.abs(n) < 10 ** -digits) return Number(n.toPrecision(3)).toString();
+    return n.toFixed(digits);
+  };
+  function turnoverRates(r) {
+    const change = r.translation - r.proteinLoss;
+    // Show enough precision on both fluxes to see the sign of their difference.
+    const digits = change ? Math.max(2, 2 - Math.floor(Math.log10(Math.abs(change)))) : 2;
+    const nearBalance = change !== 0 && Math.abs(change) < .001 * Math.max(r.translation, r.proteinLoss);
+    return {
+      production: fmt(r.translation, digits), loss: fmt(r.proteinLoss, digits),
+      difference: fmt(change, digits),
+      trend: change === 0 ? '此刻净变化为 0' :
+        (nearBalance ? '生成和降解接近，Protein 仍在' : 'Protein 正在') + (change > 0 ? '增加' : '下降')
+    };
+  }
+  const math = { enzyme, receptor, expression, population, selectionPath, seeded, turnoverRates };
   root.MechanismMath = math;
   if (typeof module !== 'undefined' && module.exports) module.exports = math;
   if (!root.document) return;
   const host = root.document.getElementById('mechanism-workbench');
   if (!host) return;
-  const fmt = (n, digits = 2) => Number(n).toFixed(digits);
   const palette = ['#1b55b5', '#13736c', '#974c76', '#536984'];
   const topics = {
     enzyme: {
@@ -118,28 +134,82 @@
       boundary: 'Synthetic seeded Wright–Fisher gene-copy model。三条路径展示随机性，非人群数据、选择证据或可靠的 fixation-probability estimate。'
     }
   };
-  let active = 'enzyme', step = 0, playback = null;
-  const reducedMotion = () => Boolean(root.matchMedia && root.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  const storageKey = 'biocs.mechanisms.v1';
+  function loadTrial(id, saved) {
+    const topic = topics[id], values = {};
+    for (const { key, min, max, step, initial } of topic.inputs) {
+      const value = saved?.values?.[key];
+      const ticks = Number.isFinite(value) ? (value - min) / step : NaN;
+      values[key] = Number.isFinite(value) && value >= min && value <= max &&
+        Math.abs(ticks - Math.round(ticks)) < 1e-8 ? value : initial;
+    }
+    if (topic.select) {
+      const {key, options, initial} = topic.select;
+      const value = saved?.values?.[key];
+      values[key] = options.some(([v])=>v===value) ? value : initial;
+    }
+    const index = (n, items) => Number.isInteger(n) && n >= 0 && n < items.length;
+    const answer = index(saved?.answer,topic.answers) ? saved.answer : undefined;
+    const left = Array.from({length:id === 'expression' ? 2 : 1}, (_,i)=>{
+      const x = saved?.left?.[i];
+      return Number.isFinite(x) ? clamp(x,0,640) : 0;
+    });
+    return {values, left, answer, submitted:answer!==undefined && saved?.submitted===true,
+      step:index(saved?.step,topic.steps) ? saved.step : 0, details:saved?.details===true};
+  }
+  let saved;
+  try { saved = JSON.parse(root.sessionStorage.getItem(storageKey)); } catch { /* In-memory fallback. */ }
+  let active = typeof saved?.active === 'string' && Object.hasOwn(topics,saved.active) ? saved.active : 'enzyme';
+  const trials = Object.fromEntries(Object.keys(topics).map(id=>[id,loadTrial(id,saved?.trials?.[id])]));
+  let trial = trials[active];
+  function save() {
+    try { root.sessionStorage.setItem(storageKey, JSON.stringify({active,trials})); } catch { /* Storage disabled. */ }
+  }
+  const motion = root.matchMedia('(prefers-reduced-motion: reduce)');
+  let playback = null;
+  const clock = () => topics[active].inputs.find(p => p.key === 'time' || p.key === 'generation');
+  function syncPlayback() {
+    const field = clock();
+    if (!field) return;
+    const playing = playback !== null, current = trial.values[field.key];
+    const button = host.querySelector('[data-mw-play]');
+    const atEnd = current >= field.max;
+    button.textContent = playing ? '暂停' : atEnd ? '已到终点' : current > 0 ? '继续播放' : '播放';
+    button.setAttribute('aria-pressed', String(playing));
+    button.disabled = motion.matches || atEnd;
+    host.querySelector('[data-mw-restart]').disabled = motion.matches;
+    host.querySelector('[data-mw-motion]').textContent = motion.matches ? '已开启减少动态效果。用滑块逐步观察。' : '';
+    host.querySelector('.mw-readout').setAttribute('aria-live', playing ? 'off' : 'polite');
+  }
   function stopPlayback() {
     if (playback !== null) root.clearInterval(playback);
     playback = null;
-    const button = host.querySelector('[data-mw-play]');
-    if (button) { button.textContent = active === 'expression' ? '播放时间变化' : '播放 generation 变化'; button.setAttribute('aria-pressed', 'false'); }
-    const readout = host.querySelector('.mw-readout'); if (readout) readout.setAttribute('aria-live', 'polite');
+    syncPlayback();
   }
-  const states = Object.fromEntries(Object.entries(topics).map(([id, topic]) => [id, { ...Object.fromEntries(topic.inputs.map(p => [p.key, p.initial])), ...(topic.select ? { [topic.select.key]: topic.select.initial } : {}) }]));
-  const selectedAnswers = {};
-  const submitted = {};
+  function play(restart) {
+    const {key,max,step} = clock();
+    stopPlayback();
+    if (motion.matches) return;
+    if (restart) trial.values[key] = 0;
+    if (trial.values[key] >= max) return;
+    playback = root.setInterval(() => {
+      if (root.document.hidden || motion.matches) { stopPlayback(); return; }
+      trial.values[key] = Math.min(max,trial.values[key]+step);
+      updateResults();
+      if (trial.values[key] >= max) stopPlayback();
+    },600);
+    updateResults();
+  }
   function plot({ title, xLabel, yLabel, xmax, ymax, series, markerX, markerValues, yTicks = [0,.5,1] }) {
     const width = 640, height = 300, l = 66, r = 22, top = 33, bottom = 55;
     const X = x => l + x / xmax * (width-l-r), Y = y => height-bottom-y/ymax*(height-top-bottom);
     return `<div class="mw-plot-scroll" tabindex="0" role="region" aria-label="${title}；可横向滚动"><svg class="mw-plot" viewBox="0 0 ${width} ${height}" role="img" aria-label="${title}。当前 ${xLabel}=${fmt(markerX)}；${series.map((s,i)=>`${s.name}=${fmt(markerValues[i])}`).join('；')}"><text x="${l}" y="20" class="mw-plot-title">${title}</text>${yTicks.map(t=>`<path d="M${l} ${Y(t*ymax)}H${width-r}" class="mw-grid"/><text x="${l-10}" y="${Y(t*ymax)+4}" text-anchor="end">${fmt(t*ymax,t*ymax<1?2:0)}</text>`).join('')}<path d="M${l} ${top}V${height-bottom}H${width-r}" class="mw-axis"/>${[0,.25,.5,.75,1].map(t=>`<text x="${X(t*xmax)}" y="${height-bottom+22}" text-anchor="middle">${fmt(t*xmax,t*xmax%1?1:0)}</text>`).join('')}<text x="${(l+width-r)/2}" y="${height-9}" text-anchor="middle">${xLabel}</text><text transform="translate(17 ${(top+height-bottom)/2}) rotate(-90)" text-anchor="middle">${yLabel}</text>${series.map((s,i)=>`<path d="${s.values.map((v,j)=>`${j?'L':'M'}${X(j*xmax/(s.values.length-1)).toFixed(2)},${Y(v).toFixed(2)}`).join(' ')}" fill="none" stroke="${palette[i]}" stroke-width="${s.dash?2:2.7}" ${s.dash?'stroke-dasharray="6 5"':''}/>`).join('')}<path d="M${X(markerX)} ${top}V${height-bottom}" stroke="#677e99" stroke-dasharray="3 5"/>${markerValues.map((v,i)=>`<circle cx="${X(markerX)}" cy="${Y(v)}" r="4.5" fill="${palette[i]}" stroke="white" stroke-width="1.5"/>`).join('')}</svg></div><div class="mw-legend">${series.map((s,i)=>`<span><i style="background:${palette[i]}" class="${s.dash?'mw-dashed':''}"></i>${s.name}${s.dash?' · dashed':''}</span>`).join('')}</div>`;
   }
   function process(labels) {
-    return `<div class="mw-process" role="list" aria-label="当前计算流程">${labels.map((label,i)=>`<div role="listitem" class="${i===step?'is-current':''}"><span>${i+1}</span><b>${label}</b>${i<3?'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h17m-6-6 6 6-6 6"/></svg>':''}</div>`).join('')}</div>`;
+    return `<div class="mw-process" role="list" aria-label="当前计算流程">${labels.map((label,i)=>`<div role="listitem" class="${i===trial.step?'is-current':''}"><span>${i+1}</span><b>${label}</b>${i<3?'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h17m-6-6 6 6-6 6"/></svg>':''}</div>`).join('')}</div>`;
   }
   function result() {
-    const p = states[active], samples = Array.from({length:101},(_,i)=>i);
+    const p = trial.values, samples = Array.from({length:101},(_,i)=>i);
     if (active === 'enzyme') {
       const r = enzyme(p.substrate,p.km,p.ratio,p.mode);
       return { plots:plot({title:'Initial-rate curve',xLabel:'Substrate [S] (µM)',yLabel:'v (µM/min)',xmax:100,ymax:100,markerX:p.substrate,markerValues:[r.rate,r.baseline],series:[{name:'当前 inhibition model',values:samples.map(s=>enzyme(s,p.km,p.ratio,p.mode).rate)},{name:'No inhibitor',values:samples.map(s=>enzyme(s,p.km,0,'none').rate),dash:true}]}), readout:[['Km,app',`${fmt(r.apparentKm)} µM`],['Vmax,app',`${fmt(r.vmax)} µM/min`],['当前 v',`${fmt(r.rate)} µM/min`],['No inhibitor v',`${fmt(r.baseline)} µM/min`]], flow:['设定 [S] / Km','计算 apparent parameters','代入 v equation',`输出 ${fmt(r.rate)} µM/min`], equation:`v = ${fmt(r.vmax)} × ${fmt(p.substrate)} / (${fmt(r.apparentKm)} + ${fmt(p.substrate)}) = ${fmt(r.rate)} µM/min` };
@@ -150,17 +220,46 @@
     }
     if (active === 'expression') {
       const current=expression(p.time,p.alpha,p.rnaHalf,p.proteinHalf), curve=Array.from({length:161},(_,i)=>expression(i/4,p.alpha,p.rnaHalf,p.proteinHalf));
-      return {plots:['rna','protein'].map((key,i)=>plot({title:i?'Protein：production 与 loss 竞争':'mRNA：10 min 后停止新的 production',xLabel:'Time (min)',yLabel:i?'Mean Protein molecules':'Mean mRNA molecules',xmax:40,ymax:Math.max(1,...curve.map(x=>x[key]))*1.12,markerX:p.time,markerValues:[current[key]],series:[{name:i?'Protein':'mRNA',values:curve.map(x=>x[key])}]})).join(''),readout:[['mRNA',fmt(current.rna)],['Protein',fmt(current.protein)],['Translation βm',`${fmt(current.translation)} /min`],['Protein loss γp·p',`${fmt(current.proteinLoss)} /min`],['dm/dt',`${fmt(current.transcription-current.rnaLoss)} /min`],['dp/dt',`${fmt(current.translation-current.proteinLoss)} /min`]],flow:[`Transcription ${current.transcription}/min`,`mRNA ${fmt(current.rna)}`,`Translation ${fmt(current.translation)}/min`,`Protein ${fmt(current.protein)}`],equation:`γm=${fmt(current.gm,3)} /min；γp=${fmt(current.gp,3)} /min；dp/dt=${fmt(current.translation)}−${fmt(current.proteinLoss)}=${fmt(current.translation-current.proteinLoss)} /min`};
+      const flux = turnoverRates(current);
+      return {summary:`${flux.trend}。dp/dt ≈ ${flux.difference} /min`,plots:['rna','protein'].map((key,i)=>plot({title:i?'Protein：production 与 loss 竞争':'mRNA：10 min 后停止新的 production',xLabel:'Time (min)',yLabel:i?'Mean Protein molecules':'Mean mRNA molecules',xmax:40,ymax:Math.max(1,...curve.map(x=>x[key]))*1.12,markerX:p.time,markerValues:[current[key]],series:[{name:i?'Protein':'mRNA',values:curve.map(x=>x[key])}]})).join(''),readout:[['mRNA',fmt(current.rna)],['Protein',fmt(current.protein)],['Translation βm',`${flux.production} /min`],['Protein loss γp·p',`${flux.loss} /min`],['dm/dt',`${fmt(current.transcription-current.rnaLoss)} /min`],['dp/dt',`${flux.difference} /min`]],flow:[`Transcription ${current.transcription}/min`,`mRNA ${fmt(current.rna)}`,`Translation ${flux.production}/min`,`Protein ${fmt(current.protein)}`],equation:`γm=${fmt(current.gm,3)} /min；γp=${fmt(current.gp,3)} /min；dp/dt ≈ ${flux.production} − ${flux.loss} ≈ ${flux.difference} /min`};
     }
     const paths=[0,1,2].map(i=>population(p.copies,p.initial,p.selection,p.seed+1009*i)), expected=selectionPath(p.initial,p.selection), q=paths[0][p.generation]*(1+p.selection)/(1+p.selection*paths[0][p.generation]);
-    return {plots:plot({title:'同一模型的三次有限抽样',xLabel:'Generation',yLabel:'A frequency p',xmax:30,ymax:1,markerX:p.generation,markerValues:[...paths.map(a=>a[p.generation]),expected[p.generation]],series:[...paths.map((values,i)=>({name:`Seed ${p.seed+1009*i}`,values})),{name:'Selection only',values:expected,dash:true}]}),readout:[[`第一条路径 p (seed ${p.seed})`,fmt(paths[0][p.generation],3)],['A copies',`${Math.round(paths[0][p.generation]*p.copies)} / ${p.copies}`],['下一代抽样前 q',fmt(q,3)],['Var(p′ | q)',fmt(q*(1-q)/p.copies,5)]],flow:[`当前 p=${fmt(paths[0][p.generation],3)}`,`Selection q=${fmt(q,3)}`,`Binomial(M=${p.copies}, q)`,'p′=K/M'],equation:`q=p(1+s)/(1+sp)=${fmt(q,3)}；E[p′|q]=q；Var(p′|q)=${fmt(q*(1-q)/p.copies,5)}`};
+    return {summary:`第一条路径　A copies ${Math.round(paths[0][p.generation]*p.copies)} / ${p.copies}，p = ${fmt(paths[0][p.generation],3)}`,plots:plot({title:'同一模型的三次有限抽样',xLabel:'Generation',yLabel:'A frequency p',xmax:30,ymax:1,markerX:p.generation,markerValues:[...paths.map(a=>a[p.generation]),expected[p.generation]],series:[...paths.map((values,i)=>({name:`Seed ${p.seed+1009*i}`,values})),{name:'Selection only',values:expected,dash:true}]}),readout:[[`第一条路径 p (seed ${p.seed})`,fmt(paths[0][p.generation],3)],['A copies',`${Math.round(paths[0][p.generation]*p.copies)} / ${p.copies}`],['下一代抽样前 q',fmt(q,3)],['Var(p′ | q)',fmt(q*(1-q)/p.copies,5)]],flow:[`当前 p=${fmt(paths[0][p.generation],3)}`,`Selection q=${fmt(q,3)}`,`Binomial(M=${p.copies}, q)`,'p′=K/M'],equation:`q=p(1+s)/(1+sp)=${fmt(q,3)}；E[p′|q]=q；Var(p′|q)=${fmt(q*(1-q)/p.copies,5)}`};
   }
   function controls(topic) {
-    return `<div class="mw-controls">${topic.select?`<label for="mw-${topic.select.key}">${topic.select.label}<select id="mw-${topic.select.key}" data-mw-param="${topic.select.key}">${topic.select.options.map(([v,l])=>`<option value="${v}" ${states[active][topic.select.key]===v?'selected':''}>${l}</option>`).join('')}</select></label>`:''}${topic.inputs.map(p=>`<div><label for="mw-${p.key}">${p.label} <output id="mw-output-${p.key}" for="mw-${p.key}">${states[active][p.key]}</output></label><input id="mw-${p.key}" data-mw-param="${p.key}" type="range" min="${p.min}" max="${p.max}" step="${p.step}" value="${states[active][p.key]}"></div>`).join('')}</div>`;
+    return `<div class="mw-controls">${topic.select?`<label for="mw-${topic.select.key}">${topic.select.label}<select id="mw-${topic.select.key}" data-mw-param="${topic.select.key}">${topic.select.options.map(([v,l])=>`<option value="${v}" ${trial.values[topic.select.key]===v?'selected':''}>${l}</option>`).join('')}</select></label>`:''}${topic.inputs.map(p=>`<div><label for="mw-${p.key}">${p.label} <output id="mw-output-${p.key}" for="mw-${p.key}">${trial.values[p.key]}</output></label><input id="mw-${p.key}" data-mw-param="${p.key}" type="range" min="${p.min}" max="${p.max}" step="${p.step}" value="${trial.values[p.key]}"></div>`).join('')}</div>`;
+  }
+  function restorePlots() {
+    host.querySelectorAll('.mw-plot-scroll').forEach((plot,i)=>{
+      if (plot.scrollWidth>plot.clientWidth) plot.scrollLeft = trial.left[i];
+    });
+  }
+  function rememberPlots() {
+    host.querySelectorAll('.mw-plot-scroll').forEach((plot,i)=>{
+      if (plot.scrollWidth>plot.clientWidth) trial.left[i] = plot.scrollLeft;
+    });
+  }
+  function updatePlots(markup) {
+    const visuals = host.querySelector('.mw-visuals');
+    if (!visuals.childElementCount) {
+      visuals.innerHTML = markup;
+      restorePlots();
+      return;
+    }
+    // Keep both native scroll regions (including their focus) across ticks.
+    const next = root.document.createElement('template');
+    next.innerHTML = markup;
+    const plots = next.content.querySelectorAll('svg');
+    visuals.querySelectorAll('svg').forEach((svg,i)=>svg.replaceWith(plots[i]));
+    // Legend text can change when a different seed is selected.
+    const legends = next.content.querySelectorAll('.mw-legend');
+    visuals.querySelectorAll('.mw-legend').forEach((legend,i)=>{
+      if (legend.textContent !== legends[i].textContent) legend.replaceWith(legends[i]);
+    });
   }
   function updateResults() {
-    const r=result(), topic=topics[active];
-    host.querySelector('.mw-visuals').innerHTML=r.plots;
+    const r=result(), topic=topics[active], {step}=trial;
+    updatePlots(r.plots);
     host.querySelector('.mw-process-wrap').innerHTML=process(r.flow);
     host.querySelector('.mw-readout').innerHTML=r.readout.map(([label,value])=>`<div><dt>${label}</dt><dd>${value}</dd></div>`).join('');
     host.querySelector('.mw-equation').textContent=r.equation;
@@ -171,50 +270,120 @@
       stepText.dataset.stepKey = stepKey;
     }
     host.querySelectorAll('[data-mw-step]').forEach((button,i)=>button.setAttribute('aria-pressed',String(i===step)));
-    host.querySelectorAll('[data-mw-param]').forEach(input=>{const out=host.querySelector(`#mw-output-${input.dataset.mwParam}`);if(out)out.textContent=String(states[active][input.dataset.mwParam]);});
+    for (const input of host.querySelectorAll('[data-mw-param]')) {
+      const key = input.dataset.mwParam;
+      const value = String(trial.values[key]);
+      if (input.value !== value) input.value = value;
+      const out = host.querySelector(`#mw-output-${key}`);
+      if (out) out.textContent = value;
+    }
+    for (const choice of host.querySelectorAll('.mw-check input')) {
+      choice.checked = Number(choice.value) === trial.answer;
+    }
+    const field = clock();
+    if (field) {
+      syncPlayback();
+      host.querySelector('[data-mw-position]').textContent =
+        `${field.key==='time'?'t':'g'} = ${trial.values[field.key]}${field.key==='time'?' min':''}`;
+      host.querySelector('[data-mw-current]').textContent = r.summary;
+    }
+    save();
   }
   function render() {
-    const topic=topics[active];
-    host.innerHTML=`<div class="lesson-head"><h2 id="mechanism-title">把一个生物过程，拆成可计算的步骤。</h2><p>选择一个机制，先预测参数的作用，再调节、观察图形与中间数值。四个模型均为 synthetic examples；每个结论都带有适用条件。</p></div><div class="mw-topics" role="group" aria-label="选择生物机制">${Object.entries(topics).map(([id,t])=>`<button type="button" data-mw-topic="${id}" aria-pressed="${id===active}">${t.name}</button>`).join('')}</div><div class="mw-question"><h3>${topic.title}</h3><p>${topic.intro}</p></div><fieldset class="mw-check"><legend>预测与解释：${topic.question}</legend>${topic.answers.map((answer,i)=>`<label><input type="radio" name="mw-answer-${active}" value="${i}" ${selectedAnswers[active]===i?'checked':''}>${answer}</label>`).join('')}<button type="button" data-mw-check ${selectedAnswers[active]===undefined?'disabled':''}>检查我的判断</button><p class="mw-feedback" role="status">${submitted[active]?`${selectedAnswers[active]===topic.correct?'判断正确。':'重新检查本模型的假设。'}${topic.feedback}`:''}</p></fieldset>${controls(topic)}<div class="mw-visuals"></div><div class="mw-process-wrap"></div><p class="mw-equation"></p><dl class="mw-readout" aria-live="polite"></dl><div class="mw-stage-controls" role="group" aria-label="逐步理解 ${topic.name}">${topic.steps.map(([title],i)=>`<button type="button" data-mw-step="${i}" aria-pressed="${i===step}">${i+1}. ${title}</button>`).join('')}</div><div class="mw-step-text" aria-live="polite"></div><div class="mw-actions"><button type="button" data-mw-reset>恢复本模型初始设置</button>${active==='population'?'<button type="button" data-mw-seed>换一次随机实现</button>':''}${['expression','population'].includes(active)?`<button type="button" data-mw-play aria-pressed="false" ${reducedMotion()?'disabled title="系统已启用 reduced motion，请手动调节观察时间"':''}>${active==='expression'?'播放时间变化':'播放 generation 变化'}</button>`:''}</div><p class="mw-boundary">${topic.boundary}</p><details class="mw-detail"><summary>什么时候用、怎么设置、如何排错？</summary>${topic.settings.map(([title,body])=>`<h4>${title}</h4><p>${body}</p>`).join('')}</details><p class="mw-sources">方法依据：${topic.source.map(([title,url])=>`<a href="${url}" target="_blank" rel="noopener noreferrer">${title}</a>`).join(' · ')}。图与数字为本站原创教学模型。</p><a class="mw-cross" href="https://haoyunli.github.io/deep-learning-atlas/#/practice?research=spatial">把这些机制放回算法与研究选型：Deep Learning Atlas</a>`;
+    const topic=topics[active], {step}=trial;
+    const timeline = clock() ? `<div class="mw-timeline">
+      <div class="mw-actions" role="group" aria-label="${active === 'expression' ? '时间' : 'Generation'}播放控制">
+        <button type="button" data-mw-play aria-pressed="false">播放</button>
+        <button type="button" data-mw-restart>从头播放</button>
+        <span data-mw-position></span>
+      </div>
+      <p data-mw-motion></p>
+      <p data-mw-current></p>
+    </div>` : '';
+    host.innerHTML=`<div class="lesson-head"><h2 id="mechanism-title">把一个生物过程，拆成可计算的步骤。</h2><p>选择一个机制，先预测参数的作用，再调节、观察图形与中间数值。四个模型均为 synthetic examples；每个结论都带有适用条件。</p></div><div class="mw-topics" role="group" aria-label="选择生物机制">${Object.entries(topics).map(([id,t])=>`<button type="button" data-mw-topic="${id}" aria-pressed="${id===active}">${t.name}</button>`).join('')}</div><div class="mw-question"><h3>${topic.title}</h3><p>${topic.intro}</p></div><fieldset class="mw-check"><legend>预测与解释：${topic.question}</legend>${topic.answers.map((answer,i)=>`<label><input type="radio" name="mw-answer-${active}" value="${i}" ${trial.answer===i?'checked':''}>${answer}</label>`).join('')}<button type="button" data-mw-check ${trial.answer===undefined?'disabled':''}>检查我的判断</button><p class="mw-feedback" role="status">${trial.submitted?`${trial.answer===topic.correct?'判断正确。':'重新检查本模型的假设。'}${topic.feedback}`:''}</p></fieldset>${controls(topic)}${timeline}<div class="mw-visuals"></div><div class="mw-process-wrap"></div><p class="mw-equation"></p><dl class="mw-readout" aria-live="polite"></dl><div class="mw-stage-controls" role="group" aria-label="逐步理解 ${topic.name}">${topic.steps.map(([title],i)=>`<button type="button" data-mw-step="${i}" aria-pressed="${i===step}">${i+1}. ${title}</button>`).join('')}</div><div class="mw-step-text" aria-live="polite"></div><div class="mw-actions"><button type="button" data-mw-reset>恢复本模型初始设置</button>${active==='population'?'<button type="button" data-mw-seed>换一次随机实现</button>':''}</div><p class="mw-boundary">${topic.boundary}</p><details class="mw-detail" ${trial.details ? "open" : ""}><summary>什么时候用、怎么设置、如何排错？</summary>${topic.settings.map(([title,body])=>`<h4>${title}</h4><p>${body}</p>`).join('')}</details><p class="mw-sources">方法依据：${topic.source.map(([title,url])=>`<a href="${url}" target="_blank" rel="noopener noreferrer">${title}</a>`).join(' · ')}。图与数字为本站原创教学模型。</p><a class="mw-cross" href="https://haoyunli.github.io/deep-learning-atlas/#/practice?research=spatial">把这些机制放回算法与研究选型：Deep Learning Atlas</a>`;
     updateResults();
   }
   host.addEventListener('input', event=>{
-    const key=event.target.dataset.mwParam;
-    if(!key)return;
+    const key = event.target.dataset.mwParam;
+    if (!key) return;
     stopPlayback();
-    states[active][key]=event.target.type==='range'?Number(event.target.value):event.target.value;
+    trial.values[key] = event.target.type==='range' ? Number(event.target.value) : event.target.value;
     updateResults();
   });
   host.addEventListener('change', event=>{
-    if(event.target.name===`mw-answer-${active}`){selectedAnswers[active]=Number(event.target.value);submitted[active]=false;host.querySelector('[data-mw-check]').disabled=false;host.querySelector('.mw-feedback').textContent='';}
+    if (event.target.name !== `mw-answer-${active}`) return;
+    trial.answer = Number(event.target.value);
+    trial.submitted = false;
+    host.querySelector('[data-mw-check]').disabled = false;
+    host.querySelector('.mw-feedback').textContent = '';
+    save();
   });
+  host.addEventListener('toggle', event=>{
+    if (event.target.matches('.mw-detail')) {
+      trial.details = event.target.open;
+      save();
+    }
+  },true);
+  host.addEventListener('scroll', event=>{
+    if (!event.target.matches('.mw-plot-scroll')) return;
+    rememberPlots();
+    save();
+  },true);
   host.addEventListener('click', event=>{
-    const button=event.target.closest('button');if(!button)return;
+    const button = event.target.closest('button');
+    if (!button) return;
     if (button.hasAttribute('data-mw-play')) {
-      if (playback !== null) { stopPlayback(); return; }
-      if (reducedMotion()) return;
-      const key = active === 'expression' ? 'time' : 'generation', max = active === 'expression' ? 40 : 30;
-      states[active][key] = 0;
-      host.querySelector(`#mw-${key}`).value = 0;
-      updateResults();
-      button.textContent = '暂停时间推进'; button.setAttribute('aria-pressed', 'true');
-      host.querySelector('.mw-readout').setAttribute('aria-live', 'off');
-      playback = root.setInterval(() => {
-        if (root.document.hidden || reducedMotion()) { stopPlayback(); return; }
-        states[active][key] = Math.min(max, states[active][key] + 1);
-        host.querySelector(`#mw-${key}`).value = states[active][key];
-        updateResults();
-        if (states[active][key] >= max) stopPlayback();
-      }, 600);
+      if (playback !== null) stopPlayback();
+      else play(false);
       return;
     }
+    if (button.hasAttribute('data-mw-restart')) { play(true); return; }
     stopPlayback();
-    if(button.dataset.mwTopic){active=button.dataset.mwTopic;step=0;render();host.querySelector(`[data-mw-topic="${active}"]`).focus();}
-    else if(button.dataset.mwStep!==undefined){step=Number(button.dataset.mwStep);updateResults();}
-    else if(button.hasAttribute('data-mw-reset')){const t=topics[active];states[active]={...Object.fromEntries(t.inputs.map(p=>[p.key,p.initial])),...(t.select?{[t.select.key]:t.select.initial}:{})};step=0;render();host.querySelector('[data-mw-reset]').focus();}
-    else if(button.hasAttribute('data-mw-seed')){states[active].seed=states[active].seed%20+1;host.querySelector('#mw-seed').value=states[active].seed;updateResults();}
-    else if(button.hasAttribute('data-mw-check')){submitted[active]=true;host.querySelector('.mw-feedback').textContent=`${selectedAnswers[active]===topics[active].correct?'判断正确。':'重新检查本模型的假设。'}${topics[active].feedback}`;}
+    if (button.dataset.mwTopic) {
+      rememberPlots();
+      trial.details = host.querySelector('.mw-detail').open;
+      active = button.dataset.mwTopic;
+      trial = trials[active];
+      render();
+      host.querySelector(`[data-mw-topic="${active}"]`).focus({preventScroll:true});
+    } else if (button.dataset.mwStep !== undefined) {
+      trial.step = Number(button.dataset.mwStep);
+      updateResults();
+    } else if (button.hasAttribute('data-mw-reset')) {
+      const fresh = loadTrial(active);
+      // A parameter reset is not an attempt reset.
+      trial.values = fresh.values;
+      trial.step = 0;
+      trial.left = fresh.left;
+      restorePlots();
+      updateResults();
+    } else if (button.hasAttribute('data-mw-seed')) {
+      trial.values.seed = trial.values.seed % 20 + 1;
+      updateResults();
+    } else if (button.hasAttribute('data-mw-check')) {
+      trial.submitted = true;
+      host.querySelector('.mw-feedback').textContent =
+        `${trial.answer===topics[active].correct?'判断正确。':'重新检查本模型的假设。'}${topics[active].feedback}`;
+      save();
+    }
   });
-  root.document.addEventListener('visibilitychange', () => { if (root.document.hidden) stopPlayback(); });
+  motion.addEventListener('change', stopPlayback);
+  root.document.addEventListener('visibilitychange', () => {
+    if (root.document.hidden) stopPlayback();
+  });
+  root.addEventListener('pagehide', () => {
+    stopPlayback();
+    rememberPlots();
+    trial.details = host.querySelector('.mw-detail').open;
+    save();
+  });
+  root.addEventListener('pageshow', () => {
+    // Some browsers restore native range controls after the pageshow event.
+    root.requestAnimationFrame(() => {
+      updateResults();
+      restorePlots();
+    });
+  });
+  root.addEventListener('resize', restorePlots);
   render();
 })(typeof globalThis !== 'undefined' ? globalThis : this);
