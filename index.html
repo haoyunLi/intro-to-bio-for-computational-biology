@@ -39,13 +39,14 @@
   <script src="assets/js/textbook-singlecell-methods.js?v=20261028-3" defer></script>
   <script src="assets/js/textbook-spatial-methods.js?v=20261028-3" defer></script>
   <script src="assets/js/textbook-regulation-bridge.js?v=20261029-2" defer></script>
-  <script src="assets/js/biology-search.js?v=20261209-2" defer></script>
+  <script src="assets/js/biology-search.js?v=20261226-1" defer></script>
   <script src="assets/js/textbook-terminology.js" defer></script>
   <script src="assets/js/uiuc-curriculum.js?v=20260925-1" defer></script>
   <script src="assets/js/guided-path.js?v=20261029-2" defer></script>
-  <script src="assets/js/uiuc-path.js?v=20260925-3" defer></script>
+  <script src="assets/js/uiuc-path.js?v=20261226-1" defer></script>
   <link rel="stylesheet" href="assets/css/regulation-links.css?v=20261029-1">
   <link rel="stylesheet" href="assets/css/reading-design.css?v=20261208-1">
+  <link rel="stylesheet" href="assets/css/path-finder.css?v=1">
 </head>
 <body>
   <a class="skip-link" href="#guided-route">跳到学习主线</a>
@@ -59,20 +60,26 @@
     <section class="path-hero" aria-labelledby="path-title">
       <div class="path-hero-copy">
         <h1 id="path-title">从 DNA 到疾病，<br><em>看懂每一步</em></h1>
-        <p class="path-deck">一处 DNA variant 怎样影响 RNA、protein、cell 与 tissue？从零理解机制与测量，最后能用同一套问题解释自己项目里的数据与结论。</p>
+        <p class="path-deck">一处 DNA variant 怎样影响 RNA、protein 和 cell？沿着六层证据，逐步判断自己的数据能说明什么。</p>
+        <form id="path-finder" role="search" action="textbook.html">
+          <input type="search" id="path-search" name="q" aria-label="快速找章节" placeholder="搜章节，如 TF、去卷积" autocomplete="off" enterkeyhint="search">
+          <button type="submit">查教材</button>
+        </form>
+        <div id="path-results" hidden></div>
+        <a id="recent-chapter" hidden></a>
         <div class="path-actions"><a id="hero-resume" href="textbook.html#b01">开始连续主线 →</a><a href="#guided-route">先看学习顺序 ↓</a></div>
       </div>
       <div class="path-hero-visual evidence-ladder" aria-label="从 DNA 变化到患者结果的六层问题；层与层之间需要额外证据">
         <h2>同一个问题，六层证据</h2>
         <ol>
-          <li><span>01</span><b>DNA variant</b><small>序列真的改变了吗？</small></li>
-          <li><span>02</span><b>RNA expression</b><small>转录量是否随之改变？</small></li>
-          <li><span>03</span><b>Protein activity</b><small>功能是否受到影响？</small></li>
-          <li><span>04</span><b>Cell behavior</b><small>cell 的状态和行为改变了吗？</small></li>
-          <li><span>05</span><b>Tissue context</b><small>周围 cell 与空间结构参与了吗？</small></li>
-          <li><span>06</span><b>Patient outcome</b><small>患者层面的结果是什么？</small></li>
+          <li><a href="textbook.html#g05"><span>01</span><b>DNA variant</b><small>序列真的改变了吗？</small></a></li>
+          <li><a href="textbook.html#d04"><span>02</span><b>RNA expression</b><small>RNA 丰度是否随之改变？</small></a></li>
+          <li><a href="textbook.html#b04"><span>03</span><b>Protein activity</b><small>酶的活性是否改变？</small></a></li>
+          <li><a href="textbook.html#c05"><span>04</span><b>Cell behavior</b><small>cell 的状态和行为改变了吗？</small></a></li>
+          <li><a href="textbook.html#s01"><span>05</span><b>Tissue context</b><small>周围 cell 与空间结构参与了吗？</small></a></li>
+          <li><a href="textbook.html#k09"><span>06</span><b>Patient outcome</b><small>患者层面的结果是什么？</small></a></li>
         </ol>
-        <p>每跨一层都需要额外证据，不能自动串成因果链。</p>
+        <p>点开任一层看对应章节。每跨一层，都要补上新的证据。</p>
       </div>
     </section>
 

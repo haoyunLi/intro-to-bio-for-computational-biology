@@ -1,0 +1,39 @@
+.path-hero .path-hero-copy {align-self:center;min-width:0}
+.path-hero .path-actions {margin-top:18px;gap:12px}
+#path-finder {display:flex;gap:5px;background:#fff;border-radius:8px;padding:4px;margin-top:24px;max-width:490px}
+#path-finder:focus-within {outline:2px solid #f79860;outline-offset:4px}
+#path-finder input {flex:1;min-width:0;width:0;font-size:16px;background:transparent;color:#10264b;outline:none;border:none;padding:0 12px}
+#path-finder input::placeholder {color:#4e6280}
+#path-finder button {border:none;border-radius:5px;padding:0 18px;background:#173d62;color:#fff;font-size:15px;min-height:44px;cursor:pointer}
+#path-finder button:hover {background:#245686}
+.path-hero :focus-visible {outline-color:#f79860}
+#path-results {max-width:490px}
+#path-results p {font-size:14px;line-height:1.65;color:#c5d6e7;margin:14px 0 4px}
+#path-results a, #recent-chapter:not([hidden]) {display:flex;gap:10px;align-items:center;min-height:44px;padding:8px 0;font-size:14px;line-height:1.6;color:#fff;border-bottom:1px solid #36516a;overflow-wrap:anywhere}
+#path-results b {font-size:12px;color:#ffad7a}
+#recent-chapter:not([hidden]) {margin-top:8px;max-width:490px}
+.path-hero .evidence-ladder li {display:block; padding:0}
+.evidence-ladder li a {position:relative;display:grid;grid-template-columns:26px minmax(0,1fr);gap:0 10px;padding:12px 22px 12px 0;align-items:baseline;color:white}
+.evidence-ladder li a::after {content:"→";position:absolute;top:calc(50% - 12px);right:0;color:#ffad7a}
+.evidence-ladder li a:hover b,#path-results a:hover,#recent-chapter:hover {text-decoration:underline;text-underline-offset:4px}
+.evidence-ladder li a:hover b {color:#ffbf98}
+@media(max-width:760px){
+  .path-hero {padding-block:28px;grid-template-columns:minmax(0,1fr);gap:24px}
+  .path-hero .path-hero-copy h1 {margin-bottom:12px}
+  .path-hero .path-hero-visual {margin-top:0;padding-top:20px}
+  #path-finder {margin-top:18px}
+  .path-hero .path-actions {margin-top:14px}
+  .path-hero .path-actions a {min-height:44px;padding:10px 14px}
+  .evidence-ladder li a {padding-block:10px}
+}
+@media(max-width:370px){
+  #path-finder button {padding:0 12px}
+  #path-finder input {padding:0 6px}
+  .path-hero .path-actions {gap:8px}
+  .path-hero .path-actions a {font-size:13px;padding-inline:9px}
+}
+@media(max-width:760px) {
+  .path-hero .path-hero-visual {margin-top:24px}
+  .path-hero {gap:0}
+  .path-hero .path-hero-copy h1 {font-size:clamp(29px,9vw,36px);text-wrap:initial}
+}

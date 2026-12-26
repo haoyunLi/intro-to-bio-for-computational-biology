@@ -111,6 +111,21 @@
     const preferredSource = {VAF:'vafPurityPaper'};
     entries.set(key, {...original, label, simple:detail[0], example:detail[1], caution:detail[2], category:detail[3], chapterId:preferredChapter[label] || original.chapterId || 'b01', sourceKey:preferredSource[label] || original.sourceKey || missingSources[label]});
   }
+  // Project vocabulary uses the same sources and units as the textbook.
+  const spatialTerms = [
+    ['Single-cell RNA sequencing','sc01','scCellRanger','用 barcode 区分捕获分区，统计每个分区中各基因的 RNA 信号，常写作 scRNA-seq。','教学例子中，基因 G 在两个 barcode 下各有 4、7 个 UMI，矩阵里保留两列。','一个 barcode 不一定恰好来自一个细胞，还要考虑空液滴和 Doublet。'],
+    ['Deconvolution','sp01','spRCTD','根据参考表达特征，估计一个混合位置里不同类型各贡献了多少信号。','合成例子中，A、B 的特征为 (8, 2)、(2, 8)。若观测为 (5, 5)，两者权重各一半能精确拟合。','权重不一定是细胞数比例。两种参考特征一样时，拟合再好也分不开。'],
+    ['Cell mapping','sp01','spTangram','把参考细胞的表达特征和组织上的位置联系起来，给出候选对应关系。','一个参考细胞对两个区域的归一化权重为 0.6 和 0.4，可同时保留两种可能。','最大权重位置不等于找回了切片里原来的那一个细胞。'],
+    ['Bin-to-cell assignment','sc09','scSpaceRanger','把空间网格 bin 的信号归到候选细胞，形成按细胞汇总的矩阵。','一个边缘 bin 有 10 个计数。示意权重为 0.7 和 0.3 时，两个候选分别收到 7 和 3。','软分配的结果是加权计数，不能断言观测到了每个分子的真实归属。'],
+    ['Spatial graph','sp04','spRadius','把位置作为节点，用边表示选定的邻近关系。','三点在 0、4、11 μm 处。半径为 5 μm 时只有前两点相连，调到 8 μm 后后两点也相连。','几何邻近本身无法证明有分子通信。先看坐标单位和组织边界。'],
+    ['Transcript assignment','sp03','spBaysor','根据分子坐标、表达与分割信息，判断一条 transcript 属于哪个候选细胞。','若一个分子位于两个轮廓交界处，改变分割边界可能让它从 A 改归 B。','分子级归属和整个 bin 的分配使用不同输入，不能直接互换。'],
+    ['Cell type','sc05','scIntegrate','按一组稳定特征定义的细胞类别。','同一组织的两个细胞都标为 T cell，但它们的激活程度可能不同。','聚类编号会随分析设置变化，不会自动给出可靠的类型名称。'],
+    ['Cell state','sc05','scIntegrate','同一类型细胞在某种条件下呈现的状态。','两个同类型细胞可以处在不同细胞周期阶段，因而表达不同。','状态差异不必对应新的细胞类型，也可能混入测量差异。'],
+  ];
+  for (const [label,chapterId,sourceKey,simple,example,caution] of spatialTerms) {
+    const id=normalized(label);
+    if (!entries.has(id)) entries.set(id,{label,chapterId,sourceKey,simple,example,caution,category:'实验与数据'});
+  }
   window.BIOCS_GLOSSARY = {
     entries,
     normalized,

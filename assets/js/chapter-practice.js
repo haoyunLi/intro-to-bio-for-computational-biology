@@ -7,7 +7,7 @@
     return '';
   }
   function attemptForm() {
-    return `<div class="chapter-attempt"><label for="chapter-attempt-text">先写我的解释：直接观察、可能机制、还缺什么证据？</label><textarea id="chapter-attempt-text" data-attempt-text rows="4" maxlength="2000" aria-describedby="chapter-attempt-status"></textarea><label for="chapter-attempt-confidence">作答前的信心</label><select id="chapter-attempt-confidence" data-attempt-confidence><option value="">请选择</option><option value="low">低 · 主要在猜</option><option value="medium">中 · 有依据但不完整</option><option value="high">高 · 能说明证据边界</option></select><button type="button" data-submit-attempt>记录回答，再对照理由</button><p id="chapter-attempt-status" data-attempt-status role="status">阅读标记只表示已读；此回答只保留在当前章节，文本不会自动评分。</p><p data-attempt-snapshot class="attempt-snapshot" hidden></p></div>`;
+    return `<div class="chapter-attempt"><label for="chapter-attempt-text">先写我的解释：直接观察、可能机制、还缺什么证据？</label><textarea id="chapter-attempt-text" data-attempt-text rows="4" maxlength="2000" aria-describedby="chapter-attempt-status" autocomplete="off"></textarea><label for="chapter-attempt-confidence">作答前的信心</label><select id="chapter-attempt-confidence" data-attempt-confidence autocomplete="off" aria-describedby="chapter-attempt-status"><option value="">请选择</option><option value="low">低 · 主要在猜</option><option value="medium">中 · 有依据但不完整</option><option value="high">高 · 能说明证据边界</option></select><div class="attempt-actions"><button type="button" data-submit-attempt>记录回答，再对照理由</button><button type="button" data-rethink hidden>收起理由，重新思考</button><button type="button" data-clear-draft hidden>清空本题</button><button type="button" data-undo-clear hidden>撤销清空</button></div><p id="chapter-attempt-status" data-attempt-status role="status">回答只保存在此标签页。文本不会自动评分。</p><p data-attempt-snapshot class="attempt-snapshot" hidden></p></div>`;
   }
 
   function matrixRank(input) {
@@ -96,6 +96,73 @@
     if (stage===2) return `蓝色段：β treatment=${model.treatmentEffect.toFixed(2)} × treated 指标（0 或 1）。Treatment 只影响 treated；同一 batch 的 control 不加这一项。棕色 batch 项尚未加入。`;
     return `棕色项：β batch=${model.batchEffect.toFixed(2)} × batch 2 指标（0 或 1）。${model.rank===2?'只有两个对角组合，蓝与棕相加都可为 3。试解释 D：treatment −1 使信号减少，batch +4 抵消并超过它，最终仍为 8。观测差 +3 不能证明 treatment 为正。':'在每个 batch 内都有两种 treatment 状态，批次内的差给 treatment 独立信息。试解释 A/B/D：6 与 7 两个新黑框会与假设的终点不一致；解释 C 才匹配此示意的四个读数。'}`;
   }
+  // A small, fixed scale next to the slider keeps all combinations in view.
+  // The wide figure below retains the individual signed contribution arrows.
+  function designPreview(model, stage) {
+    const number = x => Number(x.toFixed(2));
+    const rows=model.rows.map(row=>{
+      const {baseline,treatment,batch}=designContributions(model,row);
+      const value=baseline+(stage>=2?treatment:0)+(stage===3?batch:0);
+      const label=(row.treatment?'Treated':'Control')+' · B'+(row.batch+1);
+      return `<div class="design-mini-row">
+        <span>${label}</span>
+        <div aria-hidden="true"><i style="width:${row.value*10}%"></i>${stage?'<b style="left:'+value*10+'%"></b>':''}</div>
+        <span>${row.value} / ${stage?number(value):'—'}</span></div>`;
+    }).join('');
+    const summary=stage===3?(model.fits?'全部吻合':'部分不符'):'第 '+(stage+1)+' 步';
+    return `<div class="design-mini-heading"><b>β batch = ${number(model.batchEffect)}</b><span>Rank ${model.rank}/3 · ${summary}</span></div>
+      <div class="design-mini-heading"><span>同一刻度 0–10</span><span>观测 / ${stage===3?'预测':'本步小计'}</span></div>
+      ${rows}<small>灰条是观测，B1、B2 指 batch。${!stage?'点下一步，开始分解。':stage===3?'蓝线是预测。看蓝线是否对齐灰条末端。':'蓝线是当前小计，还没加完所有项。'}</small>`;
+  }
+  const designKey='biocs-design-d01-v1';
+  function readDesign() {
+    try {
+      const d=JSON.parse(sessionStorage.getItem(designKey));
+      if (typeof d?.crossed!=='boolean' || !Number.isFinite(d.effect) ||
+          d.effect< -2 || d.effect>5 || !Number.isInteger(d.effect*4) ||
+          !Number.isInteger(d.stage) || d.stage<0 || d.stage>3) return null;
+      return d;
+    } catch (_) { return null; }
+  }
+  function saveDesign(section) {
+    if (!section?.isConnected) return;
+    const get=s=>section.querySelector(s);
+    const d={
+      crossed:section.dataset.crossed==='true',
+      effect:Number(get('[data-treatment-effect]').value),
+      stage:Number(section.dataset.designStage),
+      table:get('.design-numeric-table').open,
+      quiz:get('.design-self-check').open,
+      left:get('.design-figure-scroll').scrollLeft,
+      answers:designQuestions.map((_,i)=>get('input[name="design-'+i+'"]:checked')?.value || null),
+      checked:get('[data-check-design]').disabled
+    };
+    try { sessionStorage.setItem(designKey,JSON.stringify(d)); } catch (_) {}
+  }
+  function markDesign(section) {
+    const answers=designQuestions.map((_,i)=>section.querySelector('input[name="design-'+i+'"]:checked')?.value);
+    const feedback=evaluateDesign(answers);
+    section.querySelector('[data-design-feedback]').textContent=feedback.message;
+    if (feedback.complete) {
+      section.querySelectorAll('.design-questions input,[data-check-design]').forEach(input=>input.disabled=true);
+      section.querySelector('[data-retry-design]').hidden=false;
+    }
+    saveDesign(section);
+  }
+  function resumeDesign(section) {
+    if (!section) return;
+    const d=readDesign();
+    if (!d) return;
+    section.outerHTML=designMarkup(d.crossed,d.effect,d.stage);
+    const current=window.document.getElementById('batch-design-exercise');
+    current.querySelector('.design-numeric-table').open=d.table===true;
+    current.querySelector('.design-self-check').open=d.quiz===true;
+    if (Number.isFinite(d.left)) current.querySelector('.design-figure-scroll').scrollLeft=d.left;
+    designQuestions.forEach((_,i)=>{
+      current.querySelectorAll('input[name="design-'+i+'"]').forEach(input=>input.checked=input.value===d.answers?.[i]);
+    });
+    if (d.checked===true) markDesign(current);
+  }
   function stopDesignAnimation() {
     if (designTimer!==null) {window.clearTimeout(designTimer);designTimer=null;}
     if (activeDesign?.isConnected) {
@@ -109,7 +176,12 @@
   function syncDesign(section, stage=Number(section.dataset.designStage||0)) {
     const model=designModel(Number(section.querySelector('[data-treatment-effect]').value),section.dataset.crossed==='true');
     stage=Math.max(0,Math.min(3,stage));section.dataset.designStage=String(stage);
-    section.querySelector('.design-figure-scroll').innerHTML=designFigure(model,stage);
+    const figure=section.querySelector('.design-figure-scroll');
+    const left=figure.scrollLeft;
+    figure.innerHTML=designFigure(model,stage);
+    figure.scrollLeft=left;
+    section.querySelector('.design-preview').innerHTML=designPreview(model,stage);
+    saveDesign(section);
     section.querySelector('[data-design-step-text]').textContent=designStepText(model,stage);
     section.querySelector('[data-design-step-text]').setAttribute('aria-live',section.dataset.playing==='true'?'off':'polite');
     section.querySelector('[data-design-step-label]').textContent=`${stage+1}/4 · ${designStages[stage]}`;
@@ -154,17 +226,18 @@
       <p class="design-equation">signal = <span>baseline 5</span> + <span class="treatment-term">β treatment × treated</span> + <span class="batch-term">β batch × batch 2</span></p>
       <p>两项指标各为 0/1；假设没有 interaction。两种效应的和固定为 3，但各项可以为负。滑块 −2 到 5 只是演示范围，不是由观测推断的界限。蓝、棕箭头是待比较的假设，不是测定的 biological mechanism。</p>
       <label class="design-effect-label">假设的 β treatment<output data-treatment-output>${treatmentEffect.toFixed(2)}</output><input aria-label="假设的 β treatment" data-treatment-effect type="range" min="-2" max="5" step="0.25" value="${treatmentEffect}"></label>
+      <div class="design-preview">${designPreview(model,stage)}</div>
       <div class="design-hypotheses" role="group" aria-label="比较同样差值的四个解释"><button data-design-hypothesis="3" aria-pressed="${treatmentEffect===3}">解释 A：treatment 3 + batch 0</button><button data-design-hypothesis="0" aria-pressed="${treatmentEffect===0}">解释 B：treatment 0 + batch 3</button><button data-design-hypothesis="1" aria-pressed="${treatmentEffect===1}">解释 C：treatment 1 + batch 2</button><button data-design-hypothesis="-1" aria-pressed="${treatmentEffect===-1}">解释 D：treatment −1 + batch 4</button></div>
-      <div class="design-playback"><button data-design-back ${stage===0?'disabled':''}>← 分解上一步</button><button data-play-design aria-pressed="false" ${isReducedMotion()?'disabled':''}>播放分解</button><button data-design-next ${stage===3?'disabled':''}>分解下一步 →</button><button data-design-replay>重播分解</button></div>
+      <div class="design-playback"><button data-design-back ${stage===0?'disabled':''}>← 分解上一步</button><button data-play-design aria-pressed="false" ${isReducedMotion()?'disabled':''}>播放分解</button><button data-design-next ${stage===3?'disabled':''}>分解下一步 →</button><button data-design-replay>回到第一步</button></div>
       <p class="design-motion-note">${isReducedMotion()?'系统减少动态效果已启用：请手动逐步查看静态分解。':'播放只在点击后开始；每步停留 2.4 秒，可暂停或重播。改变假设会暂停播放。'}</p>
       <h3 data-design-step-label>${stage+1}/4 · ${designStages[stage]}</h3>
       <figure><div class="design-figure-scroll" role="region" tabindex="0" aria-label="合成信号图，窄屏可左右滑动">${designFigure(model,stage)}</div><figcaption>黑框=观测；灰色段与分层箭头=当前假设的加性贡献，向右增加、向左减少；竖线=完整预测终点。所有行共用从 0 起的比例尺。窄屏可左右滑动。</figcaption></figure>
       <p data-design-step-text role="status" aria-live="polite">${designStepText(model,stage)}</p>
-      <button type="button" data-cross-design="${!crossed}">${crossed?'回到完全混杂设计':'加入批次内 control / treated'}</button><p>加入新组合改变可用信息；切换会清空本题回答。改变假设不会改动观测数据。</p>
+      <button type="button" data-cross-design="${!crossed}">${crossed?'回到完全混杂设计':'加入批次内 control / treated'}</button><p>加入新组合改变可用信息；切换设计保留下面的三个判断。改变假设不会改动观测数据。</p>
       <p data-model-result role="status" aria-live="polite">${designStatus(model)}</p>
       <details class="design-numeric-table"><summary>对照每个组合的完整模型预测</summary><div class="design-table-scroll" role="region" tabindex="0" aria-label="观测和模型预测对照表"><table><thead><tr><th scope="col">组合</th><th scope="col">观测</th><th scope="col">此假设的预测</th></tr></thead><tbody>${model.rows.map((row,i)=>`<tr><th scope="row">${labels[i]}</th><td>${row.value}</td><td data-prediction="${i}">${row.prediction.toFixed(2)}</td></tr>`).join('')}</tbody></table></div></details>
       <details class="design-self-check"><summary>可选：用三个判断检查证据边界</summary><div class="design-questions">${designQuestions.map((question,i)=>`<fieldset><legend>${escape(question.prompt)}</legend>${question.choices.map(([id,label])=>`<label><input type="radio" name="design-${i}" value="${id}"><span>${escape(label)}</span></label>`).join('')}</fieldset>`).join('')}</div><button type="button" data-check-design>检查三个判断</button><button type="button" data-retry-design hidden>清空本题，重新判断</button><p data-design-feedback class="design-feedback" role="status" aria-live="polite">先比较假设和观测；这三个判断不代表已掌握实验设计。</p></details>
       <p>模型边界：baseline 固定为 5，无噪声、无 interaction、每个组合一个示意值；系数可识别不等于估计精确或已证因果。</p><p>继续阅读：<a href="https://bioconductor.org/packages/release/bioc/vignettes/DESeq2/inst/doc/DESeq2.html#linear-combinations" target="_blank" rel="noopener noreferrer">DESeq2：Linear combinations</a> · <a href="https://www.ebi.ac.uk/training/materials/introduction-to-rna-seq-materials/course-content/" target="_blank" rel="noopener noreferrer">EMBL-EBI RNA-seq 课程</a>。图、数值与解释均为原创教学内容。</p></section>`;
   }
-  window.BIOCS_PRACTICE={attemptForm,attemptError,designMarkup,designQuestions,evaluateDesign,designModel,designStatus,matrixRank,designFigure,designContributions,designStepText,designStages,stopDesignAnimation,syncDesign,setDesignStage,setDesignHypothesis,playDesign};
+  window.BIOCS_PRACTICE={designPreview,saveDesign,resumeDesign,markDesign,attemptForm,attemptError,designMarkup,designQuestions,evaluateDesign,designModel,designStatus,matrixRank,designFigure,designContributions,designStepText,designStages,stopDesignAnimation,syncDesign,setDesignStage,setDesignHypothesis,playDesign};
 })();

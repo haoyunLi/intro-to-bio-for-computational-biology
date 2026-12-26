@@ -2,6 +2,21 @@
   'use strict';
   const M = window.BIOCS_REGULATION_MATH;
   const host = document.querySelector('#regulation-lab');
+  const entry = new URLSearchParams(location.search);
+  const from = entry.get('from');
+  if (from && /^(rb0[1-8]|x06|x14|l06)$/.test(from)) {
+    const reading=new URLSearchParams({focus:'chapter-regulation-link'});
+    if (entry.get('q')) reading.set('q',entry.get('q'));
+    const href='textbook.html?'+reading+'#'+from;
+    const link=document.createElement('a');
+    link.href=href;
+    link.className='reg-return';
+    link.textContent='← 返回原课程 '+from.toUpperCase();
+    host.before(link);
+    const footer=document.querySelector('.ow-footer a');
+    footer.href=href;
+    footer.textContent=link.textContent;
+  }
   const esc = x => String(x).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const f = x => x === 0 ? '0' : Math.abs(x) < .001 || Math.abs(x) >= 1e6 ? x.toExponential(3) : Number(x.toFixed(4)).toString();
   const range = (id, label, min, max, step, value, hint) => ({ id, label, min, max, step, value, hint, type:'range' });
@@ -126,8 +141,60 @@
       question:'这个 paired sign-flip p-value 检验的是哪件事？',options:['声明的 exchangeability null 下，donor-level score contrast 是否异常','某两个 cells 是否真的发生 ligand binding','这个 LR pair 为真实机制的 posterior probability'],answer:0,feedback:'P-value依赖明确的score、单位与null。Co-expression、邻近与统计差异仍需要 protein、activation、time或perturbation evidence连接到communication。',chapters:['rb07','sp07','l06'],ai:'ligand-receptor-inference',sources:['cpdb']}
   };
 
-  const states=Object.fromEntries(Object.entries(config).map(([key,c])=>[key,Object.fromEntries(c.controls.map(v=>[v.id,v.value]))]));
-  let active=Object.hasOwn(config,location.hash.slice(1))?location.hash.slice(1):'models', stepIndex=0, timer=null, speed=1, observer=null;
+  const initial = id => ({
+    values:Object.fromEntries(config[id].controls.map(v=>[v.id,v.value])),
+    step:0, speed:1, answer:null, checked:false, left:0, expanded:false, tableLeft:0
+  });
+  const keyFor = id => 'biocs.regulation.v1.'+id;
+  function restore(id, fallback=initial(id)) {
+    let saved;
+    try { saved=JSON.parse(sessionStorage.getItem(keyFor(id))); } catch { return fallback; }
+    if (!saved || typeof saved !== 'object') return fallback;
+    const item=initial(id);
+    for (const c of config[id].controls) {
+      const v=saved.values?.[c.id];
+      if (c.type==='select' ? c.options.some(([value])=>value===v)
+        : Number.isFinite(v) && v>=c.min && v<=c.max &&
+          Math.abs((v-c.min)/c.step-Math.round((v-c.min)/c.step))<1e-8) item.values[c.id]=v;
+    }
+    if (Number.isInteger(saved.step) && saved.step>=0 && saved.step<4) item.step=saved.step;
+    if ([.5,1,2].includes(saved.speed)) item.speed=saved.speed;
+    if (Number.isInteger(saved.answer) && saved.answer>=0 && saved.answer<config[id].options.length) {
+      item.answer=saved.answer;
+      item.checked=saved.checked===true;
+    }
+    item.expanded=saved.expanded===true;
+    for (const k of ['left','tableLeft']) if (Number.isFinite(saved[k]) && saved[k]>=0) item[k]=saved[k];
+    return item;
+  }
+  const sessions=Object.fromEntries(Object.keys(config).map(id=>[id,restore(id)]));
+  const states=Object.fromEntries(Object.keys(config).map(id=>[id,sessions[id].values]));
+  let active=Object.hasOwn(config,location.hash.slice(1))?location.hash.slice(1):'models',
+    stepIndex=sessions[active].step, timer=null, speed=sessions[active].speed, observer=null;
+  function save() {
+    const item=sessions[active];
+    item.step=stepIndex;
+    item.speed=speed;
+    const details=host.querySelector('.reg-data');
+    if (details) item.expanded=details.open;
+    for (const [selector,k] of [['.ow-plot','left'],['.reg-data .ow-table','tableLeft']]) {
+      const el=host.querySelector(selector);
+      if(el?.clientWidth && el.scrollWidth>el.clientWidth)item[k]=el.scrollLeft;
+    }
+    try { sessionStorage.setItem(keyFor(active),JSON.stringify(item)); } catch { /* In-page state still works. */ }
+  }
+  function sync() {
+    const item=sessions[active];
+    for (const el of host.querySelectorAll('[data-control]')) el.value=item.values[el.dataset.control];
+    host.querySelector('[data-speed]').value=String(speed);
+    for (const el of host.querySelectorAll('[name=reg-check]')) el.checked=Number(el.value)===item.answer;
+    host.querySelector('[data-check]').disabled=item.answer===null;
+    host.querySelector('.reg-feedback').textContent=item.checked ?
+      (item.answer===config[active].answer?'判断正确。':'再看一下对象和证据边界。')+config[active].feedback:'';
+    host.querySelector('.reg-data').open=item.expanded;
+    host.querySelector('.ow-plot').scrollLeft=item.left;
+    host.querySelector('.reg-data .ow-table').scrollLeft=item.tableLeft;
+  }
   const mq=matchMedia('(prefers-reduced-motion: reduce)');
   const text=(x,y,value,extra='')=>`<text x="${x}" y="${y}" ${extra}>${esc(value)}</text>`;
   const svg=(body,height,label,width=720)=>`<div class="ow-plot" role="region" tabindex="0" aria-label="${esc(label)}，图内可横向滚动"><svg viewBox="0 0 ${width} ${height}" role="img" aria-label="${esc(label)}" style="min-width:${width}px">${body}</svg></div>`;
@@ -196,24 +263,56 @@
     host.querySelector('#reg-stage-copy').innerHTML=`<h3>${esc(s.title)}</h3><p>${esc(s.description)}</p><p class="ow-equation">${esc(s.formula)}</p>`;
     host.querySelector('#reg-chart').innerHTML=chart(s.chart,`${c.name} · Step ${stepIndex+1} · ${s.title}`)+`<p class="reg-chart-note">数值由当前参数计算。图形可在自身区域内横向滚动；完整标签和数值可在下方展开。蓝/橙柱区分正负；曲线中的橙色虚线是文字说明的 reference，绿色圈标记当前参数。</p>`+table(s.chart);
     host.querySelector('#reg-result').textContent=result.summary;
+    host.querySelector('[data-live-reg]').textContent=result.summary;
+    sync();
+    save();
     host.querySelector('#reg-motion-status').textContent=mq.matches?'Reduced Motion 已开启：使用手动步骤查看完整计算。':'改变参数会暂停播放，并保留当前步骤。';
   }
   function render(){stop();observer?.disconnect();const c=config[active];
     document.querySelectorAll('.reg-tabs a').forEach(a=>{if(a.hash==='#'+active)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');});
     document.title=`${c.name} · Model Systems & Regulation Lab · Bio/CS`;
-    host.innerHTML=`<h2>${esc(c.title)}</h2><p><strong>输入：</strong>${esc(c.input)}</p><p class="ow-boundary"><strong>Synthetic model boundary：</strong>${esc(c.boundary)}</p><div class="ow-controls">${c.controls.map(control).join('')}</div><div id="reg-context"></div><div class="ow-actions"><button type="button" data-reset>恢复本实验默认值</button></div><nav class="reg-stage-nav" aria-label="四步机制计算">${c.titles.map((t,i)=>`<button type="button" data-stage="${i}"><span>${i+1}</span>${esc(t)}</button>`).join('')}</nav><div class="reg-playback"><button type="button" data-back>上一步</button><span class="reg-step-count"></span><button type="button" data-next>下一步</button><button type="button" data-play aria-pressed="false">播放四步</button><label>播放速度<select data-speed aria-label="播放速度"><option value="0.5">慢速 · 6秒/步</option><option value="1" selected>标准 · 3秒/步</option><option value="2">快速 · 1.5秒/步</option></select></label></div><p id="reg-motion-status" class="reg-status"></p><section id="reg-stage" class="reg-stage" aria-label="当前计算阶段"><div id="reg-stage-copy" aria-live="polite"></div><div id="reg-chart"></div></section><div class="reg-output"><h3>完整计算得到什么？</h3><p id="reg-result"></p></div><fieldset class="ow-check"><legend>${esc(c.question)}</legend>${c.options.map((o,i)=>`<label><input type="radio" name="reg-check" value="${i}">${esc(o)}</label>`).join('')}<button type="button" data-check disabled>检查解释</button><p class="ow-feedback reg-feedback" role="status"></p></fieldset><div class="reg-guidance"><section><h3>什么时候用</h3><ul>${c.use.map(t=>`<li>${esc(t)}</li>`).join('')}</ul></section><section><h3>怎么设置与调参</h3><ul>${c.tuning.map(t=>`<li>${esc(t)}</li>`).join('')}</ul></section><section class="reg-debug"><h3>怎么排错</h3><dl>${c.debug.map(([a,b,d])=>`<dt>${esc(a)}</dt><dd><strong>先检查：</strong>${esc(b)}</dd><dd><strong>再处理：</strong>${esc(d)}</dd>`).join('')}</dl></section></div><div class="reg-sources"><strong>继续连接概念与算法</strong><p>${c.chapters.map(id=>`<a href="textbook.html#${id}">教材 ${id.toUpperCase()}</a>`).join('')}<a href="https://haoyunli.github.io/deep-learning-atlas/#/lesson/${c.ai}?animation=1">AI / ML · ${esc(c.ai)}</a></p><strong>Primary sources</strong><p>${c.sources.map(key=>`<a href="${sources[key][1]}" target="_blank" rel="noopener noreferrer">${esc(sources[key][0])}</a>`).join('')}</p></div>`;
-    speed=1;update();if('IntersectionObserver' in window){observer=new IntersectionObserver(entries=>{if(!entries[0].isIntersecting)stop();});observer.observe(host.querySelector('#reg-stage'));}
+    host.innerHTML=`<h2>${esc(c.title)}</h2><p><strong>输入：</strong>${esc(c.input)}</p><p class="ow-boundary"><strong>Synthetic model boundary：</strong>${esc(c.boundary)}</p><div class="ow-controls">${c.controls.map(control).join('')}</div><p class="reg-live"><strong>当前结果</strong> <span data-live-reg role="status"></span></p><div id="reg-context"></div><div class="ow-actions"><button type="button" data-reset>恢复本实验默认值</button></div><nav class="reg-stage-nav" aria-label="四步机制计算">${c.titles.map((t,i)=>`<button type="button" data-stage="${i}"><span>${i+1}</span>${esc(t)}</button>`).join('')}</nav><div class="reg-playback"><button type="button" data-back>上一步</button><span class="reg-step-count"></span><button type="button" data-next>下一步</button><button type="button" data-play aria-pressed="false">播放四步</button><label>播放速度<select data-speed aria-label="播放速度"><option value="0.5">慢速 · 6秒/步</option><option value="1" selected>标准 · 3秒/步</option><option value="2">快速 · 1.5秒/步</option></select></label></div><p id="reg-motion-status" class="reg-status"></p><section id="reg-stage" class="reg-stage" aria-label="当前计算阶段"><div id="reg-stage-copy" aria-live="polite"></div><div id="reg-chart"></div></section><div class="reg-output"><h3>完整计算得到什么？</h3><p id="reg-result"></p></div><fieldset class="ow-check"><legend>${esc(c.question)}</legend>${c.options.map((o,i)=>`<label><input type="radio" name="reg-check" value="${i}">${esc(o)}</label>`).join('')}<button type="button" data-check disabled>检查解释</button><p class="ow-feedback reg-feedback" role="status"></p></fieldset><div class="reg-guidance"><section><h3>什么时候用</h3><ul>${c.use.map(t=>`<li>${esc(t)}</li>`).join('')}</ul></section><section><h3>怎么设置与调参</h3><ul>${c.tuning.map(t=>`<li>${esc(t)}</li>`).join('')}</ul></section><section class="reg-debug"><h3>怎么排错</h3><dl>${c.debug.map(([a,b,d])=>`<dt>${esc(a)}</dt><dd><strong>先检查：</strong>${esc(b)}</dd><dd><strong>再处理：</strong>${esc(d)}</dd>`).join('')}</dl></section></div><div class="reg-sources"><strong>继续连接概念与算法</strong><p>${c.chapters.map(id=>`<a href="textbook.html#${id}">教材 ${id.toUpperCase()}</a>`).join('')}<a href="https://haoyunli.github.io/deep-learning-atlas/#/lesson/${c.ai}?animation=1">AI / ML · ${esc(c.ai)}</a></p><strong>Primary sources</strong><p>${c.sources.map(key=>`<a href="${sources[key][1]}" target="_blank" rel="noopener noreferrer">${esc(sources[key][0])}</a>`).join('')}</p></div>`;
+    speed=sessions[active].speed;stepIndex=sessions[active].step;update();if('IntersectionObserver' in window){observer=new IntersectionObserver(entries=>{if(!entries[0].isIntersecting)stop();});observer.observe(host.querySelector('#reg-stage'));}
   }
   host.addEventListener('input',e=>{const key=e.target.dataset.control;if(!key)return;const control=config[active].controls.find(c=>c.id===key);if(control.type!=='range')return;stop();states[active][key]=Number(e.target.value);update();});
-  host.addEventListener('change',e=>{const key=e.target.dataset.control;if(key){const control=config[active].controls.find(c=>c.id===key);stop();states[active][key]=control.type==='range'?Number(e.target.value):e.target.value;update();}if(e.target.matches('[data-speed]')){stop();speed=Number(e.target.value);}if(e.target.name==='reg-check'){host.querySelector('[data-check]').disabled=false;host.querySelector('.reg-feedback').textContent='';}});
+  host.addEventListener('change',e=>{const key=e.target.dataset.control;if(key){const control=config[active].controls.find(c=>c.id===key);stop();states[active][key]=control.type==='range'?Number(e.target.value):e.target.value;update();}if(e.target.matches('[data-speed]')){stop();speed=Number(e.target.value);save();}if(e.target.name==='reg-check'){sessions[active].answer=Number(e.target.value);sessions[active].checked=false;sync();save();}});
   host.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
     if(b.hasAttribute('data-stage')){stop();stepIndex=Number(b.dataset.stage);update();}
     if(b.hasAttribute('data-back')||b.hasAttribute('data-next')){stop();stepIndex=Math.max(0,Math.min(3,stepIndex+(b.hasAttribute('data-next')?1:-1)));update();}
-    if(b.hasAttribute('data-reset')){stop();states[active]=Object.fromEntries(config[active].controls.map(c=>[c.id,c.value]));stepIndex=0;render();host.querySelector('[data-reset]').focus();}
+    if(b.hasAttribute('data-reset')){stop();sessions[active]=initial(active);states[active]=sessions[active].values;render();host.querySelector('[data-reset]').focus();}
     if(b.hasAttribute('data-play')){if(timer){stop();return;}if(mq.matches)return;if(!stageVisible()){host.querySelector('#reg-motion-status').textContent='当前计算图在屏幕外；滚动到计算区域后即可播放，手动步骤始终可用。';return;}if(stepIndex===3)stepIndex=0;update();b.textContent='暂停播放';b.setAttribute('aria-pressed','true');host.querySelector('#reg-stage-copy').setAttribute('aria-live','off');timer=setInterval(()=>{if(document.hidden||mq.matches||!stageVisible()){stop();return;}stepIndex=Math.min(3,stepIndex+1);update();if(stepIndex===3)stop();},3000/speed);}
-    if(b.hasAttribute('data-check')){const selected=host.querySelector('input[name=reg-check]:checked');if(selected)host.querySelector('.reg-feedback').textContent=(Number(selected.value)===config[active].answer?'判断正确。':'再看一下对象和证据边界。')+config[active].feedback;}
+    if(b.hasAttribute('data-check') && sessions[active].answer!==null){
+      sessions[active].checked=true;
+      sync();
+      save();
+    }
   });
-  window.addEventListener('hashchange',()=>{const next=location.hash.slice(1);if(Object.hasOwn(config,next)&&next!==active){active=next;stepIndex=0;render();}});
+  host.addEventListener('scroll',e=>{if(e.target.matches('.ow-plot,.reg-data .ow-table'))save();},true);
+  host.addEventListener('toggle',e=>{
+    if(e.target.matches('.reg-data') && e.target.isConnected){
+      if(e.target.open) e.target.querySelector('.ow-table').scrollLeft=sessions[active].tableLeft;
+      save();
+    }
+  },true);
+  window.addEventListener('pagehide',()=>{stop();save();});
+  window.addEventListener('pageshow',e=>{
+    if(e.persisted){
+      for(const id of Object.keys(config)){
+        sessions[id]=restore(id,sessions[id]);
+        states[id]=sessions[id].values;
+      }
+      render();
+    }
+    setTimeout(sync,0);
+  });
+  window.addEventListener('hashchange',()=>{
+    const next=location.hash.slice(1)||'models';
+    if(Object.hasOwn(config,next) && next!==active){
+      save();
+      active=next;
+      render();
+    }
+  });
   document.addEventListener('visibilitychange',()=>{if(document.hidden)stop();});mq.addEventListener('change',()=>{stop();update();});
   render();
 })();

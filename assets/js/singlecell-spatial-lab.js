@@ -21,8 +21,25 @@
     return Object.hasOwn(config, id) ? id : null;
   };
   const state=Object.fromEntries(Object.entries(config).map(([k,v])=>[k,{...v.defaults}])),answers={},checked={};
+  const pins = {};
   const chartViews = Object.fromEntries(Object.keys(config).map(id => [id,{open:false,left:0,full:false}]));
   const experimentKey = id => `biocs.methods-experiment.v1.${id}`;
+  function readParams(id, values, strict = false) {
+    const topic = config[id];
+    const params = {...topic.defaults};
+    for (const [kind,key, ,min,max,step] of topic.controls) {
+      const value = values?.[key];
+      if (kind === 'select' ? min.some(([option]) => option === value)
+        : Number.isFinite(value) && value >= min && value <= max
+          && Math.abs((value-min)/step - Math.round((value-min)/step)) < 1e-8) {
+        params[key] = value;
+      } else if (strict) return null;
+    }
+    const steps = values?.steps;
+    if (id === 'graph' && Number.isInteger(steps) && steps >= 0 && steps <= 8) params.steps = steps;
+    else if (strict && id === 'graph') return null;
+    return params;
+  }
   function loadExperiment(id) {
     let saved;
     try {
@@ -34,17 +51,8 @@
     }
     if (!saved || typeof saved !== 'object') return false;
     const topic = config[id];
-    const params = {...topic.defaults};
-    for (const [kind,key, ,min,max,step] of topic.controls) {
-      const value = saved.params?.[key];
-      if (kind === 'select' ? min.some(([option]) => option === value)
-        : Number.isFinite(value) && value >= min && value <= max
-          && Math.abs((value-min)/step - Math.round((value-min)/step)) < 1e-8) {
-        params[key] = value;
-      }
-    }
-    const steps = saved.params?.steps;
-    if (id === 'graph' && Number.isInteger(steps) && steps >= 0 && steps <= 8) params.steps = steps;
+    const params = readParams(id, saved.params);
+    pins[id] = saved.pin ? readParams(id, saved.pin, true) : null;
     state[id] = params;
     delete answers[id];
     if (Number.isInteger(saved.answer) && saved.answer >= 0 && saved.answer < topic.options.length) {
@@ -54,6 +62,9 @@
     const left = saved.chart?.left;
     chartViews[id] = {
       open: saved.chart?.open === true,
+      numbers: [0,1].map(i => Math.max(0, Number.isFinite(saved.chart?.numbers?.[i]) ? saved.chart.numbers[i] : 0)),
+      matrix: saved.chart?.matrix === true,
+      ...(id === 'graph' ? {keepStep:saved.chart?.keepStep !== false} : {}),
       left: Number.isFinite(left) && left > 0 ? left : 0,
       full: saved.chart?.full === true || left > 0,
       ...(id === 'deconvolution' ? {lockLoss:saved.chart?.lockLoss === true} : {})
@@ -63,7 +74,7 @@
   function saveExperiment() {
     try {
       sessionStorage.setItem(experimentKey(active), JSON.stringify({
-        params:state[active], answer:answers[active], checked:checked[active], chart:chartViews[active]
+        params:state[active], pin:pins[active], answer:answers[active], checked:checked[active], chart:chartViews[active]
       }));
     } catch {
       // Controls still work in the current document if storage is unavailable.
@@ -71,6 +82,8 @@
   }
   function syncInputs() {
     host.querySelector('[data-switch-topic]').value = active;
+    if (active === 'graph') host.querySelector('[data-keep-step]').checked = chartViews.graph.keepStep !== false;
+    if (active === 'deconvolution') host.querySelector('[data-loss-lock]').checked = chartViews.deconvolution.lockLoss === true;
     host.querySelectorAll('[data-param]').forEach(input => {
       input.value = state[active][input.dataset.param];
     });
@@ -85,16 +98,189 @@
   };
   let active=topicFromHash() || 'graph',timer=null;
   const reduced=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
-  function compute(){const s=state[active];return active==='ambient'?M.ambient(s.rho):active==='graph'?M.graph(s.mode,s.radius,s.k,s.alpha,s.steps):active==='integration'?M.integration(s.layout,s.shift,s.strength):active==='deconvolution'?M.deconvolution(s.contrast,s.noise):active==='abundance'?M.abundance(s.expansion,s.capture):M.validation(s.strategy,s.buffer,s.shift);}
+  function compute(s=state[active]) {
+    switch (active) {
+      case 'ambient': return M.ambient(s.rho);
+      case 'graph': return M.graph(s.mode,s.radius,s.k,s.alpha,s.steps);
+      case 'integration': return M.integration(s.layout,s.shift,s.strength);
+      case 'deconvolution': return M.deconvolution(s.contrast,s.noise);
+      case 'abundance': return M.abundance(s.expansion,s.capture);
+      case 'validation': return M.validation(s.strategy,s.buffer,s.shift);
+    }
+  }
+  // Freeze inputs, not rounded labels. The same model supplies both columns.
+  function comparisonData(id, s, r) {
+    switch (id) {
+      case 'ambient':
+        return [`ρ̂ ${f(s.rho,3)}`, ['G3 截断前', r.raw[2], 2], ['L1 error', r.error, 2]];
+      case 'graph':
+        return [`${s.mode === 'radius' ? 'r '+f(s.radius,1) : 'k '+s.k} · α ${f(s.alpha,1)} · 第 ${s.steps} 步`,
+          ['跨界边', r.cross, 0], ['区域均值差', r.contrast, 2]];
+      case 'integration':
+        return [`${s.layout === 'balanced' ? 'Balanced' : 'Confounded'} · shift ${s.shift} · λ ${s.strength}`,
+          ['Type gap', r.afterGap, 2], ['Batch gap', r.batchGap, 2]];
+      case 'deconvolution':
+        return [`c ${s.contrast} · ε ${f(s.noise,2)}`, ['A fraction', r.fitted, 3], ['Loss', r.bestLoss, 3]];
+      case 'abundance':
+        return [`C ×${s.expansion} · A capture ×${s.capture}`,
+          ['A 变化 (pp)', r.fractionDelta*100, 2], ['Δ log₂(A/B)', r.ratioDelta, 3]];
+      case 'validation':
+        return [s.strategy === 'donor' ? 'Donor · shift '+s.shift : s.strategy === 'block' ? 'Block · buffer '+s.buffer : 'Interleaved',
+          ['平均距离', r.distance, 2], ['MAE', r.mae, 3]];
+    }
+  }
+  const comparisonTools = `<div class="methods-compare">
+    <div class="methods-compare-actions">
+      <button type="button" data-pin>记为对照</button>
+      <button type="button" data-restore-pin hidden>还原对照</button>
+      <button type="button" data-clear-pin hidden>取消对照</button>
+    </div>
+    <div data-comparison aria-live="polite"></div>
+  </div>`;
+  function updateComparison(current, reference) {
+    const pin = pins[active];
+    const wrap = host.querySelector('[data-comparison]');
+    host.querySelector('[data-pin]').textContent = pin ? '更新对照' : '记为对照';
+    host.querySelector('[data-restore-pin]').hidden = !pin;
+    host.querySelector('[data-clear-pin]').hidden = !pin;
+    if (!pin) {
+      wrap.textContent = '';
+      return;
+    }
+    const now = state[active];
+    const [before, ...base] = comparisonData(active,pin,reference);
+    const [after, ...next] = comparisonData(active,now,current);
+    const labels = (x,d) => x === null ? '无唯一解' : f(x,d);
+    const rows = next.map(([title, value, digits], i) => {
+      const ref = base[i][1];
+      return `<tr><th scope="row">${title}</th><td>${labels(ref,digits)}</td><td>${labels(value,digits)}</td></tr>`;
+    });
+    let note = before === after ? '调一个参数，观察右列怎样变化。' : '';
+    if (active === 'graph' && pin.steps !== now.steps) note = '两列步数不同。还原对照后只改变一个参数，比较同一步。';
+    if (active === 'validation' && pin.strategy !== now.strategy) note = '测试目标变了，不能凭 MAE 判定哪种划分更好。';
+    if (active === 'deconvolution' && (pin.contrast === 0 || now.contrast === 0)) note = 'c = 0 时任意比例都给出相同的 loss。';
+    wrap.innerHTML = `<p>对照 · ${esc(before)}<br>当前 · ${esc(after)}</p>
+      <table aria-label="记录值与当前值"><thead><tr><th scope="col">读数</th><th scope="col">对照</th><th scope="col">当前</th></tr></thead>
+      <tbody>${rows.join('')}</tbody></table>${note ? `<p>${note}</p>` : ''}`;
+  }
+  function graphOverview(r) {
+    const xy = r.points.map(([x,y]) => [24+x*52,32+y*54]);
+    const edges = r.edges.map(([i,j]) => {
+      const crosses = (i<4) !== (j<4);
+      return `<path d="M${xy[i].join(' ')}L${xy[j].join(' ')}" stroke="${crosses?C.warm:'#94acc7'}" stroke-width="${crosses?1.8:1.3}"/>`;
+    });
+    const nodes = xy.map(([x,y],i) => `<circle cx="${x}" cy="${y}" r="11" fill="${i<4?C.blue:C.teal}"/>
+      <text x="${x}" y="${y+4}" text-anchor="middle" fill="white">${i+1}</text>
+      <text x="${x}" y="${y+(y===32?-16:26)}" text-anchor="middle">${f(r.values[i])}</text>`);
+    const label = `第 ${r.steps} 步，跨界边 ${r.cross} 条。各点 signal：${r.values.map(v => f(v)).join('、')}`;
+    return `<svg role="img" aria-label="${label}" viewBox="0 0 256 118">
+      <path d="M128 8V110" stroke="#68829c" stroke-dasharray="4 4"/>
+      ${edges.join('')}${nodes.join('')}</svg>
+      <figcaption>虚线是区域边界，橙线是跨界边。数字为各点 signal。</figcaption>`;
+  }
+  // Small, fixed-scale figures keep all groups visible while the full plots stay available.
+  function compactFigure(description, rows) {
+    return `<svg role="img" aria-label="${esc(description)}" viewBox="0 0 256 120">${rows}</svg>
+      <figcaption>${esc(description)}</figcaption>`;
+  }
+  function summaryPlot(r) {
+    const center = 'text-anchor="middle"';
+    if (active === 'ambient') {
+      const genes = r.truth.map((truth,i) => {
+        const x = 23+i*87, y = count => 98-count/10;
+        return `<rect x="${x}" y="${y(r.observed[i])}" width="16" height="${r.observed[i]/10}" fill="${C.blue}"/>
+          <rect x="${x+19}" y="${y(r.corrected[i])}" width="16" height="${r.corrected[i]/10}" fill="${C.teal}"/>
+          <path d="M${x-6} ${y(truth)}h47" stroke="${C.warm}" stroke-width="2" stroke-dasharray="4 2"/>`
+          + text(x+17,115,`G${i+1}`,center)+text(x+27,y(Math.max(truth,r.corrected[i]))-6,f(r.corrected[i],0),center);
+      });
+      return compactFigure('蓝柱为观测，绿柱和数字为校正结果，虚线为真值。总量固定为 1000。', genes.join(''));
+    }
+    if (active === 'integration') {
+      const x = v => 61+v*17;
+      const rows = [0,1].flatMap(batch => ['before','after'].map((key,j) => {
+        const y = 12+batch*49+j*21;
+        return text(0,y+4,`B${batch} ${j?'后':'前'}`)
+          + `<path d="M52 ${y}H244" stroke="${C.pale}"/>`
+          + r.rows.filter(v => v.batch === batch).map(v => v.type ?
+            `<rect x="${x(v[key])-3.5}" y="${y-3.5}" width="7" height="7" fill="${C.teal}"/>` :
+            `<circle cx="${x(v[key])}" cy="${y}" r="3.5" fill="${C.blue}"/>`).join('');
+      }));
+      return compactFigure('圆点为 A，方块为 B。逐批看校正前后，两种类型的距离还保留多少？',
+        rows.join('')+[0,2,4,6,8,10].map(v => text(x(v),112,v,center)).join(''));
+    }
+    if (active === 'abundance') {
+      const colors = [C.blue,C.teal,C.warm];
+      const rows = r.rows.map((v,i) => {
+        const x = 16+Math.floor(i/2)*84+(i%2)*34;
+        let y = 83;
+        return v.captured.map((count,g) => {
+          const h = count/v.total*77;
+          y -= h;
+          return `<rect x="${x}" y="${y}" width="22" height="${h}" fill="${colors[g]}"/>`;
+        }).join('') + text(x+11,98,v.condition,center) + (i%2 ? '' : text(x+28,116,`D${v.donor}`,center));
+      });
+      return compactFigure('每位 donor 左为对照 C，右为处理 T。柱高均为 100%，从下到上依次为 A、B、C 三类。', rows.join(''));
+    }
+    if (active === 'validation') {
+      const x = v => 22+v*20, y = v => 98-5*v;
+      const train = r.train.map(v => `<circle cx="${x(v.x)}" cy="${y(v.y)}" r="3.3" fill="${C.blue}"/>`);
+      const test = r.test.map(v =>
+        `<path d="M${x(v.x)} ${y(v.y)}V${y(v.predicted)}" stroke="${C.gray}"/>
+          <circle cx="${x(v.x)}" cy="${y(v.y)}" r="4.5" fill="none" stroke="${C.teal}" stroke-width="1.5"/>
+          <path d="M${x(v.x)-3} ${y(v.predicted)-3}l6 6m-6 0l6 -6" stroke="${C.warm}" stroke-width="2"/>`);
+      return compactFigure('横轴为位置 x，纵轴为 signal。实心点是训练值，空心圈是测试真值，叉号是预测。竖线表示误差。',
+        [0,9,18].map(v => text(0,y(v)+4,v)+`<path d="M16 ${y(v)}H250" stroke="${C.pale}"/>`).join('')
+        + [0,3,6,9,11].map(v => text(x(v),116,v,center)).join('') + train.join('') + test.join(''));
+    }
+    return graphOverview(r);
+  }
+  function explainChange(r) {
+    switch (active) {
+      case 'graph': {
+        if (r.isolates === 8) return '全是孤立点，signal 保持原值。Radius 达到 1 才能连边。';
+        if (r.cross === 0) return `没有跨界边，两侧内部的值又完全相同。试把 ${r.mode === 'radius' ? 'Radius 调到 2' : 'k 调到 4'} 再走一步。`;
+        if (r.alpha === 0) return 'α = 0 时只保留自己，跨界边暂时不起作用。';
+        const prev = r.history[Math.max(0, r.steps - 1)];
+        const neighbors = prev.filter((_,j) => r.A[1][j]);
+        const mean = avg(neighbors);
+        const value = (1-r.alpha)*prev[1]+r.alpha*mean;
+        return `点 2 · ${r.steps ? '这一步' : '下一步'}，${neighbors.length} 个邻居均值 ${f(mean)}。\n${f(1-r.alpha,1)} × ${f(prev[1])} + ${f(r.alpha,1)} × ${f(mean)} ≈ ${f(value)}`;
+      }
+      case 'deconvolution': {
+        if (!r.contrast) return 'c = 0，两列 reference 相同。任意比例都能达到相同的最小 loss。';
+        const raw = r.truth + r.noise/r.contrast;
+        return `约束前 0.65 + ε/c ≈ ${f(raw,3)}${raw < 0 || raw > 1 ? '，限制在 0–1 后取 '+f(r.fitted,3)+'。' : '。'}${r.noise === 0 ? '试把 ε 调高 0.05，再减小 c。' : 'c 越小，同样扰动影响越大。'}`;
+      }
+      case 'ambient':
+        return `G3 从 ${f(r.observed[2],0)} 变成 ${f(r.raw[2])}，截断并归一化后为 ${f(r.corrected[2])}。${r.negatives ? '负值被藏起来了，检查 ρ̂ 是否偏高。' : r.rho < r.actual ? '本例已知 G3 为 0，仍有残留。' : '试把 ρ̂ 调高，看其他基因的误差。'}`;
+      case 'integration':
+        return `Batch 均值差从 ${f(r.batchMean[1]-r.batchMean[0])} 变为 ${f(r.batchGap)}。${r.identifiable ? '两批均有 A、B，Type gap 保持在 4。' : '两批类型不同，减去批次差同时会减去生物差。'}`;
+      case 'abundance': {
+        const [a,b] = r.rows;
+        return `D1 的 A 占比：${f(a.captured[0],0)}/${f(a.total,0)} → ${f(b.captured[0],0)}/${f(b.total,0)}。真实 A 数量仍为 ${a.absolute[0]}。${r.capture === 1 ? '只改 C，A/B 不变。' : '捕获率改变了测得的 A/B。'}`;
+      }
+      case 'validation': {
+        const v = r.test[0];
+        return `测试 x = ${v.x}，最近的训练点 x = ${v.neighbor}。误差 |${f(v.y,1)} − ${f(v.predicted,1)}| = ${f(v.error,1)}。${r.strategy === 'donor' ? '相同坐标也可能有 donor shift。' : '换一种划分再比较。'}`;
+      }
+    }
+  }
   const text=(x,y,value,extra='')=>`<text x="${x}" y="${y}" ${extra}>${esc(value)}</text>`;
   function plot(label,body,height=360){return {label,body,height};}
   // max loss = 2(0.65 * 8 + 1)^2 = 76.88 across the supported controls and w ∈ [0,1].
   const fixedLossMax = 80;
-  function lossAxisMax(r) {
-    return chartViews.deconvolution.lockLoss ? fixedLossMax : Math.max(.5, ...r.grid.map(({loss}) => loss));
+  function lossAxisMax(r,reference) {
+    if (chartViews.deconvolution.lockLoss) return fixedLossMax;
+    const max = result => Math.max(result.bestLoss+.1, ...result.grid.map(({loss}) => loss));
+    return Math.max(.5,max(r),reference ? max(reference) : 0);
   }
-  function deconvolutionOverview(r) {
-    const ymax = lossAxisMax(r);
+  function referenceCurve(reference,x,y) {
+    if (!reference) return '';
+    const points = reference.grid.map(({w,loss}) => `${x(w)},${y(loss)}`).join(' ');
+    return `<polyline data-reference-curve points="${points}" fill="none" stroke="${C.teal}" stroke-dasharray="4 3" stroke-width="2"/>`;
+  }
+  function deconvolutionOverview(r,reference) {
+    const ymax = lossAxisMax(r,reference);
     const x = w => 8 + w * 224;
     const y = loss => 100 - loss / ymax * 90;
     const points = r.grid.map(({w,loss}) => `${x(w)},${y(loss)}`).join(' ');
@@ -110,30 +296,32 @@
             <path d="M8 ${threshold}H232" stroke="${C.gray}" stroke-dasharray="3 3"/>
             <path d="M${x(r.truth)} 10V100" stroke="${C.warm}" stroke-dasharray="6 4"/>
             <polyline points="${points}" fill="none" stroke="${C.blue}" stroke-width="2"/>
+            ${referenceCurve(reference,x,y)}
             ${r.fitted===null?'':`<circle cx="${x(r.fitted)}" cy="${y(r.bestLoss)}" r="3" fill="${C.blue}"/>`}
           </svg>
           <div class="methods-loss-ticks"><span>0</span><span>0.5</span><span>1</span></div>
         </div>
       </div>
       <ul class="methods-loss-legend">
+        ${reference ? '<li class="methods-loss-reference">绿色虚线为对照 loss</li>' : ''}
         <li class="methods-loss-truth">已知 A fraction 0.65</li>
         <li class="methods-loss-range">Near-fit ${f(left)}–${f(right)}</li>
         <li class="methods-loss-tolerance">最小 loss + 0.1</li>
       </ul>`;
   }
   const table=(heads,rows)=>`<div class="ow-table" role="region" aria-label="中间数值表，可横向滚动" tabindex="0"><table><thead><tr>${heads.map(h=>`<th scope="col">${esc(h)}</th>`).join('')}</tr></thead><tbody>${rows.map(row=>`<tr>${row.map(v=>`<td>${esc(v)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
-  function presentation(r){
+  function presentation(r,reference){
     const s=state[active];
     if(active==='ambient')return {visual:plot('Observed、corrected 与 known truth counts',text(38,28,'Fixed-scale profiles · total=1000')+text(38,52,'Solid: observed / corrected · Dashed: known truth')+[0,1,2].map((g)=>{const x=100+g*180;return `<rect x="${x}" y="${300-r.observed[g]*.25}" width="45" height="${r.observed[g]*.25}" fill="${C.blue}"/><rect x="${x+50}" y="${300-r.corrected[g]*.25}" width="45" height="${r.corrected[g]*.25}" fill="${C.teal}"/><path d="M${x-8} ${300-r.truth[g]*.25}H${x+102}" stroke="${C.warm}" stroke-dasharray="5 4" stroke-width="2"/>`+text(x+26,326,`G${g+1}`);}).join('')+text(40,104,'800')+text(40,300,'0')+text(390,350,'Blue: observed · Teal: corrected')),values:[['Observed G3',f(r.observed[2],0)],['Before clipping G3',f(r.raw[2])],['Negative genes',r.negatives],['Total L1 error vs truth',f(r.error)]],equation:`ŝg=(yg−1000×ρ̂×ag)/(1−ρ̂); G3=(${f(r.observed[2],0)}−1000×${f(r.rho,3)}×0.8)/(1−${f(r.rho,3)})=${f(r.raw[2])}`,steps:[`生成观测：G1=.8×800+.2×1000×.05=650；G2=190；G3=160。`,`假设 ρ̂=${f(r.rho,3)}，分别扣除 ambient 的 expected contribution，再除以剩余比例 1−ρ̂。`,`未截断结果=[${r.raw.map(v=>f(v)).join(', ')}]。负值是模型/假设冲突的线索。`,`展示用 corrected = max(ŝ,0) 后重新缩放到 total=1000；这是固定尺度的 endogenous profile，不是去污染后实际剩余分子数。`],numeric:table(['Gene','Observed','Ambient fraction','Before clipping','Clipped + rescaled','Known truth'],r.truth.map((v,i)=>[`G${i+1}`,f(r.observed[i]),r.profile[i],f(r.raw[i]),f(r.corrected[i]),v])),warning:r.negatives?'当前估计产生 negative values；不要把 clipping 后看起来合理的柱形误当作校正成功。':''};
     if(active==='graph'){
       const xy=r.points.map(([x,y])=>[75+x*115,110+y*145]);
       const drawing=text(30,28,`Step ${s.steps} · labels: ID / signal; colors: known regions`)+r.edges.map(([i,j])=>`<path d="M${xy[i].join(' ')}L${xy[j].join(' ')}" stroke="${(i<4)!==(j<4)?C.warm:C.pale}" stroke-width="3"/>`).join('')+xy.map(([x,y],i)=>`<circle cx="${x}" cy="${y}" r="23" fill="${i<4?C.blue:C.teal}"/><text x="${x}" y="${y+5}" text-anchor="middle" style="fill:white">${i+1}</text>`+text(x-23,y+42,f(r.values[i],2))).join('')+text(30,340,'Orange edges cross the known boundary · coordinates in toy units');
-      return {visual:plot(`Spatial graph with ${r.edges.length} edges and ${r.cross} cross-boundary edges`,drawing),values:[['跨边界边数 / 总边数',`${r.cross} / ${r.edges.length}`],['区域均值差（右 − 左）',f(r.contrast)],['Isolated points',r.isolates],['Moran’s I',r.moran===null?'Undefined':f(r.moran,3)]],equation:`Wᵢⱼ=Aᵢⱼ/degreeᵢ; x(t+1)=(1−${f(s.alpha)})x(t)+${f(s.alpha)}Wx(t); iteration=${s.steps}`,steps:[`计算坐标 Euclidean distances。${s.mode==='radius'?`连 distance≤${f(s.radius,1)} 的点。`:`每点选最近 ${s.k} 个，再取 union 形成无向图；最终 degree 可能超过 k。`}`,`邻接 A 共有 ${r.edges.length} 条无向边，其中 ${r.cross} 条穿过已知区域边界。`,`非孤立行除以 degree 得到 W；例如第1行=[${r.W[0].map(v=>f(v,2)).join(', ')}]。`,`第 ${s.steps} 步区域均值差=${f(r.contrast)}（初值10）。Isolates 不参与邻域平均；平滑造成的空间整齐不能作为独立 biological evidence。`],numeric:table(['Point','x','y','Degree','Initial signal','Current signal'],r.points.map((p,i)=>[i+1,...p,r.degree[i],i<4?0:10,f(r.values[i],3)]))+`<details><summary>展开完整 row-normalized W（8×8）</summary>${table(['i / j',...r.points.map((_,i)=>i+1)],r.W.map((row,i)=>[i+1,...row.map(v=>f(v,2))]))}</details>`,warning:r.isolates?'有孤立点。没有边或 signal variance 为 0 时，Moran’s I 未定义；不要把它填成显著结果。':''};
+      return {visual:plot(`Spatial graph with ${r.edges.length} edges and ${r.cross} cross-boundary edges`,drawing),values:[['跨边界边数 / 总边数',`${r.cross} / ${r.edges.length}`],['均值差（右−左）',f(r.contrast)],['Isolated points',r.isolates],['Moran’s I',r.moran===null?'Undefined':f(r.moran,3)]],equation:`Wᵢⱼ=Aᵢⱼ/degreeᵢ; x(t+1)=(1−${f(s.alpha)})x(t)+${f(s.alpha)}Wx(t); iteration=${s.steps}`,steps:[`计算坐标 Euclidean distances。${s.mode==='radius'?`连 distance≤${f(s.radius,1)} 的点。`:`每点选最近 ${s.k} 个，再取 union 形成无向图；最终 degree 可能超过 k。`}`,`邻接 A 共有 ${r.edges.length} 条无向边，其中 ${r.cross} 条穿过已知区域边界。`,`非孤立行除以 degree 得到 W；例如第1行=[${r.W[0].map(v=>f(v,2)).join(', ')}]。`,`第 ${s.steps} 步区域均值差=${f(r.contrast)}（初值10）。Isolates 不参与邻域平均；平滑造成的空间整齐不能作为独立 biological evidence。`],numeric:table(['Point','x','y','Degree','Initial signal','Current signal'],r.points.map((p,i)=>[i+1,...p,r.degree[i],i<4?0:10,f(r.values[i],3)]))+`<details><summary>展开完整 row-normalized W（8×8）</summary>${table(['i / j',...r.points.map((_,i)=>i+1)],r.W.map((row,i)=>[i+1,...row.map(v=>f(v,2))]))}</details>`,warning:r.isolates?'有孤立点。没有边或 signal variance 为 0 时，Moran’s I 未定义；不要把它填成显著结果。':''};
     }
     if(active==='integration')return {visual:plot('Before and after batch centering with known type labels',text(30,26,'Type A: blue · Type B: teal · same x scale before / after')+[0,1].flatMap(batch=>['before','after'].map((key,j)=>{const y=82+batch*150+j*60;return text(15,y+5,`B${batch} ${key}`)+`<path d="M140 ${y}H605" stroke="${C.pale}"/>`+r.rows.filter(v=>v.batch===batch).map(v=>`<circle cx="${160+v[key]*40}" cy="${y}" r="8" fill="${v.type?C.teal:C.blue}"/>`).join('');})).join('')+[0,2,4,6,8,10].map(x=>text(160+x*40,345,x)).join('')),values:[['Type gap before',f(r.beforeGap)],['Type gap after',f(r.afterGap)],['Known biological gap','4.00'],['Batch mean gap after',f(r.batchGap)]],equation:`zᵢ=xᵢ−λ(mean_batch(i)−mean_all); batch means=[${r.batchMean.map(v=>f(v)).join(', ')}], global=${f(r.grand)}`,steps:[`观测坐标=真实 type position + batch shift；Batch 1 shift=${f(r.shift)}。`,`分别算 batch mean=[${r.batchMean.map(v=>f(v)).join(', ')}]，global mean=${f(r.grand)}。`,`每点减 λ=${f(r.strength)} 倍的 batch mean deviation，得到 corrected coordinate。`,`Type gap 从 ${f(r.beforeGap)} 变为 ${f(r.afterGap)}；${r.identifiable?'balanced design 中同类状态跨 batches 可比较。':'完全混杂时，batch deviation 本身包含 biology；这里不能仅凭混合程度判定成功。'}`],numeric:table(['Batch','Type','Known truth','Observed','Corrected'],r.rows.map(v=>[v.batch,v.type?'B':'A',f(v.truth),f(v.before),f(v.after)])),warning:!r.identifiable?'Type 与 batch 完全混杂：强制 batch means 对齐会减去真实 biological difference。':''};
     if(active==='deconvolution'){
-      const ymax=lossAxisMax(r),points=r.grid.map(v=>`${60+v.w*520},${280-v.loss/ymax*210}`).join(' ');
-      return {visual:plot('Least-squares loss over all A fractions',text(28,28,'Loss profile: many similar fits can imply uncertain proportions')+`<path d="M60 60V280H580" fill="none" stroke="${C.gray}"/><polyline points="${points}" fill="none" stroke="${C.blue}" stroke-width="3"/><path d="M${60+r.truth*520} 60V280" stroke="${C.warm}" stroke-dasharray="6 4"/>`+text(12,78,f(ymax,1))+text(28,284,'0')+text(58,308,'0')+text(310,308,'0.5')+text(573,308,'1')+text(260,336,'A fraction w')+text(370,55,'Dashed: known w=0.65')),values:[['Fitted A fraction',f(r.fitted,3)],['Minimum squared loss',f(r.bestLoss,3)],['Condition number',r.condition===null?'Infinite':f(r.condition,1)],['Near-fit weights',`${f(r.range[0])}–${f(r.range[1])}`]],equation:`y≈wA+(1−w)B; ŵ=clip((y₁−B₁)/c,0,1) when c>0; loss=Σg(predg−yg)²`,steps:[`Reference A=[${r.A.map(v=>f(v)).join(', ')}]，B=[${r.B.map(v=>f(v)).join(', ')}]。`,`Known fraction=.65；observed y=[${r.y.map(v=>f(v)).join(', ')}]，其中 ε=${f(r.noise)} 反向改变两个 genes。`,`扫描 w=0…1，同时算连续约束最优解：${r.fitted===null?'c=0，所有 w 同样拟合，没有唯一解。':`ŵ=${f(r.fitted,3)}，minimum loss=${f(r.bestLoss,3)}。`}`,`显示 grid 上 loss≤minimum+0.1 的 w 区间 ${f(r.range[0])}–${f(r.range[1])}。这是人为 loss tolerance 下的 sensitivity set，绝非统计区间。`],numeric:table(['Gene','Reference A','Reference B','Observed','Best prediction'],r.y.map((v,i)=>[`G${i+1}`,f(r.A[i]),f(r.B[i]),f(v),f(r.prediction[i])])),warning:r.contrast===0?'两列 signatures 完全相同，所有 mixture weights 产生同一 prediction。不能报告唯一 cell-type fraction。':r.contrast<1?'Signatures 很接近，小的 measurement perturbation 会被放大为大的 weight change。':''};
+      const ymax=lossAxisMax(r,reference),points=r.grid.map(v=>`${60+v.w*520},${280-v.loss/ymax*210}`).join(' ');
+      return {visual:plot('Least-squares loss over all A fractions',text(28,28,'Loss profile: many similar fits can imply uncertain proportions')+`<path d="M60 60V280H580" fill="none" stroke="${C.gray}"/><polyline points="${points}" fill="none" stroke="${C.blue}" stroke-width="3"/>${referenceCurve(reference,w=>60+w*520,loss=>280-loss/ymax*210)}${reference ? text(78,55,'Green dashed: pinned loss') : ''}${r.fitted===null?'':`<circle cx="${60+r.fitted*520}" cy="${280-r.bestLoss/ymax*210}" r="4" fill="${C.blue}"/>`}<path d="M${60+r.truth*520} 60V280" stroke="${C.warm}" stroke-dasharray="6 4"/>`+text(12,78,f(ymax,1))+text(28,284,'0')+text(58,308,'0')+text(310,308,'0.5')+text(573,308,'1')+text(260,336,'A fraction w')+text(370,55,'Dashed: known w=0.65')),values:[['Fitted A fraction',f(r.fitted,3)],['Minimum squared loss',f(r.bestLoss,3)],['Condition number',r.condition===null?'Infinite':f(r.condition,1)],['Near-fit weights',`${f(r.range[0])}–${f(r.range[1])}`]],equation:`y≈wA+(1−w)B; ŵ=clip((y₁−B₁)/c,0,1) when c>0; loss=Σg(predg−yg)²`,steps:[`Reference A=[${r.A.map(v=>f(v)).join(', ')}]，B=[${r.B.map(v=>f(v)).join(', ')}]。`,`Known fraction=.65；observed y=[${r.y.map(v=>f(v)).join(', ')}]，其中 ε=${f(r.noise)} 反向改变两个 genes。`,`扫描 w=0…1，同时算连续约束最优解：${r.fitted===null?'c=0，所有 w 同样拟合，没有唯一解。':`ŵ=${f(r.fitted,3)}，minimum loss=${f(r.bestLoss,3)}。`}`,`显示 grid 上 loss≤minimum+0.1 的 w 区间 ${f(r.range[0])}–${f(r.range[1])}。这是人为 loss tolerance 下的 sensitivity set，绝非统计区间。`],numeric:table(['Gene','Reference A','Reference B','Observed','Best prediction'],r.y.map((v,i)=>[`G${i+1}`,f(r.A[i]),f(r.B[i]),f(v),f(r.prediction[i])])),warning:r.contrast===0?'两列 signatures 完全相同，所有 mixture weights 产生同一 prediction。不能报告唯一 cell-type fraction。':r.contrast<1?'Signatures 很接近，小的 measurement perturbation 会被放大为大的 weight change。':''};
     }
     if(active==='abundance'){
       const colors=[C.blue,C.teal,C.warm];return {visual:plot('Captured cell composition per paired donor',text(30,28,'Captured fractions · A blue / B teal / C orange')+r.rows.map((v,i)=>{let y=290;return v.captured.map((n,g)=>{const h=n/v.total*220;y-=h;return `<rect x="${60+i*90}" y="${y}" width="55" height="${h}" fill="${colors[g]}"/>`;}).join('')+text(52+i*90,317,`D${v.donor}-${v.condition}`);}).join('')+text(30,345,'Each bar has its own total; absolute A stays fixed in known truth.')),values:[['Known A count Δ','0'],['Mean A fraction Δ',`${f(r.fractionDelta*100,2)} pp`],['Mean Δ log2(A/B)',f(r.ratioDelta,3)],['Independent paired donors','3']],equation:`fractionA=A/(A+B+C); log-ratio=log₂(A/B); mean paired Δ averages donors, not all cells pooled`,steps:[`每位 donor 的真实 A/B 数量固定；T 中 C 扩增 ${f(r.expansion,1)} 倍。`,`T 的 A capture multiplier=${f(r.capture,1)}；观测数量是真实数量再乘 capture factor，表示 synthetic expected capture yield。`,`按 sample 算 A proportion 与 log₂(A/B)，然后在每位 donor 内取 T−C。`,`平均 proportion change=${f(r.fractionDelta*100)} percentage points，平均 log-ratio change=${f(r.ratioDelta,3)}。只有独立 absolute measurement 才能验证组织中真正数量。`],numeric:table(['Sample','True A','Captured A/B/C','Captured total','A fraction','log2(A/B)'],r.rows.map(v=>[`D${v.donor}-${v.condition}`,v.absolute[0],v.captured.map(x=>f(x,0)).join(' / '),f(v.total,0),f(v.fraction,3),f(v.logratio,3)])),warning:r.capture!==1?'Capture efficiency 对 condition 不同：ratio 变化也可能来自 selection bias，不能直接解释为 biological change。':''};
@@ -141,16 +329,18 @@
     const ymax=18,px=x=>65+x*46,py=y=>300-y/ymax*250;
     return {visual:plot('Training signal, held-out truth and 1NN prediction',text(22,25,'Filled blue: train · hollow teal: test truth · orange ×: prediction')+`<path d="M65 45V300H600" fill="none" stroke="${C.gray}"/>`+r.train.map(v=>`<circle cx="${px(v.x)}" cy="${py(v.y)}" r="5" fill="${C.blue}"/>`).join('')+r.test.map(v=>`<path d="M${px(v.x)} ${py(v.y)}V${py(v.predicted)}" stroke="${C.pale}"/><circle cx="${px(v.x)}" cy="${py(v.y)}" r="6" fill="white" stroke="${C.teal}" stroke-width="2"/><path d="M${px(v.x)-4} ${py(v.predicted)-4}l8 8m-8 0l8 -8" stroke="${C.warm}" stroke-width="2"/>`).join('')+[0,6,12,18].map(v=>text(30,py(v)+5,v)).join('')+[0,3,6,9,11].map(v=>text(px(v)-5,325,v)).join('')+text(260,350,'Coordinate x')),values:[['Held-out MAE',f(r.mae,3)],['Mean nearest distance',f(r.distance,2)],['Train / test points',`${r.train.length} / ${r.test.length}`],['Test donor',s.strategy==='donor'?'B · unseen':'A · same donor']],equation:`ŷtest=ytrain(nearest x); MAE=mean(|ytest−ŷtest|)=${f(r.mae,3)}`,steps:[`先按目标划分：${s.strategy==='interleaved'?'奇数 x 测试、偶数 x 训练。':s.strategy==='block'?`x≥6 测试；移除距测试点≤${s.buffer} 的训练点。`:`全部 Donor A 训练，Donor B 测试；B signal=x+${f(s.shift)}。`}`,`仅在 training points 中找 nearest x；distance tie 选择较小的 x。`,`每个 test point 复制该 training neighbor 的 signal，下面表格保留真实值、预测和绝对误差。`,`MAE=${f(r.mae,3)}。Split 改变的是泛化问题；测试分布不同，不应把三个误差当成同一个 benchmark 上的算法排名。`],numeric:table(['Test x','Test donor','Truth','Nearest train x','Prediction','Absolute error'],r.test.map(v=>[v.x,v.donor,f(v.y),v.neighbor,f(v.predicted),f(v.error)])),warning:s.strategy==='donor'?'坐标相同不等于 donor 相同。距离可以为 0，而独立 donor 上仍有系统误差。':''};
   }
-  function controls(c){return `<div class="ow-controls">${c.controls.map(([kind,key,label,a,b,step])=>kind==='select'?`<label>${esc(label)}<select data-param="${key}" aria-label="${esc(label)}">${a.map(([v,t])=>`<option value="${v}" ${String(state[active][key])===v?'selected':''}>${esc(t)}</option>`).join('')}</select></label>`:`<label>${esc(label)} <output data-value="${key}">${state[active][key]}</output><input type="range" data-param="${key}" aria-label="${esc(label)}" min="${a}" max="${b}" step="${step}" value="${state[active][key]}"></label>`).join('')}</div>`;}
+  function controls(c){return `<div class="ow-controls">${c.controls.map(([kind,key,label,a,b,step])=>kind==='select'?`<label>${esc(label)}<select data-param="${key}" aria-label="${esc(label)}">${a.map(([v,t])=>`<option value="${v}" ${String(state[active][key])===v?'selected':''}>${esc(t)}</option>`).join('')}</select></label>`:`<label>${esc(key === 'noise' ? '扰动 ε（G1 加、G2 减）' : label)} <output data-value="${key}">${state[active][key]}</output><input type="range" data-param="${key}" aria-label="${esc(label)}" min="${a}" max="${b}" step="${step}" value="${state[active][key]}"></label>`).join('')}</div>`;}
   function syncPlayback() {
     const play = host.querySelector('[data-play]');
     if (!play) return;
+    host.querySelector('[data-playback-hint]').textContent = reduced() ? '已开启减少动态效果，请用上一步或下一步。' : '';
     const steps = state.graph.steps;
     play.textContent = timer ? '暂停' : steps > 0 && steps < 8 ? '继续播放' : '播放';
     play.setAttribute('aria-pressed', String(timer !== null));
     play.disabled = reduced() || (!timer && steps >= 8);
     host.querySelector('[data-restart]').disabled = reduced();
     host.querySelector('.ow-readout').setAttribute('aria-live', timer ? 'off' : 'polite');
+    host.querySelector('[data-comparison]').setAttribute('aria-live', timer ? 'off' : 'polite');
   }
   function stop() {
     if (timer) clearInterval(timer);
@@ -173,10 +363,39 @@
     },800);
     syncPlayback();
   }
+  function restoreNumberScroll() {
+    host.querySelectorAll('.methods-numbers .ow-table').forEach((el,index) => {
+      if (el.getClientRects().length) el.scrollLeft = chartViews[active].numbers?.[index] || 0;
+    });
+  }
+  function updateNumbers(html) {
+    const numbers = host.querySelector('.methods-numbers');
+    // Keep the scroll wrappers and the matrix disclosure while the numbers change.
+    if (!numbers.childElementCount) {
+      numbers.innerHTML = html;
+      const details = numbers.querySelector('details');
+      if (details) {
+        details.open = chartViews.graph.matrix === true;
+        details.addEventListener('toggle', () => {
+          if (!details.isConnected) return;
+          chartViews.graph.matrix = details.open;
+          restoreNumberScroll();
+          saveExperiment();
+        });
+      }
+    } else {
+      const template = document.createElement('template');
+      template.innerHTML = html;
+      const updated = template.content.querySelectorAll('tbody');
+      numbers.querySelectorAll('tbody').forEach((el,index) => el.replaceChildren(...updated[index].childNodes));
+    }
+    restoreNumberScroll();
+  }
   function update() {
     syncInputs();
     const computed = compute();
-    const result = presentation(computed);
+    const reference = pins[active] ? compute(pins[active]) : null;
+    const result = presentation(computed,reference);
     // Keep the scroll region (and its keyboard focus) while replacing the marks.
     const plotRegion = host.querySelector('.ow-plot');
     const svg = plotRegion.querySelector('svg');
@@ -185,9 +404,8 @@
     svg.setAttribute('viewBox', `0 0 640 ${result.visual.height}`);
     svg.innerHTML = result.visual.body;
     if (active === 'deconvolution') {
-      host.querySelector('.methods-deconv-overview').innerHTML = deconvolutionOverview(computed);
-      host.querySelector('[data-loss-lock]').checked = chartViews.deconvolution.lockLoss === true;
-      host.querySelector('[data-loss-scale]').textContent = `Loss 纵轴 0–${f(lossAxisMax(computed),1)}`;
+      host.querySelector('.methods-deconv-overview').innerHTML = deconvolutionOverview(computed,reference);
+      host.querySelector('[data-loss-scale]').textContent = `Loss 纵轴 0–${f(lossAxisMax(computed,reference),1)}`;
       host.querySelector('[data-live-fraction]').textContent = computed.fitted === null ? '比例不可识别' : `A fraction ${f(computed.fitted,3)}`;
       host.querySelector('[data-live-loss]').textContent = `Loss ${f(computed.bestLoss,3)}`;
       host.querySelectorAll('[data-preset]').forEach(button => {
@@ -200,21 +418,20 @@
     ).join('');
     host.querySelector('.ow-equation').textContent = result.equation;
     host.querySelector('.ow-steps').innerHTML = result.steps.map(value => `<li>${esc(value)}</li>`).join('');
-    host.querySelector('.methods-numbers').innerHTML = result.numeric;
+    updateNumbers(result.numeric);
+    updateComparison(computed,reference);
+    if (active !== 'deconvolution') host.querySelector('[data-summary-plot]').innerHTML = summaryPlot(computed);
+    host.querySelector('[data-change-explanation]').textContent = explainChange(computed);
     const warning = host.querySelector('.methods-warning');
     warning.textContent = result.warning;
     warning.hidden = !result.warning;
-    if (active === 'deconvolution') {
-      host.querySelector('.methods-fit-summary').textContent = computed.contrast === 0
-        ? '所有比例的 loss 相同。'
-        : computed.contrast < 1 ? '相近 signatures 放大扰动。' : '比例有唯一的最优解。';
-    }
     host.querySelectorAll('[data-value]').forEach(output => {
       output.textContent = state[active][output.dataset.value];
     });
     if (active === 'graph') {
       const { steps, mode } = state.graph;
       host.querySelector('[data-graph-step]').textContent = steps;
+
       host.querySelector('[data-next]').disabled = steps >= 8;
       host.querySelector('[data-back]').disabled = steps === 0;
       host.querySelector('[data-param="radius"]').disabled = mode !== 'radius';
@@ -226,12 +443,24 @@
       host.querySelector('[data-param="shift"]').disabled = state.validation.strategy !== 'donor';
     }
   }
+  const desktopProfile = matchMedia('(min-width: 761px)');
+  function placeLossChart() {
+    if (active !== 'deconvolution') return;
+    const chart = host.querySelector('.methods-deconv-overview');
+    if (desktopProfile.matches) host.querySelector('.methods-graph-workspace').append(chart);
+    else host.querySelector('.methods-loss-tools').after(chart);
+  }
+  desktopProfile.addEventListener('change', () => {
+    placeLossChart();
+    restoreChartScroll();
+    restoreNumberScroll();
+  });
   function render(focus) {
     stop();
     const c = config[active];
     const isGraph = active === 'graph';
     const isDeconvolution = active === 'deconvolution';
-    const hasAdjacentReadout = isGraph || isDeconvolution;
+
     const readout = '<dl class="ow-readout" aria-live="polite"></dl>';
     const warning = '<p class="methods-warning" role="status" hidden></p>';
     const presets = `<div class="ow-actions methods-presets" role="group" aria-label="Reference 预设">
@@ -268,22 +497,48 @@
         <button type="button" data-play aria-pressed="false">播放</button>
         <button type="button" data-restart>从头播放</button>
       </div>
-      <p class="methods-status">改参数会回到第 0 步。区域均值差的初值是 10.00。</p>`;
+      <p data-playback-hint></p>
+      <label class="methods-keep-step"><input type="checkbox" data-keep-step> 调参时保留当前步</label>
+      <p class="methods-status">初始均值差为 10.00。取消勾选后调参会回到第 0 步。</p>`;
     tabs.innerHTML = Object.entries(config).map(([id, option]) =>
       `<button data-topic="${id}" aria-pressed="${id === active}">${option.name}</button>`
     ).join('');
-    host.innerHTML = `<h3>${c.title}</h3><p class="ow-explain">${c.intro}</p><fieldset class="ow-check"><legend>先预测：${c.question}</legend>${c.options.map((v,i)=>`<label><input type="radio" name="method-answer" value="${i}" ${answers[active]===i?'checked':''}>${v}</label>`).join('')}<button data-check ${answers[active]===undefined?'disabled':''}>检查与解释</button><p class="ow-feedback" role="status">${checked[active]?(answers[active]===c.answer?'判断正确。':'再检查输入与推断边界。')+c.feedback:''}</p></fieldset><div ${target}>${hasAdjacentReadout ? `<div class="methods-graph-workspace">
-      <div>${isDeconvolution ? `<div class="methods-parameter-heading"><h4 class="methods-parameter-title">Deconvolution · 参数</h4>${compactReturnLink}</div>` : ''}${parameterTools}${isDeconvolution ? presets : returnLink}${controls(c)}${isDeconvolution ? liveFit : ''}</div>
-      <div class="methods-graph-result">
-        ${isGraph ? '<p class="methods-graph-step">Smoothing · 第 <span data-graph-step>0</span> / 8 步</p>' : ''}
-        ${readout}
-        ${isGraph ? graphControls : '<p class="methods-fit-summary" role="status"></p>'}
+    host.innerHTML = `<h3>${c.title}</h3><p class="ow-explain">${c.intro}</p><fieldset class="ow-check"><legend>先预测：${c.question}</legend>${c.options.map((v,i)=>`<label><input type="radio" name="method-answer" value="${i}" ${answers[active]===i?'checked':''}>${v}</label>`).join('')}<button data-check ${answers[active]===undefined?'disabled':''}>检查与解释</button><p class="ow-feedback" role="status">${checked[active]?(answers[active]===c.answer?'判断正确。':'再检查输入与推断边界。')+c.feedback:''}</p></fieldset><div ${target}><div class="methods-graph-workspace">
+      <div class="methods-inputs">
+        <div class="methods-parameter-heading"><h4 class="methods-parameter-title">${isGraph ? 'Spatial graph' : c.name} · 参数</h4>${compactReturnLink}</div>
+        ${parameterTools}${isDeconvolution ? presets : ''}${controls(c)}${isDeconvolution ? liveFit : ''}
       </div>
-    </div>` : parameterTools + returnLink + controls(c)}</div>${figure}${hasAdjacentReadout ? '' : readout}
-    ${returnLink}${warning}<p class="ow-equation"></p><h4>一步一步算</h4><ol class="ow-steps"></ol><div class="methods-numbers"></div><div class="ow-actions"><button data-reset>重置参数与预测</button></div><div class="methods-columns"><section><h4>什么时候用</h4><p>${c.use}</p></section><section><h4>优势与代价</h4><p>${c.trade}</p></section></div><details class="ow-settings"><summary>怎样设置、排错和迁移到真实方法？</summary><p>${c.settings}</p></details><p class="ow-boundary">${c.boundary}</p><p class="ow-source">依据：<a target="_blank" rel="noopener noreferrer" href="${source[c.source][1]}">${source[c.source][0]}</a> · 深入章节：${c.links.map(id=>`<a href="textbook.html#${id}">${id.toUpperCase()}</a>`).join(' · ')}</p>`;
+      <div class="methods-result-stack">
+        <div class="methods-graph-result">
+          ${isGraph ? '<p class="methods-graph-step">Smoothing · 第 <span data-graph-step>0</span> / 8 步</p>' : ''}
+          ${readout}
+          ${isGraph ? graphControls : ''}
+          <p class="methods-fit-summary" data-change-explanation></p>
+        </div>
+        ${comparisonTools}
+      </div>
+      ${isDeconvolution ? '' : '<figure data-summary-plot class="methods-graph-overview"></figure>'}
+    </div></div>${figure}
+    ${returnLink}${warning}<p class="ow-equation"></p><h4>一步一步算</h4><ol class="ow-steps"></ol><div class="methods-numbers"></div><div class="ow-actions"><button data-reset>重置参数、对照与预测</button></div><div class="methods-columns"><section><h4>什么时候用</h4><p>${c.use}</p></section><section><h4>优势与代价</h4><p>${c.trade}</p></section></div><details class="ow-settings"><summary>怎样设置、排错和迁移到真实方法？</summary><p>${c.settings}</p></details><p class="ow-boundary">${c.boundary}</p><p class="ow-source">依据：<a target="_blank" rel="noopener noreferrer" href="${source[c.source][1]}">${source[c.source][0]}</a> · 深入章节：${c.links.map(id=>`<a href="textbook.html#${id}">${id.toUpperCase()}</a>`).join(' · ')}</p>`;
+    placeLossChart();
     update();
     restoreChartScroll();
     if (focus) document.querySelector(focus)?.focus({preventScroll:true});
+  }
+  function rememberPositions() {
+    const view = chartViews[active];
+    const plot = host.querySelector('.ow-plot');
+    if (plot.getClientRects().length && plot.scrollWidth > plot.clientWidth) {
+      view.left = plot.scrollLeft;
+    }
+    const details = host.querySelector('.methods-numbers details');
+    if (details) view.matrix = details.open;
+    host.querySelectorAll('.methods-numbers .ow-table').forEach((el,i) => {
+      if (el.getClientRects().length && el.scrollWidth > el.clientWidth) {
+        (view.numbers ||= [0,0])[i] = el.scrollLeft;
+      }
+    });
+    saveExperiment();
   }
   function restoreChartScroll() {
     const plot = host.querySelector('.ow-plot');
@@ -300,6 +555,7 @@
   function switchTopic(id) {
     if (!Object.hasOwn(config, id)) return;
     if (active !== id) {
+      rememberPositions();
       active = id;
       render();
     }
@@ -310,6 +566,7 @@
     const id = topicFromHash();
     if (!id) return;
     if (active !== id) {
+      rememberPositions();
       active = id;
       render();
     }
@@ -317,6 +574,13 @@
   }
   host.addEventListener('scroll', e => {
     const plot = e.target;
+    if (plot.matches('.methods-numbers .ow-table') && plot.getClientRects().length && plot.scrollWidth > plot.clientWidth) {
+      const view = chartViews[active];
+      const index = [...host.querySelectorAll('.methods-numbers .ow-table')].indexOf(plot);
+      if (index < 0 || view.numbers?.[index] === plot.scrollLeft) return;
+      (view.numbers ||= [0,0])[index] = plot.scrollLeft;
+      saveExperiment();
+    }
     if (plot.matches('.ow-plot') && plot.getClientRects().length && plot.scrollWidth > plot.clientWidth) {
       const view = chartViews[active];
       if (view.left === plot.scrollLeft) return;
@@ -338,27 +602,35 @@
     // History traversal may restore native form values after pageshow.
     setTimeout(() => {
       if (event.persisted) {
-        const previous = JSON.stringify([state[active], answers[active], checked[active], chartViews[active]]);
+        const previous = JSON.stringify([state[active], answers[active], checked[active], chartViews[active], pins[active]]);
         for (const id of Object.keys(config)) loadExperiment(id);
-        const latest = JSON.stringify([state[active], answers[active], checked[active], chartViews[active]]);
+        const latest = JSON.stringify([state[active], answers[active], checked[active], chartViews[active], pins[active]]);
         if (previous !== latest) render();
       }
       syncInputs();
       restoreChartScroll();
+      restoreNumberScroll();
     }, 0);
   });
   window.addEventListener('pagehide', () => {
     stop();
-    const plot = host.querySelector('.ow-plot');
-    if (plot.getClientRects().length && plot.scrollWidth > plot.clientWidth) {
-      chartViews[active].left = plot.scrollLeft;
-    }
-    saveExperiment();
+    rememberPositions();
   });
   host.addEventListener('click', e => {
     const button = e.target.closest('button');
     if (!button) return;
+    if (button.hasAttribute('data-pin') || button.hasAttribute('data-restore-pin') || button.hasAttribute('data-clear-pin')) {
+      stop();
+      if (button.hasAttribute('data-pin')) pins[active] = {...state[active]};
+      if (button.hasAttribute('data-restore-pin') && pins[active]) state[active] = {...pins[active]};
+      if (button.hasAttribute('data-clear-pin')) {
+        pins[active] = null;
+        host.querySelector('[data-pin]').focus({preventScroll:true});
+      }
+      updateExperiment();
+    }
     if (button.hasAttribute('data-toggle-figure')) {
+      rememberPositions();
       const figures = host.querySelector('.ow-figures');
       const open = figures.dataset.open !== 'true';
       chartViews[active].open = open;
@@ -386,6 +658,10 @@
   });
   host.addEventListener('change', e => {
     if (e.target.hasAttribute('data-switch-topic')) switchTopic(e.target.value);
+    if (e.target.hasAttribute('data-keep-step')) {
+      chartViews.graph.keepStep = e.target.checked;
+      saveExperiment();
+    }
     if (e.target.hasAttribute('data-loss-lock')) {
       chartViews.deconvolution.lockLoss = e.target.checked;
       updateExperiment();
@@ -403,7 +679,7 @@
     if (!key) return;
     stop();
     state[active][key] = e.target.type === 'range' ? Number(e.target.value) : e.target.value;
-    if (active === 'graph') state.graph.steps = 0;
+    if (active === 'graph' && chartViews.graph.keepStep === false) state.graph.steps = 0;
     updateExperiment();
   });
   host.addEventListener('click', e => {
@@ -416,7 +692,9 @@
       saveExperiment();
     }
     if (button.hasAttribute('data-reset')) {
+      rememberPositions();
       state[active] = {...config[active].defaults};
+      pins[active] = null;
       delete answers[active];
       checked[active] = false;
       saveExperiment();

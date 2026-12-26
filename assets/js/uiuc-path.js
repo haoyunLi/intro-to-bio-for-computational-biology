@@ -4,10 +4,14 @@
   const courses = window.BIOCS_BOOK;
   const byCode = new Map(courses.map(course => [course.code, course]));
   const byChapter = new Map(courses.flatMap(course => course.chapters.map(chapter => [chapter.id, chapter])));
-  const completed = (() => {
-    try { return new Set(JSON.parse(localStorage.getItem('biocs-textbook-progress-v1') || '[]')); }
+  const readProgress = () => {
+    try {
+      const ids = JSON.parse(localStorage.getItem('biocs-textbook-progress-v1') || '[]');
+      return new Set(Array.isArray(ids) ? ids.filter(id => byChapter.has(id)) : []);
+    }
     catch (_) { return new Set(); }
-  })();
+  };
+  let completed = readProgress();
   const escape = value => String(value ?? '').replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
   let activeTrack = 'genetics';
 
@@ -26,7 +30,7 @@
     document.querySelector('#guided-next').innerHTML = label;
     const hero = document.querySelector('#hero-resume');
     hero.href = target;
-    hero.textContent = done ? (nextId ? '继续上次的主线 →' : '去做综合案例 →') : '从第一步开始 →';
+    hero.textContent = done ? (nextId ? '继续主线 →' : '去做综合案例 →') : '从第一步开始 →';
     document.querySelector('#guided-units').innerHTML = guided.units.map((unit, index) => {
       const unitDone = unit.core.filter(id => completed.has(id)).length;
       const isCurrent = next?.unit.id === unit.id;
@@ -82,6 +86,73 @@
     document.querySelector('#track-summary').animate([{opacity:.35,transform:'translateY(6px)'},{opacity:1,transform:'translateY(0)'}], {duration:220,easing:'ease-out'});
   });
 
+  const finder = document.querySelector('#path-finder');
+  const field = document.querySelector('#path-search');
+  const hits = document.querySelector('#path-results');
+  const recent = document.querySelector('#recent-chapter');
+  let find;
+  function showRecent() {
+    let id;
+    try { id = localStorage.getItem('biocs-recent-chapter-v1'); } catch (_) {}
+    const chapter = byChapter.get(id);
+    recent.hidden = !chapter || Boolean(field.value.trim());
+    if (chapter) {
+      let last;
+      try { last = JSON.parse(sessionStorage.getItem('biocs-reading-v1')); } catch (_) {}
+      const params = new URLSearchParams();
+      let suffix='';
+      if (last?.id===id) {
+        if (typeof last.q==='string' && last.q) params.set('q',last.q);
+        if (typeof last.section==='string' && last.section) {
+          params.set('focus',last.section);
+          const step=last.section.match(/^step-[a-z0-9]+-(\d+)$/);
+          if (step) suffix=' · 第 '+step[1]+' 节';
+          else if (last.section==='chapter-check') suffix=' · 本章试答';
+          else suffix=' · 实验';
+        }
+      }
+      recent.href = 'textbook.html'+(params.size?'?'+params:'')+'#'+chapter.id;
+      recent.textContent = '接着读 · '+chapter.title+suffix+' →';
+    }
+  }
+  function updateFinder() {
+    const query = field.value.trim();
+    showRecent();
+    hits.hidden = !query;
+    if (!query) { hits.replaceChildren(); return; }
+    find ||= window.BIOCS_SEARCH.chapterIndex(courses);
+    const matches = find(query);
+    const url = 'textbook.html?q='+encodeURIComponent(query);
+    hits.innerHTML = matches.length ?
+      '<p role="status">找到 '+matches.length+' 章</p>'+matches.slice(0,3).map(ch =>
+        '<a href="'+url+'#'+escape(ch.id)+'"><b>'+escape(ch.id.toUpperCase())+'</b>'+escape(ch.title)+'</a>').join('')+
+      (matches.length>3 ? '<a href="'+url+'&amp;catalog=1#'+escape(matches[0].id)+'">查看全部结果 →</a>' : '') :
+      '<p role="status">没有匹配的章节。试试更短的词，或<a href="glossary.html?q='+encodeURIComponent(query)+'">查术语解释 →</a></p>';
+  }
+  field.addEventListener('input',updateFinder);
+  field.addEventListener('keydown',e=>{
+    if(e.key==='Escape'&&!e.isComposing){ field.value=''; updateFinder(); }
+  });
+  finder.addEventListener('submit',e=>{
+    e.preventDefault();
+    updateFinder();
+    if (!field.value.trim()) { location.href='textbook.html?catalog=1'; return; }
+    const first = hits.querySelector('a');
+    if (first) first.click();
+  });
+  function refreshHome() {
+    const fresh = readProgress();
+    if (completed.size !== fresh.size || [...fresh].some(id=>!completed.has(id))) {
+      const expanded = [...document.querySelectorAll('.guided-unit[open]')].map(n=>n.id);
+      completed = fresh;
+      renderGuided(); renderTracks(); renderStages();
+      expanded.forEach(id=>{const unit=document.getElementById(id); if(unit)unit.open=true;});
+    }
+    updateFinder();
+  }
+  window.addEventListener('pageshow', refreshHome);
+  window.addEventListener('storage',refreshHome);
+  updateFinder();
   renderGuided();
   renderTracks();
   renderStages();

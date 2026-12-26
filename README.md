@@ -14,11 +14,16 @@
 | 从课程材料走到组学方法 | [Omics Workbench](https://haoyunli.github.io/intro-to-bio-for-computational-biology/omics-workbench.html) |
 | 理解参数、方法选择和失败情形 | [Single-cell / Spatial 方法实验](https://haoyunli.github.io/intro-to-bio-for-computational-biology/singlecell-spatial-lab.html) |
 | 理解 Model Systems、Somatic / Germline、TF 与 LR | [实验模型与调控专题](https://haoyunli.github.io/intro-to-bio-for-computational-biology/#regulation-route) · [互动实验](https://haoyunli.github.io/intro-to-bio-for-computational-biology/regulation-lab.html) |
+| 比较组内和总体的变化 | [Simpson’s paradox · 细胞构成实验](https://haoyunli.github.io/intro-to-bio-for-computational-biology/textbook.html?focus=composition&mix=20#r03) |
 | 把知识用于自己的项目 | [Project Lab](https://haoyunli.github.io/intro-to-bio-for-computational-biology/project-lab.html#your-project) |
 
-当前有 **24 门课、245 章、779 个带例子与误区的术语**。13 个连续单元包含 78 个核心步骤；拓展内容按项目问题选读。主线和调控专题的“下一步”各自沿对应顺序继续，完整目录用于查阅。
+当前有 **24 门课、245 章、787 个带例子与误区的术语**。13 个连续单元包含 78 个核心步骤；拓展内容按项目问题选读。主线和调控专题的“下一步”各自沿对应顺序继续，完整目录用于查阅。
 
 互动实验展示参数、中间量和结果的关系；synthetic teaching examples 与真实 GDC 文件摘录分别标注。真实数据保留来源与查询日期。阅读与练习记录保存在当前浏览器，项目工作页支持本机保存。
+
+搜「去卷积」进入 SP01，从「方法实验」固定一组参数作对照，再切换到相同 reference。比较 loss 曲线与可行比例，想一想为什么误差小仍可能无法识别比例。另可用 [D01 读图练习](https://haoyunli.github.io/intro-to-bio-for-computational-biology/textbook.html?focus=batch-design-exercise#d01) 比较完全混杂和批次内交叉设计。
+
+首页的「接着读」与主线已读进度分开。同一标签页保留最近主动选择的段落、短答草稿、信心和实验设置。短答需要自己核对理由，没有自动评分。关闭标签页或限制浏览器存储时，这些临时记录可能丢失。
 
 ## 本地预览与检查
 

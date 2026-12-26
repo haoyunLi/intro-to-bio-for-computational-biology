@@ -22,6 +22,19 @@ for (let effect=-2; effect<=5; effect+=0.25) {
   assert.equal(confused.rank,2);
   assert.equal(confused.fits,true,'every split of 3 predicts the original two observations');
   const crossed=practice.designModel(effect,true);
+  for (const m of [confused,crossed]) {
+    for (let stage=0;stage<4;stage++) {
+      const preview=practice.designPreview(m,stage);
+      const marks=Array.from(preview.matchAll(/left:([0-9.]+)%/g),x=>Number(x[1]));
+      assert.equal(marks.length,stage?m.rows.length:0);
+      marks.forEach((pos,i)=>{
+        const row=m.rows[i];
+        const subtotal=5+(stage>=2?effect*row.treatment:0)+(stage===3?(3-effect)*row.batch:0);
+        assert.equal(pos,10*subtotal);
+        assert.ok(pos>=0&&pos<=100);
+      });
+    }
+  }
   assert.equal(crossed.rank,3);
   assert.equal(crossed.fits,effect===1,'within-batch measurements reject alternative allocations');
   for(const model of [confused,crossed]) for(const row of model.rows) {

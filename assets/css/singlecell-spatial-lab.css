@@ -3,7 +3,7 @@
   display: grid;
   grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
   align-items: start;
-  gap: 24px;
+  gap: 12px 24px;
   margin-block: 24px;
 }
 .methods-graph-workspace .ow-controls {
@@ -25,21 +25,20 @@
 }
 .methods-graph-result .ow-readout {
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px 16px;
-  margin-block: 12px 16px;
+  gap: 10px 14px;
+  margin-block: 0 10px;
 }
-.methods-graph-result dt { margin-bottom: 4px; }
 .methods-graph-result dd { font-size: 20px; }
 .methods-graph-result .ow-readout > div:nth-child(-n + 2) dd { color: var(--ow-blue); }
 .methods-graph-result .ow-actions {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 8px;
-  margin-block: 12px;
+  margin-block: 8px 0;
 }
-.methods-graph-result .ow-actions button { padding: 8px 12px; }
+.methods-graph-result .ow-actions button { padding: 8px 4px; font-size: 14px; }
 .methods-graph-result .methods-status { margin: 0; }
-.methods-parameter-target { scroll-margin-top: 80px; }
+.methods-parameter-target { scroll-margin-top: 0; }
 .methods-parameter-heading {
   display: flex;
   flex-wrap: wrap;
@@ -115,10 +114,6 @@
   line-height: 1.55;
   color: var(--ow-muted);
 }
-.methods-graph-result:has(.methods-fit-summary) .ow-readout > div:first-child dd {
-  min-height: 2.8em;
-  line-height: 1.4;
-}
 .methods-course-return {
   display: flex;
   flex-wrap: wrap;
@@ -135,6 +130,38 @@
   line-height: 1.55;
 }
 .methods-course-return span { color: var(--ow-muted); font-size: 13px; }
+.methods-deconv-overview {
+  margin: 0 0 8px;
+  padding: 12px;
+  border: 1px solid var(--ow-line);
+  border-radius: 8px;
+  background: var(--ow-paper);
+}
+.methods-deconv-overview figcaption { margin-bottom: 8px; font-weight: 600; font-size: 14px; }
+.methods-loss-chart { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px; }
+.methods-loss-chart svg { display: block; width: 100%; height: 108px; }
+.methods-loss-axis, .methods-loss-ticks {
+  display: flex;
+  justify-content: space-between;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.methods-loss-axis { flex-direction: column; text-align: right; padding: 1px 0 20px; }
+.methods-loss-ticks { padding-inline: 3%; }
+.methods-loss-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  padding: 0;
+  margin: 10px 0 0;
+  list-style: none;
+  font-size: 13px;
+}
+.methods-loss-legend li { display: inline-flex; align-items: center; gap: 5px; }
+.methods-loss-legend li::before { content: ""; width: 12px; }
+.methods-loss-truth::before { border-top: 2px dashed #aa532c; }
+.methods-loss-range::before { height: 8px; background: #dbe9f6; }
+.methods-loss-tolerance::before { border-top: 2px dotted var(--ow-muted); }
 .methods-deconv-overview, .methods-figure-toggle { display: none; }
 .methods-figure-toggle {
   padding: 8px 12px;
@@ -148,20 +175,8 @@
 #methods-guide .methods-lab-link { display: block; margin-top: 8px; font-weight: 400; }
 .methods-guide-mobile { display: none; }
 @media (max-width: 760px) {
-  .methods-parameter-target { scroll-margin-top: 72px; }
-  .methods-graph-workspace { grid-template-columns: 1fr; gap: 12px; }
-  .methods-graph-workspace .ow-controls { gap: 8px; }
-  .methods-graph-workspace .ow-controls input[type=range] { margin-top: 8px; }
-  .methods-graph-result .ow-actions button { padding-inline: 4px; white-space: nowrap; }
-  #deconvolution { scroll-margin-top: 0; }
-  #deconvolution .methods-graph-workspace { margin-block: 12px; }
-  #deconvolution .methods-parameter-tools {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    gap: 8px;
-    margin-bottom: 8px;
-  }
-  #deconvolution .methods-parameter-tools select { width: 100%; }
+  .methods-graph-result .ow-actions button { white-space: nowrap; }
+  #deconvolution .methods-parameter-tools { margin-bottom: 8px; }
   .methods-presets.ow-actions button {
     padding: 8px 6px;
     font-size: 14px;
@@ -183,41 +198,8 @@
   }
   .methods-compact-fit span { color: var(--ow-muted); font-size: 13px; }
   #deconvolution .methods-graph-result .ow-readout { margin-block: 4px 8px; }
-  #deconvolution .methods-graph-result { padding: 12px; }
   .methods-deconv-figures { margin-block: 16px; }
-  .methods-deconv-overview {
-    display: block;
-    margin: 0 0 8px;
-    padding: 12px;
-    border: 1px solid var(--ow-line);
-    border-radius: 8px;
-    background: var(--ow-paper);
-  }
-  .methods-deconv-overview figcaption { margin-bottom: 8px; font-weight: 600; font-size: 14px; }
-  .methods-loss-chart { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px; }
-  .methods-loss-chart svg { display: block; width: 100%; height: 108px; }
-  .methods-loss-axis, .methods-loss-ticks {
-    display: flex;
-    justify-content: space-between;
-    font-size: 13px;
-    font-variant-numeric: tabular-nums;
-  }
-  .methods-loss-axis { flex-direction: column; text-align: right; padding: 1px 0 20px; }
-  .methods-loss-ticks { padding-inline: 3%; }
-  .methods-loss-legend {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 4px 12px;
-    padding: 0;
-    margin: 10px 0 0;
-    list-style: none;
-    font-size: 13px;
-  }
-  .methods-loss-legend li { display: inline-flex; align-items: center; gap: 5px; }
-  .methods-loss-legend li::before { content: ""; width: 12px; }
-  .methods-loss-truth::before { border-top: 2px dashed #aa532c; }
-  .methods-loss-range::before { height: 8px; background: #dbe9f6; }
-  .methods-loss-tolerance::before { border-top: 2px dotted var(--ow-muted); }
+  .methods-deconv-figures .methods-deconv-overview { display: block; }
   .methods-figure-toggle { display: inline-block; }
   .methods-deconv-figures[data-open="false"] #methods-full-plot { display: none; }
   #method-guide > .ow-table { display: none; }
@@ -238,6 +220,113 @@
   .methods-guide-mobile dd { margin: 4px 0 12px; font-size: 15px; overflow-wrap: anywhere; }
   .methods-guide-mobile a { display: inline-flex; align-items: center; min-height: 44px; margin: 0 16px 8px; }
 }
-@media (max-width: 380px) {
-  #graph .methods-graph-result .ow-actions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
+/* Pair each control with its outcome, then offer the original full figures. */
+.methods-parameter-target:focus,
+#methods-chart:focus { outline: none; }
+.methods-parameter-target:focus-visible .methods-parameter-title,
+#methods-chart:focus-visible .methods-chart-tools:first-child button {
+  box-shadow: -4px 0 var(--ow-blue); padding-left: 9px;
 }
+.methods-parameter-title { line-height: 1.5; }
+.methods-inputs, .methods-compare, .methods-graph-overview { min-width: 0; }
+.methods-inputs .ow-controls label:has(select), .methods-inputs .ow-controls label:only-child {
+  grid-column: 1 / -1;
+}
+.methods-inputs .ow-controls label:has(:disabled) { display: none; }
+.methods-inputs .ow-controls label {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0 8px; line-height: 1.55; align-content: start;
+}
+.methods-inputs .ow-controls label :is(select,input) { grid-column: 1 / -1; min-width: 0; }
+.methods-inputs .ow-controls label output { color: var(--ow-blue); }
+.methods-inputs .ow-controls input[type=range] { margin: 2px 0 0; min-height: 40px; }
+.methods-inputs .ow-controls select { min-height: 44px; margin-top: 5px; padding-block: 9px; }
+.methods-graph-step { margin-bottom: 6px; }
+.methods-graph-result .ow-readout dt { margin: 0; line-height: 1.5; }
+.methods-graph-result .ow-readout dd { line-height: 1.45; }
+.methods-graph-result .ow-actions button[data-next]:enabled {
+  background: var(--ow-blue); border-color: var(--ow-blue); color: white;
+}
+.methods-graph-result .ow-actions button[data-next]:enabled:hover { background: #15448f; }
+.methods-keep-step {
+  display: flex; align-items: center; min-height: 44px; gap: 8px; font-size: 14px;
+}
+.methods-keep-step input { margin: 0; width: 18px; height: 18px; accent-color: var(--ow-blue); }
+.methods-graph-result .methods-status { font-size: 13px; line-height: 1.6; }
+.methods-fit-summary {
+  font-size: 14px; line-height: 1.65; white-space: pre-line;
+  color: var(--ow-ink); font-variant-numeric: tabular-nums;
+  padding-top: 10px; border-top: 1px solid var(--ow-line);
+}
+.methods-graph-overview { margin: 0; }
+.methods-graph-overview svg {
+  display: block; margin: 0 auto; width: 100%; max-width: 340px;
+  fill: var(--ow-ink); font-size: 12px; font-variant-numeric: tabular-nums;
+}
+.methods-graph-overview figcaption {
+  margin-top: 6px; color: var(--ow-muted); font-size: 13px; line-height: 1.6; text-align: center;
+}
+.methods-compare { font-size: 14px; font-variant-numeric: tabular-nums; }
+.methods-compare-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.methods-compare-actions button {
+  background: #fff; padding: 6px 12px; min-height: 44px; border: 1px solid #8da6c4;
+  border-radius: 4px; color: var(--ow-blue); line-height: 1.5;
+}
+.methods-compare-actions button:hover { background: #edf4ff; }
+.methods-compare-actions [data-clear-pin] { border-color: transparent; color: var(--ow-muted); }
+.methods-compare-actions [data-clear-pin]:hover { border-color: var(--ow-line); }
+.methods-compare p { color: var(--ow-muted); margin-block: 8px; line-height: 1.7; }
+.methods-compare table { width: 100%; border-collapse: collapse; line-height: 1.5; }
+.methods-compare th, .methods-compare td {
+  padding: 7px 3px; border-block: 1px solid var(--ow-line); text-align: right;
+}
+.methods-compare th:first-child { text-align: left; font-weight: 500; }
+.methods-compare tr > :last-child { color: var(--ow-blue); font-weight: 650; }
+.methods-compare thead { font-size: 13px; color: var(--ow-muted); }
+.methods-numbers summary { min-height: 44px; padding-block: 8px; cursor: pointer; }
+.methods-result-stack { min-width: 0; }
+@media (min-width: 761px) {
+  .methods-result-stack { grid-column: 2; grid-row: 1 / 3; }
+  .methods-graph-workspace .methods-deconv-overview { display: block; grid-column: 1; grid-row: 2; background: white; padding: 0; border: 0; }
+  .methods-graph-overview { grid-column: 1; grid-row: 2; }
+  .methods-graph-workspace { grid-template-rows: max-content auto; }
+  .methods-compare { margin-top: 12px; }
+  .methods-inputs .ow-controls label { align-content: space-between; }
+  .methods-graph-workspace .ow-controls { align-items: end; }
+}
+@media (min-width: 761px) and (max-width: 950px) {
+  .methods-graph-result .ow-actions { grid-template-columns: repeat(2, minmax(0,1fr)); }
+  .methods-graph-result .ow-readout dd { font-size: 18px; }
+  .methods-graph-result .ow-readout dt { min-height: 3em; }
+}
+@media (max-width: 760px) {
+  .methods-graph-workspace { grid-template-columns: minmax(0, 1fr); margin-block: 12px; }
+  .methods-parameter-tools { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 8px; margin-bottom: 10px; }
+  .methods-parameter-tools select { width: 100%; }
+  .methods-parameter-tools button, .methods-chart-tools button { font-size: 14px; }
+  .methods-graph-result { padding: 12px; }
+  .methods-graph-result .ow-readout dd { font-size: 18px; }
+  .methods-inputs .ow-controls { gap: 6px; }
+  .methods-inputs .ow-controls input[type=range] { margin-top: 0; }
+  .methods-result-stack { display: contents; }
+  .methods-compare { order: 1; }
+  .methods-compact-fit { margin: 0; }
+  #deconvolution .methods-graph-result .ow-readout { margin-top: 0; }
+  #deconvolution .methods-graph-result .ow-readout > div:nth-child(-n+2) { display: none; }
+  .methods-graph-overview svg { max-width: 295px; }
+  .methods-graph-result .methods-status { display: none; }
+  .methods-graph-result .methods-keep-step:has(input:not(:checked)) + .methods-status { display: block; }
+  .methods-compare-actions button { padding-inline: 8px; }
+}
+@media (max-width: 380px) {
+  #graph .methods-graph-result .ow-actions { grid-template-columns: repeat(3,minmax(0,1fr)) 1.25fr; gap: 4px; }
+  #graph .methods-graph-result .ow-actions button { padding-inline: 0; font-size: 13px; }
+  .methods-parameter-tools select { padding-inline: 6px; }
+  .methods-inputs .ow-controls select { font-size: 14px; padding-inline: 6px; }
+  .methods-inputs .ow-controls label { font-size: 14px; }
+  .methods-compare-actions { gap: 5px; }
+}
+.methods-loss-reference::before { border-top: 2px dashed var(--ow-teal); }
+[data-playback-hint] { margin: 8px 0 0; color: var(--ow-muted); font-size: 13px; line-height: 1.55; }
+[data-playback-hint]:empty { display: none; }

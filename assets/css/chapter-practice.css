@@ -50,3 +50,68 @@
 .design-effect-label input { grid-column: 1 / -1; }
 .design-effect-label output { font-variant-numeric: tabular-nums; }
 .design-exercise svg .design-row-label { font-weight: 700; }
+
+.attempt-actions {display:flex;gap:6px 12px;flex-wrap:wrap}
+.chapter-attempt button {min-height:44px; font-size:15px; line-height:1.5}
+.chapter-attempt :is([data-clear-draft],[data-undo-clear]) {background:transparent;color:#194a6a;border-color:#92a7b4}
+.chapter-attempt .attempt-snapshot, .chapter-attempt [data-attempt-status] {font-size:14px;line-height:1.65;margin:0}
+#chapter-check, #chapter-method-link {scroll-margin-top:82px}
+#chapter-check .chapter-attempt {grid-template-columns:minmax(0,1fr)}
+#chapter-check .chapter-attempt textarea {min-height:130px; font-size:16px;line-height:1.7}
+#chapter-check .chapter-attempt select {font-size:16px}
+.book-hero .reading-jumps {gap:0 18px;border-bottom:1px solid #d5dee8;padding:0}
+.book-hero .reading-jumps a {font-weight:600}
+.book-sidebar .toc-hits a {min-height:44px}
+.book-sidebar .toc-hits b {font-variant-numeric:tabular-nums}
+@media(max-width:760px) {
+  .book-sidebar.open .book-sidebar-top h1,.book-sidebar.open .book-sidebar-top>p {display:none}
+  .book-sidebar.open #chapter-search {font-size:16px}
+  .book-hero .reading-jumps {justify-content:flex-start;gap:0 14px}
+}
+
+#composition {scroll-margin-top:86px;margin-block:28px;border-block:1px solid #8ca5b4;padding-block:20px;font-size:15px;line-height:1.75;font-variant-numeric:tabular-nums;color:#153d53}
+#composition [hidden] {display:none}
+#composition h2 {font:600 23px/1.5 var(--serif);margin:0 0 10px}
+#composition label {display:grid;grid-template-columns:1fr auto;font-weight:600}
+#composition input {width:100%;min-height:40px;grid-column:1/-1;accent-color:#1a5b79;margin:0}
+#composition .mix-actions {display:flex;flex-wrap:wrap;gap:8px}
+#composition :is(button,a,summary) {font-size:14px;line-height:1.6;min-height:44px;padding:10px 0;color:#174e72;cursor:pointer}
+#composition button {border:1px solid #7c98ac;border-radius:5px;background:white;padding-inline:12px}
+#composition button:hover {background:#e0eef5}
+#composition fieldset {min-width:0;padding:0;margin:18px 0 0;border:none}
+#composition legend {font-weight:600;margin-bottom:8px}
+#composition .mix-reading {display:flex;flex-wrap:wrap;gap:0 18px;margin-top:12px}
+#composition .mix-key {display:flex;gap:4px 12px;flex-wrap:wrap;font-size:13px;color:#435c73}
+#composition .mix-key b:first-child {color:#155675}
+#composition .mix-key b:last-child {color:#8d411b}
+#composition .mix-sample {margin:12px 0}
+#composition .mix-sample b {display:flex;justify-content:space-between}
+#composition .mix-track {height:18px;display:flex;background:#dce3ed;margin:4px 0}
+#composition i {background:#155675}
+#composition i+i {background:repeating-linear-gradient(125deg,#ab531b 0 3px,#ffd4b9 3px 6px)}
+#composition small {font-size:14px;color:#355875}
+#composition .mix-message {padding:10px 14px;border-left:3px solid #155675;background:#eaf3f7}
+#composition details {margin-bottom:14px}
+@media(prefers-reduced-motion:no-preference){#composition i{transition:width .16s ease-out}}
+@media(max-width:370px){#composition button{padding-inline:9px}}
+
+/* Long combinations, sample identifiers and resource names can exceed a phone column. */
+.book-article :is(.worked li,.chapter-section li,.concept-flow small) {
+  min-width:0;
+  overflow-wrap:anywhere;
+}
+.design-effect-label {grid-template-columns:minmax(0,1fr) auto;scroll-margin-top:90px;gap:0 12px}
+.design-effect-label output {font-variant-numeric:tabular-nums;color:#124d88}
+.design-effect-label input {margin:0;min-height:40px;grid-column:1/-1}
+.design-preview {font-size:14px;font-variant-numeric:tabular-nums;border-block:1px solid #b2c1ca;margin-block:8px 14px;padding-block:10px}
+.design-mini-heading {display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 10px;line-height:1.8;color:#244b62}
+.design-mini-row {display:grid;grid-template-columns:92px minmax(0,1fr) 62px;align-items:center;gap:7px;min-height:32px;font-size:13px}
+.design-mini-row > div {position:relative;height:12px;background:#eef2f6}
+.design-mini-row i {display:block;height:100%;background:#aebbc8}
+.design-mini-row b {position:absolute;top:-4px;height:20px;border-left:3px solid #124d88;transform:translateX(-1.5px)}
+.design-mini-row span:last-child {text-align:right}
+.design-preview small {display:block;color:#395568;font-size:13px;line-height:1.65;margin-top:5px}
+@media(max-width:480px){
+  .design-hypotheses,.design-playback {display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:12px 0}
+  .design-exercise :is(.design-hypotheses,.design-playback) button {justify-self:stretch;padding:8px 6px;line-height:1.5;min-height:44px;font-size:14px;white-space:normal}
+}
