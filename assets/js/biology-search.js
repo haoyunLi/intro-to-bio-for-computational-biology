@@ -74,18 +74,21 @@
   // Exact study questions go to the chapter that teaches the method.
   // Keep the rest of the matches, including incidental mentions, below it.
   const starters = {
+    sp08:['OmiCLIP','跨模态检索','Loki','Loki PredEx','Loki Retrieve','空间表达预测'],
+    s08:['PathLUPI','特权信息'],
     sc01:['单细胞测序','单细胞转录组','scRNA','scRNA-seq','单细胞RNA测序'],
     sc02:['单细胞质控','scRNA质控','single-cell QC'],
     sc04:['降维聚类','单细胞聚类','Leiden'],
     sc05:['细胞注释','细胞类型注释','细胞类型','cell type'],
     sc06:['伪批量','pseudo-bulk','单细胞差异表达'],
     sc07:['通路评分','pathway score'],
-    sc08:['空间转录组','空间转录组学','spatial transcriptomics'],
-    sc09:['归属不确定性','细胞分配','空间分配','bin-to-cell','bin-to-cell assignment','bin 归属','assignment uncertainty'],
+    sc08:['STHD','空间分型','空间转录组','空间转录组学','spatial transcriptomics'],
+    sc09:['ENACT','Bin2cell','归属不确定性','细胞分配','空间分配','bin-to-cell','bin-to-cell assignment','bin 归属','assignment uncertainty'],
+    sc12:['scDesign3','模拟单细胞'],
     sc14:['双细胞','doublet'],
     sc16:['批次校正','batch correction','整合','Harmony'],
     sc19:['拟时序','pseudotime'],
-    sp03:['转录本分配','细胞分割','segmentation'],
+    sp03:['Cellpose','转录本分配','细胞分割','segmentation'],
     sp04:['空间图','空间建图','Spatial graph','图神经网络','GNN'],
     sp07:['空间通讯','空间细胞通讯'],
     d01:['批次效应','batch effect','实验设计','生物学重复'],
@@ -98,7 +101,7 @@
     rb03:['体细胞突变','生殖系突变','germline','somatic'],
     rb04:['TF活性','转录因子活性'],
     rb05:['增强子靶基因','enhancer gene'],
-    rb07:['LR','配体受体','ligand receptor'],
+    rb07:['CellPhoneDB','LR','配体受体','ligand receptor'],
     x06:['TF','转录因子','enhancer','增强子']
   };
   const preferred = new Map(Object.entries(starters).flatMap(([id, queries]) =>

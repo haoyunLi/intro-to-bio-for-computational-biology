@@ -60,3 +60,22 @@ assert.equal(omicsHref('b01',''),'');
 assert.equal(regulationHref('x06','TF',true),'regulation-lab.html?from=x06&q=TF&focus=parameters#motif');
 assert.equal(regulationHref('x06','TF'),'regulation-lab.html?from=x06&q=TF#motif');
 assert.equal(regulationHref('constructor','TF'),'');
+
+vm.runInContext(read('assets/js/biology-search.js'),ctx);
+const search=ctx.window.BIOCS_SEARCH.chapterIndex(ctx.window.BIOCS_BOOK);
+const {paperHref}=ctx.window.BIOCS_CHAPTER_NAV;
+for(const [term,chapter,paper,compare] of [
+ ['ENACT','sc09','enact',false], ['Bin2cell','sc09','enact',true],
+ ['STHD','sc08','sthd',false], ['Cellpose','sp03','sthd',true],
+ ['scDesign3','sc12','scdesign3',false], ['CellPhoneDB','rb07','scdesign3',true],
+ ['Loki PredEx','sp08','omiclip',false], ['PathLUPI','s08','omiclip',true],
+ ['空间表达预测','sp08','omiclip',false], ['OmiCLIP','sp08','omiclip',false]
+]){
+  assert.equal(search(term)[0]?.id,chapter,term);
+  const link=new URL(paperHref(chapter,term),'https://example.test/');
+  assert.equal(link.searchParams.get('from'),chapter);
+  assert.equal(link.searchParams.get('q'),term);
+  assert.equal(link.searchParams.get('case'),paper);
+  assert.equal(link.searchParams.has('part'),compare);
+}
+assert.equal(paperHref('constructor'),'');

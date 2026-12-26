@@ -11,6 +11,8 @@
 | 从基础按顺序学习 | [连续学习主线](https://haoyunli.github.io/intro-to-bio-for-computational-biology/#guided-route) |
 | 搜索和阅读完整教材 | [系统教材](https://haoyunli.github.io/intro-to-bio-for-computational-biology/textbook.html) |
 | 查 English term、例子和误区 | [术语解释](https://haoyunli.github.io/intro-to-bio-for-computational-biology/glossary.html) |
+| 看哪些 RNA 可用于预测与独立评分 | [OmiCLIP 与 PathLUPI](https://haoyunli.github.io/intro-to-bio-for-computational-biology/paper-lab.html?case=omiclip) |
+| 手算 bin 归属、空间分型与基因共现 | [论文实验 · ENACT、STHD 与 scDesign3](https://haoyunli.github.io/intro-to-bio-for-computational-biology/paper-lab.html) |
 | 从课程材料走到组学方法 | [Omics Workbench](https://haoyunli.github.io/intro-to-bio-for-computational-biology/omics-workbench.html) |
 | 理解参数、方法选择和失败情形 | [Single-cell / Spatial 方法实验](https://haoyunli.github.io/intro-to-bio-for-computational-biology/singlecell-spatial-lab.html) |
 | 理解 Model Systems、Somatic / Germline、TF 与 LR | [实验模型与调控专题](https://haoyunli.github.io/intro-to-bio-for-computational-biology/#regulation-route) · [互动实验](https://haoyunli.github.io/intro-to-bio-for-computational-biology/regulation-lab.html) |
@@ -27,6 +29,8 @@
 首页搜「TF」「GSEA」或「去卷积」，点首条结果旁的「调参数」可以直接做实验。切换实验后，点原课程链接可回到该章入口，保留搜索词。
 
 首页的「接着读」与主线已读进度分开。同一浏览器打开多章时，标记或撤销已读会同步更新首页和其余教材标签页。同一标签页保留最近主动选择的段落、短答草稿、信心和实验设置。短答需要自己核对理由，没有自动评分。关闭标签页或限制浏览器存储时，这些临时记录可能丢失。
+
+首页搜 `OmiCLIP` 进入论文实验。新 spot 的 RNA 应该用来评分还是做预测？先看等权基线和加权结果，再用「带入」去 AI 图谱算参考权重。练习采用合成数字，原文链接和公式位置随题列出。当前标签页分别保存参数、计算步骤、对照选择和自测答案。
 
 ## 本地预览与检查
 
@@ -45,6 +49,8 @@ node scripts/check.mjs
 ```
 
 检查包含课程/术语结构、学习顺序、计算例子、互动模型和站内文件引用。具体检查与可运行的 R recipes 见 [维护说明](docs/MAINTAINING.md)。
+
+安装 Playwright 和 Chrome 后，可用 `node scripts/verify-papers-browser.mjs <预览站根地址>` 复查论文实验的手机和电脑布局、滑块、浏览器返回与答案恢复。
 
 ## 仓库结构
 

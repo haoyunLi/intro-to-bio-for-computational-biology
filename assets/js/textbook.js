@@ -14,7 +14,7 @@
   const chapterSearch = $('#chapter-search');
   const readingParams = new URLSearchParams(location.search);
   const currentSection = () => history.state?.readingSection || '';
-  const canResume = (section,id) => ['chapter-check','composition','bin-counts','batch-design-exercise','chapter-method-link','chapter-regulation-link','chapter-omics-link'].includes(section)
+  const canResume = (section,id) => ['chapter-check','composition','bin-counts','batch-design-exercise','chapter-method-link','chapter-regulation-link','chapter-omics-link','chapter-paper-link'].includes(section)
     || (typeof section==='string' && section.startsWith('step-'+id+'-') && /^step-[a-z0-9]+-\d+$/.test(section));
   const resumingFromExperiment = readingParams.get('focus') === 'methods';
   chapterSearch.value = history.state?.chapterSearch ?? readingParams.get('q') ?? '';
@@ -212,6 +212,8 @@
     const transfer = routeStep && routeStep.index === routeStep.unit.core.length - 1 ? `<section class="chapter-transfer" aria-label="把本单元应用到自己的数据"><span>单元 ${String(routeStep.unitIndex + 1).padStart(2,'0')} · 主线最后一章</span><h2>把这一步用在自己的数据上</h2><p>${escape(routeStep.unit.transfer[0])}</p><a href="${escape(routeStep.unit.transfer[1])}">去整理自己的项目 →</a></section>` : '';
     const refs = `<section class="book-sources"><h2>来源与继续阅读</h2><ol>${[...sourceKeys].map(key=>`<li>${sourceLink(key)}</li>`).join('')}</ol></section>`;
     const prereq = chapter.prereq?.length ? `<p class="prereq">建议先读：${chapter.prereq.map(id=>`<a href="#${escape(id)}">${escape(byId.get(id)?.title||id)}</a>`).join(' · ')}</p>` : '<p class="prereq">不要求生物学前置知识。</p>';
+    const paperHref=chapterNav.paperHref(chapter.id,chapterSearch.value);
+    const paperLink=paperHref ? `<a id="chapter-paper-link" class="chapter-practice-link" href="${escape(paperHref)}">论文实验 · ${escape(chapterNav.papers[chapter.id].label)} →</a>` : '';
     const omicsHref = chapterNav.omicsHref(chapter.id,chapterSearch.value);
     const omicsLink = omicsHref ? `<a id="chapter-omics-link" class="chapter-practice-link" href="${escape(omicsHref)}">到 Omics Workbench：改参数、看中间值、对照课程材料 →</a>` : '';
     const experimentHref = chapterNav.experimentHref(chapter.id, chapter.title, chapterSearch.value);
@@ -220,7 +222,7 @@
     const regulationLink=regulationHref?`<a id="chapter-regulation-link" class="chapter-practice-link" href="${escape(regulationHref)}">实验模型与调控：改变量、看计算、判断证据 →</a>`:'';
     const pathLabel=routeStep?`主线 ${navigationIndex+1} / ${guided.ids.length} · ${routeStep.unit.title}`:regulationStep?`选读专题 ${navigationIndex+1} / ${navigationIds.length} · 实验模型与调控证据`:`拓展章节 · ${chapter.course.title}`;
     const pathHref=regulationStep?'index.html#regulation-route':'index.html#guided-route';
-    $('#chapter-body').innerHTML = `<div class="book-article"><header class="book-hero"><h1>${escape(chapter.title)}</h1><span class="book-kicker">${escape(chapter.course.title)} · ${escape(chapter.id.toUpperCase())} · ${number+1} / ${chapters.length}</span><p class="book-subtitle">${escape(chapter.subtitle)}</p>${intuitionHTML}${quickLinks}<div class="book-context"><a href="${pathHref}">${escape(pathLabel)} ↗</a><p>${escape(uiucStage.year)} · ${escape(uiucStage.title)}</p>${prereq}</div></header>${chapter.id === "d01" ? '<a class="chapter-practice-link" href="#batch-design-exercise">读图练习：同一个差值，能区分 treatment 与 batch 吗？ ↓</a>' : ""}${chapter.intro?`<p class="book-intro">${chapter.intro}</p>`:''}${omicsLink}${methodLink}${regulationLink}${visual}${chapterGuide}${readingSections}${dataBridge}${practiceHTML}<div class="book-term-line"><b>本章 English terms</b><span>${anchorTerms.map(item=>escape(item.split(' / ')[0])).join(' · ')}</span></div><details class="book-goals"><summary>读完本章，你应该能做什么？</summary><ul>${chapter.goals.map(g=>`<li>${escape(g)}</li>`).join('')}</ul></details>${terms}${check}${chapter.id === "d01" ? window.BIOCS_PRACTICE.designMarkup() : ""}${transfer}${refs}</div>`;
+    $('#chapter-body').innerHTML = `<div class="book-article"><header class="book-hero"><h1>${escape(chapter.title)}</h1><span class="book-kicker">${escape(chapter.course.title)} · ${escape(chapter.id.toUpperCase())} · ${number+1} / ${chapters.length}</span><p class="book-subtitle">${escape(chapter.subtitle)}</p>${intuitionHTML}${quickLinks}<div class="book-context"><a href="${pathHref}">${escape(pathLabel)} ↗</a><p>${escape(uiucStage.year)} · ${escape(uiucStage.title)}</p>${prereq}</div></header>${chapter.id === "d01" ? '<a class="chapter-practice-link" href="#batch-design-exercise">读图练习：同一个差值，能区分 treatment 与 batch 吗？ ↓</a>' : ""}${chapter.intro?`<p class="book-intro">${chapter.intro}</p>`:''}${paperLink}${omicsLink}${methodLink}${regulationLink}${visual}${chapterGuide}${readingSections}${dataBridge}${practiceHTML}<div class="book-term-line"><b>本章 English terms</b><span>${anchorTerms.map(item=>escape(item.split(' / ')[0])).join(' · ')}</span></div><details class="book-goals"><summary>读完本章，你应该能做什么？</summary><ul>${chapter.goals.map(g=>`<li>${escape(g)}</li>`).join('')}</ul></details>${terms}${check}${chapter.id === "d01" ? window.BIOCS_PRACTICE.designMarkup() : ""}${transfer}${refs}</div>`;
     if (chapter.id==='sc09') {
       const host=document.createElement('section');
       host.id='bin-counts';
@@ -294,6 +296,8 @@
     if (chapterSearch.value) url.searchParams.set('q',chapterSearch.value);
     else url.searchParams.delete('q');
     history.replaceState({...history.state, chapterSearch:chapterSearch.value}, '', url);
+    const paper=$('#chapter-paper-link');
+    if(paper) paper.href=chapterNav.paperHref(state.active,chapterSearch.value);
     const omics=$('#chapter-omics-link');
     if(omics) omics.href=chapterNav.omicsHref(state.active,chapterSearch.value);
     const regulation=$('#chapter-regulation-link');
@@ -308,7 +312,7 @@
     if (link) link.href = chapterNav.experimentHref(chapter.id, chapter.title, chapterSearch.value);
   });
   $('#chapter-body').addEventListener('click', e => {
-    const method = e.target.closest('#chapter-method-link, #chapter-regulation-link, #chapter-omics-link');
+    const method = e.target.closest('#chapter-method-link, #chapter-regulation-link, #chapter-omics-link, #chapter-paper-link');
     if (method && e.button === 0 && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) {
       rememberChapter(method.id);
       return;
@@ -480,7 +484,7 @@
   if (resumingFromExperiment || history.state?.resumeMethods) requestAnimationFrame(resumeExperimentReading);
   window.addEventListener('pageshow', e => {
     if (e.persisted && history.state?.resumeMethods) resumeExperimentReading();
-    else if (e.persisted && ['chapter-regulation-link','chapter-omics-link'].includes(currentSection())) {
+    else if (e.persisted && ['chapter-regulation-link','chapter-omics-link','chapter-paper-link'].includes(currentSection())) {
       document.getElementById(currentSection())?.scrollIntoView({block:'center',behavior:'instant'});
     }
   });

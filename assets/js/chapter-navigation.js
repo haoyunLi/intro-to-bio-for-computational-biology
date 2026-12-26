@@ -20,6 +20,23 @@
     if (query) params.set('q',query);
     return 'omics-workbench.html?' + params + '#' + (omicsLabs[id] || 'curriculum');
   }
+  const papers = Object.freeze({
+    sp08:{id:'omiclip',label:'OmiCLIP · 预测与独立验证'},
+    s08:{id:'omiclip',label:'PathLUPI · 训练与推理',compare:'pathlupi'},
+    sc09:{id:'enact',label:'ENACT 与 Bin2cell',compare:'bin2cell'},
+    sc08:{id:'sthd',label:'STHD 与 Cellpose'},
+    sc12:{id:'scdesign3',label:'scDesign3 与 CellPhoneDB'},
+    sp03:{id:'sthd',label:'Cellpose 实例分割',compare:'cellpose'},
+    rb07:{id:'scdesign3',label:'CellPhoneDB 亚基表达',compare:'cellphonedb'}
+  });
+  function paperHref(id, query = '') {
+    if(!Object.hasOwn(papers,id)) return '';
+    const paper=papers[id];
+    const params=new URLSearchParams({case:paper.id,from:id});
+    if(query) params.set('q',query);
+    if(paper.compare && (id!=='sc09'||window.BIOCS_SEARCH?.normalize(query)===paper.compare)) params.set('part','compare');
+    return 'paper-lab.html?'+params;
+  }
   const methodsTopics = Object.freeze({
     sc12:'deconvolution', sc13:'ambient', sc15:'graph', sc16:'integration',
     sc18:'abundance', sp01:'deconvolution', sp04:'graph', sp05:'graph',
@@ -60,5 +77,5 @@
     if (!remainingWords) return html;
     return remainder;
   }
-  window.BIOCS_CHAPTER_NAV = Object.freeze({ regulationIds, regulationHref, omicsHref, resolve, omitRepeatedOpening, experimentHref, experimentSource });
+  window.BIOCS_CHAPTER_NAV = Object.freeze({ regulationIds, regulationHref, omicsHref, papers, paperHref, resolve, omitRepeatedOpening, experimentHref, experimentSource });
 })();
