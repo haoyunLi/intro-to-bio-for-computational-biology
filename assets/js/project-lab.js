@@ -25,7 +25,41 @@
     {text:'在 resistant cells 中抑制 mutant NRAS 后，pERK 与 growth 恢复到 sensitive range；重新表达 resistant NRAS 可 rescue。',answer:'mechanism',why:'perturbation 与 rescue 更接近 causal mechanism，但仍需检查 off-target 与 model context。'},
     {text:'Pretreatment NRAS subclone score 将预测下一批患者的早期 resistance。',answer:'prediction',why:'这是待外部 cohort 检验的 predictive claim，不因 training accuracy 高就成为 mechanism。'}
   ];
-  let activeTime = 1, activeAssay = 'dna', activeHypothesis = 0, dynamicsView = 'trajectory';
+  // Teaching case only. Never read or serialize personal project fields here.
+  const storageKey = 'biocs-project-learning-v1';
+  const levels = [['observation','Observation'],['association','Association'],['mechanism','Mechanism'],['prediction','Prediction']];
+  const explanation = $('#genetics-reasoning details');
+  const scrollers = [$('#evidence-chain'), $('#genetics-reasoning .pl-table-wrap'), $('#assay-tabs')];
+  function readSession(){
+    try { return JSON.parse(sessionStorage.getItem(storageKey)) || {}; }
+    catch { return {}; }
+  }
+  const saved = readSession();
+  const validIndex = (i,list) => Number.isInteger(i) && i >= 0 && i < list.length;
+  let activeTime = validIndex(saved.time,caseData) ? saved.time : 1;
+  let activeAssay = Object.keys(assays).includes(saved.assay) ? saved.assay : 'dna';
+  let activeHypothesis = validIndex(saved.hypothesis,hypotheses) ? saved.hypothesis : 0;
+  let dynamicsView = saved.view === 'endpoint' ? 'endpoint' : 'trajectory';
+  let activeClaim = validIndex(saved.claim,claims) ? saved.claim : 0;
+  const answers = {};
+  for (const [id, assay] of Object.entries(assays)) {
+    const index = saved.answers?.[id];
+    if (validIndex(index,assay.options)) answers[id] = index;
+  }
+  const attempts = claims.map((_,index)=>{
+    const attempt = saved.attempts?.[index];
+    const level = levels.some(([id])=>id===attempt?.level) ? attempt.level : '';
+    return {level,checked:attempt?.checked===true && !!level};
+  });
+  function remember(){
+    const state = {
+      time:activeTime, assay:activeAssay, hypothesis:activeHypothesis, view:dynamicsView,
+      claim:activeClaim, answers, attempts, expanded:explanation.open,
+      offsets:scrollers.map(el=>el.scrollLeft)
+    };
+    try { sessionStorage.setItem(storageKey,JSON.stringify(state)); }
+    catch { /* The in-page answers still work without storage. */ }
+  }
   function renderTimeline(){
     $('#timepoint-controls').innerHTML=caseData.map((item,index)=>`<button type="button" data-time="${index}" aria-pressed="${index===activeTime}"><b>${escape(item.title)}</b><span>${escape(item.zh)}</span><small>${escape(item.time)}</small></button>`).join('');
   }
@@ -47,7 +81,18 @@
     $('#assay-tabs').innerHTML=Object.entries(assays).map(([id,a])=>`<button type="button" role="tab" data-assay="${id}" aria-controls="assay-panel" aria-selected="${id===activeAssay}" tabindex="${id===activeAssay?'0':'-1'}">${escape(a.label)}</button>`).join('');
     const assay=assays[activeAssay];$('#assay-panel-title').textContent=assay.title;$('#assay-visual').innerHTML=assayVisual(assay);
     $('#assay-reading').innerHTML=assay.reading.map(([term,text])=>`<div><dt>${escape(term)}</dt><dd>${escape(text)}</dd></div>`).join('');
-    $('#assay-question').textContent=assay.question;$('#assay-options').innerHTML=assay.options.map(([text,correct],index)=>`<button type="button" data-option="${index}" data-correct="${correct}">${escape(text)}</button>`).join('');$('#assay-feedback').textContent='';
+    $('#assay-question').textContent=assay.question;$('#assay-options').innerHTML=assay.options.map(([text,correct],index)=>`<button type="button" data-option="${index}" data-correct="${correct}">${escape(text)}</button>`).join('');
+    showAnswer();
+  }
+  function showAnswer(){
+    const index = answers[activeAssay], assay = assays[activeAssay];
+    document.querySelectorAll('#assay-options button').forEach((button,i)=>{
+      button.setAttribute('aria-pressed',String(i===index));
+      button.classList.toggle('is-correct',i===index && assay.options[i][1]);
+      button.classList.toggle('is-wrong',i===index && !assay.options[i][1]);
+    });
+    $('#assay-feedback').textContent = index===undefined ? '' :
+      (assay.options[index][1] ? '正确。 ' : '还不够稳妥。 ') + assay.feedback;
   }
   function renderDynamics(){
     const early=[90,55,28,20,27,38,52,64],sustained=[90,62,42,31,25,22,20,18],labels=['0h','2h','6h','12h','24h','48h','72h','96h'];
@@ -63,16 +108,82 @@
   }
   function renderClaims(){
     $('#claim-example').innerHTML=claims.map((claim,index)=>`<option value="${index}">${escape(claim.text)}</option>`).join('');
-    const levels=[['observation','Observation'],['association','Association'],['mechanism','Mechanism'],['prediction','Prediction']];
     $('#claim-levels').innerHTML=levels.map(([value,label])=>`<label><input type="radio" name="claim-level" value="${value}">${label}</label>`).join('');
   }
-  $('#timepoint-controls').addEventListener('click',event=>{const button=event.target.closest('[data-time]');if(!button)return;activeTime=Number(button.dataset.time);renderTimeline();renderCase();});
-  $('#assay-tabs').addEventListener('click',event=>{const button=event.target.closest('[data-assay]');if(!button)return;activeAssay=button.dataset.assay;renderAssay();});
-  $('#assay-tabs').addEventListener('keydown',event=>{if(!['ArrowLeft','ArrowRight','Home','End'].includes(event.key))return;const ids=Object.keys(assays),current=ids.indexOf(activeAssay);event.preventDefault();const next=event.key==='Home'?0:event.key==='End'?ids.length-1:(current+(event.key==='ArrowRight'?1:-1)+ids.length)%ids.length;activeAssay=ids[next];renderAssay();document.querySelector(`[data-assay="${activeAssay}"]`).focus();});
-  $('#assay-options').addEventListener('click',event=>{const button=event.target.closest('[data-option]');if(!button)return;const correct=button.dataset.correct==='true';document.querySelectorAll('#assay-options button').forEach(item=>item.classList.remove('is-correct','is-wrong'));button.classList.add(correct?'is-correct':'is-wrong');$('#assay-feedback').textContent=(correct?'正确。':'还不够稳妥。')+' '+assays[activeAssay].feedback;});
-  document.querySelector('.pl-dynamics-controls').addEventListener('click',event=>{const button=event.target.closest('[data-view]');if(!button)return;dynamicsView=button.dataset.view;renderDynamics();});
-  $('#hypothesis-controls').addEventListener('click',event=>{const button=event.target.closest('[data-hypothesis]');if(!button)return;activeHypothesis=Number(button.dataset.hypothesis);renderHypothesis();});
-  $('#check-claim').addEventListener('click',()=>{const picked=document.querySelector('input[name="claim-level"]:checked');const claim=claims[Number($('#claim-example').value)];$('#claim-feedback').textContent=!picked?'先选择一个 evidence level。':(picked.value===claim.answer?'判断正确。 ':'再看一次 evidence 的类型。 ')+claim.why;});
-  $('#claim-example').addEventListener('change',()=>{$('#claim-feedback').textContent='';document.querySelectorAll('input[name="claim-level"]').forEach(input=>{input.checked=false;});});
+  function showClaim(){
+    const {level,checked} = attempts[activeClaim], claim = claims[activeClaim];
+    $('#claim-example').value = String(activeClaim);
+    document.querySelectorAll('#claim-levels input').forEach(input=>{ input.checked = input.value===level; });
+    $('#claim-feedback').textContent = checked ?
+      (level===claim.answer ? '判断正确。 ' : '再看一次 evidence 的类型。 ') + claim.why : '';
+  }
+  $('#timepoint-controls').addEventListener('click',event=>{
+    const button=event.target.closest('[data-time]');
+    if (!button) return;
+    activeTime=Number(button.dataset.time);
+    renderTimeline(); renderCase(); remember();
+  });
+  function selectAssay(id){
+    activeAssay=id;
+    renderAssay();
+    $('#assay-tabs [aria-selected=true]').focus();
+    remember();
+  }
+  $('#assay-tabs').addEventListener('click',event=>{
+    const button=event.target.closest('[data-assay]');
+    if (button) selectAssay(button.dataset.assay);
+  });
+  $('#assay-tabs').addEventListener('keydown',event=>{
+    if (!['ArrowLeft','ArrowRight','Home','End'].includes(event.key)) return;
+    const ids=Object.keys(assays), current=ids.indexOf(activeAssay);
+    event.preventDefault();
+    const next=event.key==='Home'?0:event.key==='End'?ids.length-1:
+      (current+(event.key==='ArrowRight'?1:-1)+ids.length)%ids.length;
+    selectAssay(ids[next]);
+  });
+  $('#assay-options').addEventListener('click',event=>{
+    const button=event.target.closest('[data-option]');
+    if (!button) return;
+    answers[activeAssay]=Number(button.dataset.option);
+    showAnswer(); remember();
+  });
+  $('.pl-dynamics-controls').addEventListener('click',event=>{
+    const button=event.target.closest('[data-view]');
+    if (!button) return;
+    dynamicsView=button.dataset.view;
+    renderDynamics(); remember();
+  });
+  $('#hypothesis-controls').addEventListener('click',event=>{
+    const button=event.target.closest('[data-hypothesis]');
+    if (!button) return;
+    activeHypothesis=Number(button.dataset.hypothesis);
+    renderHypothesis(); remember();
+  });
+  $('#claim-example').addEventListener('change',event=>{
+    activeClaim=Number(event.target.value);
+    showClaim(); remember();
+  });
+  $('#claim-levels').addEventListener('change',event=>{
+    attempts[activeClaim]={level:event.target.value,checked:false};
+    showClaim(); remember();
+  });
+  $('#check-claim').addEventListener('click',()=>{
+    if (!attempts[activeClaim].level) {
+      $('#claim-feedback').textContent='先选择一个 evidence level。';
+      return;
+    }
+    attempts[activeClaim].checked=true;
+    showClaim(); remember();
+  });
   renderTimeline();renderCase();renderAssay();renderDynamics();renderHypothesis();renderClaims();
+  showClaim();
+  explanation.open = saved.expanded===true;
+  explanation.addEventListener('toggle',remember);
+  scrollers.forEach((el,i)=>{
+    if (Number.isFinite(saved.offsets?.[i])) el.scrollLeft=saved.offsets[i];
+    el.addEventListener('scroll',remember,{passive:true});
+  });
+  window.addEventListener('pagehide',remember);
+  // History navigation may restore native form values after pageshow.
+  window.addEventListener('pageshow',()=>requestAnimationFrame(showClaim));
 })();

@@ -78,7 +78,7 @@
   const clearButton = $('#transfer-clear');
   function resetClear() {
     clearButton.dataset.pending = '';
-    clearButton.textContent = '删除本机草稿';
+    clearButton.textContent = original?'删除当前项目':'清空当前表单';
   }
   function renderGuide() {
     const profile = profiles[$('#transfer-profile').value] || profiles.other;
@@ -100,52 +100,207 @@
       $('#transfer-feedback').innerHTML = '<p>结构上已经覆盖八个关键问题。接下来请自己再检验三件事：独立单位是否与统计模型一致？数值分母是否写对？下一项实验真的能区分替代解释吗？填写完整不等于科学判断已被验证。</p>';
     }
   }
-  function save() {
-    const draft = values();
-    if (!Object.values(draft).some(Boolean)) {
-      $('#transfer-feedback').textContent = '还没有可保存的内容。先写一个不含身份信息的研究问题。';
-      return;
-    }
-    try {
-      localStorage.setItem(storageKey, JSON.stringify({profile:$('#transfer-profile').value,fields:draft}));
-      $('#transfer-feedback').textContent = '草稿已保存在当前浏览器。它不会上传；请勿填写患者身份标识或受限信息。';
-    } catch (_) {
-      $('#transfer-feedback').textContent = '浏览器未能保存草稿；请检查隐私模式或存储设置，并先保留你填写的内容。';
-    }
+  const profile = $('#transfer-profile');
+  const picker = $('#draft-list');
+  const title = $('#draft-title');
+  const feedback = $('#transfer-feedback');
+  const prefix = storageKey + ':';
+  let key = storageKey, original = null, baseline = '', dirty = false;
+  let stale = false;
+  const warn = event => { event.preventDefault(); event.returnValue = ''; };
+  const snapshot = () => JSON.stringify({
+    profile:profile.value,
+    title:title?.value || '',
+    fields:Object.fromEntries(inputs.map(input=>[input.name,input.value]))
+  });
+  const blank = () => document.querySelectorAll('.transfer-field').forEach(field=>field.classList.remove('is-empty'));
+  function message(text) {
+    feedback.textContent=text;
+    if (picker) $('#draft-note').textContent=text;
   }
-  try {
-    const saved = JSON.parse(localStorage.getItem(storageKey) || 'null');
-    if (saved && typeof saved === 'object') {
-      if (profiles[saved.profile]) $('#transfer-profile').value = saved.profile;
-      for (const input of inputs) if (typeof saved.fields?.[input.name] === 'string') input.value = saved.fields[input.name];
+  function status() {
+    const changed=snapshot()!==baseline;
+    if (changed!==dirty) {
+      dirty=changed;
+      if (dirty) globalThis.addEventListener?.('beforeunload',warn);
+      else globalThis.removeEventListener?.('beforeunload',warn);
     }
-  } catch (_) {}
-  $('#transfer-profile').addEventListener('change', renderGuide);
-  $('#transfer-form').addEventListener('input', event => {
-    if (event.target.matches('[data-transfer]')) {
-      resetClear();
-      event.target.closest('.transfer-field')?.classList.remove('is-empty');
-      updateProgress();
-    }
-  });
-  $('#transfer-check').addEventListener('click', check);
-  $('#transfer-save').addEventListener('click', () => { resetClear(); save(); });
-  clearButton.addEventListener('click', () => {
-    if (clearButton.dataset.pending !== 'true') {
-      clearButton.dataset.pending = 'true';
-      clearButton.textContent = '再点一次确认删除';
-      $('#transfer-feedback').textContent = '再次点击“再点一次确认删除”将清空当前表单与此浏览器保存的草稿；此操作无法撤销。';
+    if (!picker) return;
+    $('#draft-status').textContent=stale?'本机版本已变动':dirty?'有未保存的修改':original?'已保存在此浏览器':'尚未保存';
+    $('#draft-status').classList.toggle('needs-save',dirty || stale);
+    $('#draft-reload').hidden=!stale;
+    $('#draft-alert').hidden=!stale;
+    $('#draft-copy-bottom').hidden=!stale;
+    $('#transfer-save').textContent=original?'保存当前项目':'保存新项目';
+    $('#draft-bottom-status').textContent=(title.value.trim() || (original?'旧版草稿':'空白项目'))+' · '+$('#draft-status').textContent;
+    clearButton.disabled=stale;
+  }
+  function decode(raw) {
+    try {
+      const item=JSON.parse(raw);
+      if (!item || !item.fields || typeof item.fields!=='object' || Array.isArray(item.fields)) return null;
+      if (inputs.some(el=>item.fields[el.name]!=null && typeof item.fields[el.name]!=='string')) return null;
+      return item;
+    } catch (_) { return null; }
+  }
+  function refreshList() {
+    if (!picker) return;
+    const keys=new Set([storageKey]);
+    try {
+      for(let i=0;i<localStorage.length;i++){
+        const k=localStorage.key(i);
+        if (k?.startsWith(prefix)) keys.add(k);
+      }
+      const entries=[];
+      for(const k of keys) {
+        const data=decode(localStorage.getItem(k));
+        if (!data) continue;
+        const desc=typeof data.title==='string' && data.title.trim() || '旧版草稿';
+        const label=Array.from(profile.options).find(o=>o.value===data.profile)?.text || '其他';
+        const name=desc+' · '+label;
+        let unique=name, n=1;
+        while (entries.some(entry=>entry.text===unique)) unique=name+' ('+(++n)+')';
+        entries.push(new Option(unique,k));
+      }
+      if (!entries.some(entry=>entry.value===key)) entries.unshift(new Option(original?'原项目已移除':'未保存的新项目',key));
+      picker.replaceChildren(...entries);
+      picker.value=key;
+    } catch (_) { message('无法读取本机存储。可继续填写，请另行保留内容。'); }
+  }
+  const newKey = () => prefix+crypto.randomUUID();
+  function remember() {
+    if (!picker) return;
+    try { sessionStorage.setItem('biocs-active-project',key); } catch (_) {}
+  }
+  function load(k) {
+    let raw;
+    try { raw=localStorage.getItem(k); }
+    catch (_) { message('无法读取本机内容。请检查浏览器的站点存储设置。'); return false; }
+    const item=decode(raw);
+    if (raw!==null && !item) { message('此草稿格式无法读取。已保留原始内容，请另起一份。'); return false; }
+    key=k;
+    original=raw;
+    stale=false;
+    profile.value=Object.hasOwn(profiles,item?.profile)?item.profile:'other';
+    if (title) title.value=typeof item?.title==='string'?item.title:'';
+    for (const input of inputs) input.value=item?.fields[input.name] || '';
+    baseline=snapshot();
+    blank(); resetClear(); renderGuide(); updateProgress(); status(); refreshList();
+    if (original) remember();
+    return true;
+  }
+  function conflict() {
+    stale=true;
+    resetClear();
+    status();
+    message('另一页已更新或删除这份草稿。当前文字仍在，请另存副本，或载入本机版本。');
+  }
+  function compare() {
+    try { if (localStorage.getItem(key)!==original) conflict(); }
+    catch (_) { message('无法核对本机版本。请先另行保留文本。'); }
+    refreshList();
+  }
+  function write(action) {
+    const before=snapshot(), target=key, expected=original;
+    const commit=()=>{
+      if (key!==target || before!==snapshot() || original!==expected) return;
+      try {
+        if (action!=='copy' && localStorage.getItem(key)!==expected) { conflict(); return; }
+        if (action==='delete') {
+          localStorage.removeItem(key);
+          load(picker?newKey():storageKey);
+          message('当前项目已清空。其他本机草稿不受影响。');
+          return;
+        }
+        const record=JSON.parse(before);
+        const destination=action==='copy'?newKey():target;
+        record.title=record.title.trim() || '项目 '+new Date().toLocaleString('zh-CN');
+        if (action==='copy') record.title=Array.from(record.title).slice(0,40).join('')+' · 副本';
+        record.updated=Date.now();
+        const raw=JSON.stringify(record);
+        localStorage.setItem(destination,raw);
+        key=destination;
+        original=raw;
+        stale=false;
+        if (title) title.value=record.title;
+        baseline=snapshot();
+        resetClear(); status(); refreshList(); remember();
+        message(action==='copy'?'已另存副本，当前正在编辑副本。原项目未修改。':'已保存当前项目的名称、资料类型和八项回答，仅留在此浏览器。');
+      } catch (_) { message('本机存储未能完成操作。表单仍在，请先另行保留文字。'); }
+    };
+    // Serialize same-origin tabs and recheck the exact saved version inside the lock.
+    if (globalThis.navigator?.locks) navigator.locks.request(storageKey,commit).catch(()=>message('暂时无法锁定草稿，请稍后再试。'));
+    else commit();
+  }
+  function save(copy=false) {
+    resetClear();
+    if (!Object.values(values()).some(Boolean)) {
+      message('还没有可保存的内容。先写一个不含身份信息的研究问题。');
       return;
     }
-    try { localStorage.removeItem(storageKey); }
-    catch (_) { $('#transfer-feedback').textContent = '浏览器未能删除本机草稿，请检查站点存储设置。'; return; }
-    inputs.forEach(input => { input.value = ''; input.closest('.transfer-field')?.classList.remove('is-empty'); });
-    $('#transfer-profile').value = 'other';
+    write(copy?'copy':'save');
+  }
+  function switchTo(k) {
     resetClear();
-    renderGuide();
-    updateProgress();
-    $('#transfer-feedback').textContent = '本机草稿和当前表单已清空。';
+    if (dirty && !confirm('当前项目有未保存的修改。确定放弃这些修改吗？选择取消即可返回保存。')) {
+      picker.value=key;
+      return;
+    }
+    if (load(k)) message(original?'已打开本机草稿。':'已另起一份空白项目。');
+    else picker.value=key;
+  }
+  function edited() {
+    resetClear();
+    if (!stale) message('');
+    status(); updateProgress();
+  }
+  profile.addEventListener('change',()=>{ renderGuide(); edited(); });
+  $('#transfer-form').addEventListener('input',event=>{
+    if (event.target.matches('[data-transfer]')) {
+      event.target.closest('.transfer-field')?.classList.remove('is-empty');
+      edited();
+    }
   });
-  renderGuide();
-  updateProgress();
+  $('#transfer-check').addEventListener('click',()=>{ resetClear(); check(); });
+  $('#transfer-save').addEventListener('click',()=>save());
+  clearButton.addEventListener('click',()=>{
+    if (clearButton.dataset.pending!=='true') {
+      clearButton.dataset.pending='true';
+      clearButton.textContent='再点一次确认删除';
+      message('再次点击将删除当前项目的本机草稿与未保存内容，其他项目不受影响。此操作不可撤销。');
+      return;
+    }
+    write('delete');
+  });
+  if (picker) {
+    title.addEventListener('input',edited);
+    picker.addEventListener('change',()=>switchTo(picker.value));
+    $('#draft-new').addEventListener('click',()=>switchTo(newKey()));
+    $('#transfer-form').addEventListener('submit',event=>event.preventDefault());
+    $('#draft-reload').addEventListener('click',()=>switchTo(key));
+    $('#draft-save').addEventListener('click',()=>save());
+    $('#draft-copy').addEventListener('click',()=>save(true));
+    $('#draft-copy-bottom').addEventListener('click',()=>save(true));
+    window.addEventListener('storage',e=>{
+      if (!e.key || e.key===storageKey || e.key.startsWith(prefix)) compare();
+    });
+    window.addEventListener('pageshow',e=>{ if(e.persisted){status();compare();} });
+  }
+  let first=storageKey;
+  if (picker) {
+    try {
+      const last=sessionStorage.getItem('biocs-active-project');
+      if (last?.startsWith(prefix) && localStorage.getItem(last)!==null) first=last;
+      else if (!localStorage.getItem(storageKey)) {
+        for (let i=0;i<localStorage.length;i++) {
+          const k=localStorage.key(i);
+          if (k?.startsWith(prefix) && decode(localStorage.getItem(k))) {first=k;break;}
+        }
+      }
+    } catch (_) {}
+  }
+  if (!load(first)) {
+    key=newKey(); baseline=snapshot();
+    renderGuide(); updateProgress(); refreshList(); status();
+  }
 })();

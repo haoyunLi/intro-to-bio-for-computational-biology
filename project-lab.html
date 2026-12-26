@@ -8,9 +8,9 @@
   <title>Project Lab · One tumor, many measurements · Bio/CS</title>
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="assets/css/project-lab.css?v=20260925-1">
-  <link rel="stylesheet" href="assets/css/project-transfer.css?v=20260926-2">
-  <script src="assets/js/project-lab.js?v=20260921-1" defer></script>
-  <script src="assets/js/project-transfer.js?v=20260926-2" defer></script>
+  <link rel="stylesheet" href="assets/css/project-transfer.css?v=drafts1">
+  <script src="assets/js/project-lab.js?v=learning1" defer></script>
+  <script src="assets/js/project-transfer.js?v=drafts1" defer></script>
   <link rel="stylesheet" href="assets/css/reading-design.css?v=20261208-1">
 </head>
 <body>
@@ -95,10 +95,25 @@
         <div><dt>下一步</dt><dd>独立验证 variant，并在相关模型中 perturb NRAS，观察 pERK 和生长是否改变，再尝试 rescue。</dd></div>
       </dl></details>
 
+      <section class="draft-panel" aria-label="项目草稿">
+        <div class="draft-row">
+          <label>当前项目<select id="draft-list" autocomplete="off"></select></label>
+          <label>项目名（可选）<input id="draft-title" maxlength="50" placeholder="给草稿起个便于辨认的名字" autocomplete="off"></label>
+          <button type="button" id="draft-new">另起空白项目</button>
+        </div>
+        <p>切换资料类型只更新方法提示，保留本项目的八项回答。手动保存后，项目名、资料类型和回答留在此浏览器，不会上传。请勿填写身份标识或受限信息。</p>
+        <div class="draft-tools">
+          <button type="button" id="draft-save">保存当前项目</button>
+          <button type="button" id="draft-copy">另存副本</button>
+          <button type="button" id="draft-reload" hidden>载入本机版本</button>
+          <span id="draft-status" role="status"></span>
+        </div>
+        <p id="draft-note" role="status"></p>
+      </section>
       <div class="transfer-workspace">
-        <aside class="transfer-guide"><h3>先选你手里的数据</h3><label for="transfer-profile">哪类资料最接近？</label><select id="transfer-profile"><option value="other">还不确定／其他</option><optgroup label="常见数据类型"><option value="bulk">Bulk RNA-seq</option><option value="variant">Tumor DNA-seq / VCF</option><option value="spatial">Single-cell / spatial</option><option value="clinical">Clinical outcome</option></optgroup><optgroup label="具体分析场景"><option value="binCell">Spatial bin-to-cell / Xenium</option><option value="pathwayAge">Pseudobulk pathway + age</option><option value="methylationAge">DNA methylation + age</option></optgroup></select><div id="transfer-method-guide" aria-live="polite"></div><p>这些是练习解释数据与方法的场景，不等于为真实数据自动推荐统计方案。</p></aside>
+        <aside class="transfer-guide"><h3>先选你手里的数据</h3><label for="transfer-profile">哪类资料最接近？</label><select id="transfer-profile" autocomplete="off"><option value="other">还不确定／其他</option><optgroup label="常见数据类型"><option value="bulk">Bulk RNA-seq</option><option value="variant">Tumor DNA-seq / VCF</option><option value="spatial">Single-cell / spatial</option><option value="clinical">Clinical outcome</option></optgroup><optgroup label="具体分析场景"><option value="binCell">Spatial bin-to-cell / Xenium</option><option value="pathwayAge">Pseudobulk pathway + age</option><option value="methylationAge">DNA methylation + age</option></optgroup></select><div id="transfer-method-guide" aria-live="polite"></div><p>这些是练习解释数据与方法的场景，不等于为真实数据自动推荐统计方案。</p></aside>
 
-        <form id="transfer-form" novalidate>
+        <form id="transfer-form" autocomplete="off" novalidate>
           <fieldset><legend>1. 固定生物问题与观察对象</legend>
             <div class="transfer-field" id="transfer-question"><label for="transfer-question-input">你真正想比较或解释什么？</label><p id="transfer-question-help">写成能被数据检验的一句话，避免“找所有有趣的 gene”。</p><textarea id="transfer-question-input" name="question" data-transfer aria-describedby="transfer-question-help" placeholder="例如：治疗前后，同一患者的 MAPK-related RNA signal 是否改变？"></textarea></div>
             <div class="transfer-field" id="transfer-object"><label for="transfer-object-input">谁贡献了这些数据？独立单位是什么？</label><p id="transfer-object-help">分开写 patient、specimen、取样时间/位置、cell 和 biological replicate。</p><textarea id="transfer-object-input" name="object" data-transfer aria-describedby="transfer-object-help" placeholder="例如：12 位患者，各有一份治疗前和一份治疗中 biopsy；比较时独立单位仍是 patient。"></textarea></div>
@@ -115,8 +130,11 @@
             <div class="transfer-field" id="transfer-claim"><label for="transfer-claim-input">你现在能稳妥地说哪一句话？</label><p id="transfer-claim-help">标明 observation、association、prediction 或 mechanism；写出样本与数据范围。</p><textarea id="transfer-claim-input" name="claim" data-transfer aria-describedby="transfer-claim-help" placeholder="例如：在这批配对 specimens 中，某 RNA signal 治疗后下降；尚不能断定 protein activity 同步下降。"></textarea></div>
             <div class="transfer-field" id="transfer-alternative"><label for="transfer-alternative-input">还有什么解释？哪项实验最能区分它们？</label><p id="transfer-alternative-help">一个明确的 alternative explanation，比列十个模糊 caveat 更有用。</p><textarea id="transfer-alternative-input" name="alternative" data-transfer aria-describedby="transfer-alternative-help" placeholder="例如：cell composition 改变也会影响 bulk signal；可结合 cell-resolved assay 或 matched perturbation 检验。"></textarea></div>
           </fieldset>
+          <p id="draft-bottom-status"></p>
           <div class="transfer-actions"><button type="button" id="transfer-check">检查是否漏了关键环节</button><button type="button" id="transfer-save">保存草稿在本机</button><button type="button" id="transfer-clear">删除本机草稿</button><span id="transfer-progress" aria-live="polite">0 / 8 个问题已有草稿</span></div>
-          <p class="transfer-privacy">只保存文字，不上传文件；点击“保存”后内容留在当前浏览器，清除站点数据会失去草稿。请勿填写患者身份标识或其他受限信息。</p>
+          <p id="draft-alert" role="alert" hidden>本机版本已变动。可另存副本，保留两份内容。</p>
+          <button type="button" id="draft-copy-bottom" hidden>另存副本</button>
+          <p class="transfer-privacy">未保存的修改会在离开时丢失。清除站点数据会删除本机草稿。请勿填写身份标识或受限信息。</p>
           <div class="transfer-feedback" id="transfer-feedback" role="status" aria-live="polite"></div>
         </form>
       </div>

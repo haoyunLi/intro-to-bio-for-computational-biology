@@ -25,6 +25,8 @@
 
 当前有 **24 门课、245 章、787 个带例子与误区的术语**。13 个连续单元包含 78 个核心步骤；拓展内容按项目问题选读。主线和调控专题的“下一步”各自沿对应顺序继续，完整目录用于查阅。
 
+[Project Lab](https://haoyunli.github.io/intro-to-bio-for-computational-biology/project-lab.html) 会在同一标签页保留案例、各 assay 的回答、推理展开状态和读图位置。可在[个人项目](https://haoyunli.github.io/intro-to-bio-for-computational-biology/project-lab.html#your-project)另起草稿或另存副本。切换资料类型保留当前回答，只有手动保存才会把项目内容写入本机浏览器。
+
 互动实验展示参数、中间量和结果的关系；synthetic teaching examples 与真实 GDC 文件摘录分别标注。真实数据保留来源与查询日期。阅读与练习记录保存在当前浏览器，项目工作页支持本机保存。
 
 搜「去卷积」进入 SP01，从「方法实验」固定一组参数作对照，再切换到相同 reference。比较 loss 曲线与可行比例，想一想为什么误差小仍可能无法识别比例。另可用 [D01 读图练习](https://haoyunli.github.io/intro-to-bio-for-computational-biology/textbook.html?focus=batch-design-exercise#d01) 比较完全混杂和批次内交叉设计。
@@ -66,6 +68,8 @@ node scripts/check.mjs
 以下脚本分别检查读图与教材之间的往返、方法表筛选与恢复，以及错题返回原图后继续作答。
 
 ```bash
+node scripts/verify-project-learning-browser.mjs http://localhost:5176/
+node scripts/verify-project-draft-browser.mjs http://localhost:5176/
 node scripts/verify-evidence-browser.mjs http://localhost:5176/
 node scripts/verify-method-guide-browser.mjs http://localhost:5176/
 node scripts/verify-design-browser.mjs http://localhost:5176/
