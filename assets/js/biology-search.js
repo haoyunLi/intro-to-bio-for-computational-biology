@@ -102,8 +102,13 @@
   }
   // Exact study questions go to the chapter that teaches the method.
   // Keep the rest of the matches, including incidental mentions, below it.
+  const paperParts = new Map([
+    ...['RNA 错配','RNA 配对错误','spot ID','RNA mismatch'].map(q => [normalize(q),'pairing']),
+    ...['donor MAE','spot MAE','跨 donor 泛化','供体等权','按患者平均','HEST MAE','HEST','HEST-1k'].map(q => [normalize(q),'donor'])
+  ]);
+  const paperPart = query => paperParts.get(normalize(query));
   const starters = {
-    sp08:['OmiCLIP','跨模态检索','Loki','Loki PredEx','Loki Retrieve','空间表达预测'],
+    sp08:[...paperParts.keys(),'OmiCLIP','跨模态检索','Loki','Loki PredEx','Loki Retrieve','空间表达预测'],
     s08:['PathLUPI','特权信息'],
     sc01:['单细胞测序','单细胞转录组','scRNA','scRNA-seq','单细胞RNA测序'],
     sc02:['单细胞 QC','单细胞质控','scRNA质控','single-cell QC'],
@@ -235,5 +240,5 @@
     }
     host.append(hints);
   }
-  root.BIOCS_SEARCH = { matches, normalize, chapterIndex, modelLink, searchHints };
+  root.BIOCS_SEARCH = { matches, normalize, chapterIndex, modelLink, searchHints, paperPart };
 })(typeof window !== 'undefined' ? window : globalThis);

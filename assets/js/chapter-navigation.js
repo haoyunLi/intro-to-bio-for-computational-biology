@@ -43,6 +43,8 @@
     const paper=papers[id];
     const params=new URLSearchParams({case:paper.id,from:id});
     if(query) params.set('q',query);
+    const part = id === 'sp08' && window.BIOCS_SEARCH?.paperPart?.(query);
+    if (part) params.set('part',part);
     if(paper.compare && (id!=='sc09'||window.BIOCS_SEARCH?.normalize(query)===paper.compare)) params.set('part','compare');
     return 'paper-lab.html?'+params;
   }
