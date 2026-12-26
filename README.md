@@ -39,7 +39,11 @@
 
 ## 对照、读图与复习
 
-[边界实验](https://haoyunli.github.io/intro-to-bio-for-computational-biology/paper-lab.html?case=boundary&cut=5) 中，先固定第 5 列，再把预测边界移到第 7 列。总计数都是 12，但 Cell A 的 G 从 3 变成 8。带入 [AI 图谱](https://haoyunli.github.io/deep-learning-atlas/#/papers?case=boundary&cut=7) 比较两个实例的 IoU，再判断平均分能说明什么。两站各有 5 个论文实验，每个都能对照、逐步计算和反推两个参数目标。合成练习与原文结论分开标明。
+[边界实验](https://haoyunli.github.io/intro-to-bio-for-computational-biology/paper-lab.html?case=boundary&cut=5) 中，先固定第 5 列，再把预测边界移到第 7 列。总计数都是 12，但 Cell A 的 G 从 3 变成 8。带入 [AI 图谱](https://haoyunli.github.io/deep-learning-atlas/#/papers?case=boundary&cut=7) 比较两个实例的 IoU，再判断平均分能说明什么。
+
+打开[计数阈值练习](https://haoyunli.github.io/intro-to-bio-for-computational-biology/paper-lab.html?case=boundary&cut=7&ref=5&part=threshold)，找出让 Cell A 两次判断不同的最小整数 T。再试第 7 和第 8 列，解释为什么换阈值也分不开。Cell mask 与 OmiCLIP 实验都会把当前值和已固定的对照带到另一站，判题和阈值练习记录保留在本站标签页。
+
+两站各有 5 个论文实验，每个都能对照、逐步计算和反推两个参数目标。合成练习与原文结论分开标明。
 
 [读图自测](https://haoyunli.github.io/intro-to-bio-for-computational-biology/evidence-practice.html) 练习转录、测序深度、独立来源、UMI、Soft assignment 和 Radius graph。每道题可返回教材查依据，答对后在原图上核对结果。重练用过提示的题目不会改动教材的已读标记。
 
@@ -68,6 +72,8 @@ node scripts/check.mjs
 以下脚本分别检查读图与教材之间的往返、方法表筛选与恢复，以及错题返回原图后继续作答。
 
 ```bash
+node scripts/verify-paper-threshold-browser.mjs http://localhost:5176/
+node scripts/verify-paper-history-browser.mjs http://localhost:5176/ http://localhost:4173/
 node scripts/verify-project-learning-browser.mjs http://localhost:5176/
 node scripts/verify-project-draft-browser.mjs http://localhost:5176/
 node scripts/verify-evidence-browser.mjs http://localhost:5176/
