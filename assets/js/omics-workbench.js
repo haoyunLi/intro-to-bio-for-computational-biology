@@ -1,6 +1,16 @@
 (function () {
   'use strict';
   const M=window.BIOCS_OMICS_MATH, host=document.querySelector('#ow-lab');
+  const entry=new URLSearchParams(location.search);
+  const from=entry.get('from');
+  const sourceId=/^(?:cb(?:0[1-9]|1[0-3])|om(?:0[1-9]|10)|sc(?:0[1-9]|1[0-9]|20))$/.test(from)?from:null;
+  function returnLink(){
+    if (!sourceId) return '';
+    const params=new URLSearchParams({focus:'chapter-omics-link'});
+    if (entry.get('q')) params.set('q',entry.get('q'));
+    const href='textbook.html?'+params+'#'+sourceId;
+    return `<a class="omics-return" href="${esc(href)}">← 返回原课程 ${sourceId.toUpperCase()}</a>`;
+  }
   const fmt=(n,d=2)=>Number(n).toFixed(d), esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const blue='#1b55b5',teal='#08766e',warm='#a44920',gray='#7b899c';
   const source={deseq:['DESeq2 official workflow','https://bioconductor.org/packages/release/bioc/vignettes/DESeq2/inst/doc/DESeq2.html'],r:['R · Hypergeometric distribution','https://stat.ethz.ch/R-manual/R-devel/library/stats/html/Hypergeometric.html'],fgsea:['fgsea · ES tie convention','https://github.com/ctlab/fgsea/blob/master/R/fgsea.R'],gsea:['GSEA · User Guide','https://docs.gsea-msigdb.org/GSEA/GSEA_User_Guide/'],sc:['Seurat · Differential expression','https://satijalab.org/seurat/articles/de_vignette.html'],spatial:['Baysor · Cell segmentation using spatial transcriptomics','https://www.nature.com/articles/s41587-021-01044-w']};
@@ -14,6 +24,100 @@
   };
   const state=Object.fromEntries(Object.entries(labs).map(([id,l])=>[id,{...l.defaults}]));
   const answers={},submitted={}; let active='alignment',path='bulk',timer=null;
+  const sessionKey=id=>'biocs.omics.v1.'+id;
+  const lastKey='biocs.omics.last.v1';
+  const views={};
+  function restore(id){
+    const lab=labs[id];
+    views[id] ||= {plot:0,table:0};
+    let saved;
+    try {saved=JSON.parse(sessionStorage.getItem(sessionKey(id)));} catch {return;}
+    if(!saved || typeof saved!=='object')return;
+    const values={...lab.defaults};
+    for(const [kind,key,,min,max,step] of lab.controls){
+      const value=saved.values?.[key];
+      if(kind==='select'){
+        if(['string','number'].includes(typeof value)&&min.some(([v])=>v===String(value)))values[key]=typeof values[key]==='number'?Number(value):String(value);
+      }else if(Number.isFinite(value)&&value>=min&&value<=max&&Math.abs((value-min)/step-Math.round((value-min)/step))<1e-8){
+        values[key]=value;
+      }
+    }
+    const step=saved.values?.step;
+    if(id==='gsea'&&Number.isInteger(step)&&step>=0&&step<=10)values.step=step;
+    state[id]=values;
+    answers[id]=Number.isInteger(saved.answer)&&saved.answer>=0&&saved.answer<lab.answers.length?saved.answer:undefined;
+    submitted[id]=answers[id]!==undefined&&saved.submitted===true;
+    for(const k of ['plot','table'])views[id][k]=Number.isFinite(saved[k])&&saved[k]>=0?saved[k]:0;
+    views[id].settings=saved.settings===true;
+  }
+  function save(){
+    const view=views[active];
+    for(const [selector,key] of [['.ow-plot','plot'],['.ow-numbers .ow-table','table']]){
+      const el=host.querySelector(selector);
+      if(el?.clientWidth && el.scrollWidth>el.clientWidth)view[key]=el.scrollLeft;
+    }
+    view.settings=host.querySelector('.ow-settings').open;
+    try{
+      sessionStorage.setItem(sessionKey(active),JSON.stringify({...view,values:state[active],answer:answers[active],submitted:submitted[active]}));
+      sessionStorage.setItem(lastKey,active);
+    }catch{/* Keep the current document usable without storage. */}
+  }
+  function sync(){
+    host.querySelectorAll('[data-ow-param]').forEach(el=>{el.value=state[active][el.dataset.owParam];});
+    host.querySelectorAll('[name=ow-answer]').forEach(el=>{el.checked=Number(el.value)===answers[active];});
+    host.querySelector('[data-ow-switch]').value=active;
+    host.querySelector('.ow-settings').open=views[active].settings===true;
+    host.querySelector('.ow-plot').scrollLeft=views[active].plot;
+    host.querySelector('.ow-numbers .ow-table').scrollLeft=views[active].table;
+  }
+  function mini(r){
+    const text=(x,y,value,anchor='middle')=>`<text x="${x}" y="${y}" text-anchor="${anchor}">${esc(value)}</text>`;
+    const line=(x1,y1,x2,y2,color=gray,w=1)=>`<path d="M${x1} ${y1}L${x2} ${y2}" stroke="${color}" stroke-width="${w}"/>`;
+    const chart=(body,caption)=>`<svg viewBox="0 0 256 124" role="img" aria-label="${esc(caption)}">${body}</svg><figcaption>${esc(caption)}</figcaption>`;
+    if(active==='alignment')return chart(r.rows.map((v,i)=>{
+      const y=18+i*29;
+      return text(4,y,v.id+' · '+v.count,'start')+line(70,y-4,136,y-4,v.id===v.metadataId?teal:warm,2)
+        +text(103,y-9,v.id===v.metadataId?'=':'≠')+text(250,y,`${v.metadataId} · ${v.condition} / ${v.batch}`,'end');
+    }).join(''),r.matched?'四行 ID 均匹配。再检查 Batch 与 Condition 能否分开。':'左侧 Count ID 和右侧 Metadata ID 错配，先修复身份再解释均值差。');
+    if(active==='normalization')return chart([r.a,r.b].map((row,i)=>{
+      let x=24;
+      const y=7+i*61;
+      return text(3,y+17,i?'B':'A','start')+row.map((n,j)=>{
+        const width=226*n/r.totals[i];
+        x+=width;
+        return `<rect x="${x-width}" y="${y}" width="${width}" height="22" fill="${[blue,teal,gray][j]}"/>`;
+      }).join('')+text(24,y+42,`G1 · ${row[0]} / ${r.totals[i]} = ${fmt(row[0]/r.totals[i]*100)}%`,'start');
+    }).join(''),'从左到右是 G1、G2、G3。条宽固定为 100%，G1 的份额取决于总量。');
+    if(active==='ora'){
+      const max=Math.max(...r.probabilities);
+      return chart(r.probabilities.map((v,i)=>{
+        const h=v/max*84,x=14+i*11;
+        return `<rect x="${x}" y="${98-h}" width="9" height="${h}" fill="${i>=r.k?blue:gray}"/>`+(i%5===0?text(x+4,116,i):'');
+      }).join('')+line(13+r.k*11,8,13+r.k*11,99,warm,1.5),`横轴为 overlap。橙线右边的蓝柱概率相加得到 P(X ≥ ${r.k})。最高柱为 ${fmt(max,3)}。`);
+    }
+    if(active==='gsea'){
+      const step=state.gsea.step,x=i=>26+21*i,y=v=>53-v*45;
+      const pts=[[x(0),y(0)],...r.rows.slice(0,step).map((v,i)=>[x(i+1),y(v.running)])];
+      const v=r.rows[step-1];
+      return chart(line(25,53,242,53)+text(10,12,'+1')+text(10,58,0)+text(10,102,'−1')+
+        r.rows.map((row,i)=>text(x(i+1),114,i+1)+(row.hit?line(x(i+1),117,x(i+1),123,teal,3):'')).join('')+
+        `<polyline points="${pts.map(p=>p.join(',')).join(' ')}" fill="none" stroke="${blue}" stroke-width="2"/>
+        <circle cx="${x(step)}" cy="${y(v?.running||0)}" r="4" fill="${blue}"/>`,
+        v?`${v.gene} · ${v.hit?'hit':'miss'}，${fmt(r.rows[step-2]?.running||0,3)} ${v.increment<0?'−':'+'} ${fmt(Math.abs(v.increment),3)} ≈ ${fmt(v.running,3)}。绿色短线标记 hits。`:'从 0 开始，绿色短线标出 hits。逐个读入 gene，观察每一步的增减。');
+    }
+    if(active==='pseudobulk')return chart(line(62,32,194,32)+line(62,92,194,92)+r.rows.map((v,i)=>{
+      const x=i%2?201:55,y=i<2?32:92;
+      return `<circle cx="${x}" cy="${y}" r="${Math.sqrt(v.cells)*2.7}" fill="${i%2?teal:blue}" opacity=".14"/>`
+        +text(x,y-3,v.donor+'-'+v.condition+' · '+v.cells)+text(x,y+15,v.perCell+' / cell')+(i%2?'':text(128,y-5,'+2'));
+    }).join(''),'圆面积表示采样的 cell 数。同一 donor 从 C 到 T 都增加 2，合并后方向可能反转。');
+    const left=48+40*r.offset,right=208+40*r.offset;
+    return chart([0,1,2,3,4].map(i=>`<rect x="${36+40*i}" y="3" width="24" height="19" fill="${i===2?warm:i<2?blue:teal}"/>`+
+      text(48+i*40,38,['9,1','7,2','4,4','2,7','1,9'][i])).join('')+
+      line(128,44,left,90,blue,1+7*r.p)+line(128,44,right,90,teal,1+7*r.q)+
+      `<circle cx="${left}" cy="90" r="7" fill="${blue}"/><circle cx="${right}" cy="90" r="7" fill="${teal}"/>`+
+      text(4,116,`A · ${fmt(r.p,3)}`,'start')+text(252,116,`B · ${fmt(r.q,3)}`,'end'),
+      `橙色 bin 的 4 个 G1 按 Soft 分给 A ${fmt(4*r.p)}、B ${fmt(4*r.q)}。Abstain 在当前阈值下${r.accepted?'接受分配':'保留未分配'}。`);
+  }
   const reduced=()=>window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   function plot(label,body,height=320){return `<p class="ow-scroll-hint">图较宽，可左右滑动；键盘聚焦图后用左右方向键。</p><div class="ow-plot" role="region" aria-label="${esc(label)}；可横向滚动" tabindex="0"><svg viewBox="0 0 640 ${height}" role="img" aria-label="${esc(label)}">${body}</svg></div>`;}
   function table(headers,rows){return `<div class="ow-table" role="region" aria-label="数值表；可横向滚动" tabindex="0"><table><thead><tr>${headers.map(x=>`<th scope="col">${esc(x)}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr>${r.map(x=>`<td>${esc(x)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;}
@@ -43,7 +147,7 @@
       visual:plot(`GSEA：已读取 ${s.step}/10 genes；完整 ES=${fmt(r.es,3)}`,`<text x="45" y="28">Running sum · blue=visited path</text><path d="M55 40V280M55 160H600" stroke="${gray}" fill="none"/><text x="12" y="56">+1</text><text x="20" y="165">0</text><text x="12" y="276">−1</text><polyline points="${points.map(p=>p.join(',')).join(' ')}" fill="none" stroke="${blue}" stroke-width="3"/>${r.rows.map((v,i)=>`<text x="${55+(i+1)*53-12}" y="300">${i+1}</text>${v.hit?`<path d="M${55+(i+1)*53} 317v12" stroke="${teal}" stroke-width="4"/>`:''}`).join('')}<circle cx="${points.at(-1)[0]}" cy="${points.at(-1)[1]}" r="5" fill="${blue}"/><text x="170" y="357">Rank · teal marks gene-set members</text>`,380),
       values:[['Visited genes',`${s.step} / 10`],['Current running sum',fmt(s.step?r.rows[s.step-1].running:0,3)],['Full-ranking ES',r.tied?'0 · tied extrema':fmt(r.es,3)],['Full leading edge',r.tied?'None · direction tied':r.leading.join(', ')]],
       numeric:table(['Rank','Gene','Statistic','Hit','Δ running sum','Running sum'],r.rows.slice(0,s.step).map((v,i)=>[i+1,v.gene,v.score,v.hit?'Yes':'No',fmt(v.increment,3),fmt(v.running,3)])),
-      equation:`hit increment = |statistic|^${r.power}/${fmt(r.denominator,3)}; miss decrement = 1/7; full ES=${fmt(r.es,3)} at rank ${r.peak}`,
+      equation:`hit increment = |statistic|^${r.power}/${fmt(r.denominator,3)}; miss decrement = 1/7; full ES=${fmt(r.es,3)}${r.tied?' (tied extrema)':' at rank '+r.peak}`,
       steps:[`保留完整 signed ranking：4,3,2,1,0.5,−0.5,−1,−2,−3,−4。`,`Set 有 3 个 hits；weight 总和 Σ|stat|^p=${fmt(r.denominator,3)}，共有 7 个 misses。`,`沿 ranking 逐个更新 running sum。最后 hit 总增量=1、miss 总减量=1，所以回到 0。`,r.tied?`正负极值为 ${fmt(r.maxPositive,3)} 与 ${fmt(r.minNegative,3)}，绝对值相等；按 fgsea standard convention 记 ES=0，无 directional leading edge。不是显著性检验。`:`完整曲线最远 signed deviation 为 ${fmt(r.es,3)}，leading edge=${r.leading.join(', ')}；尚未计算 NES 或 p-value。`]
     };}
     if(active==='pseudobulk')return {
@@ -61,24 +165,164 @@
     };
   }
   function controls(l){return `<div class="ow-controls">${l.controls.map(c=>{const [kind,key,label]=c;if(kind==='select')return `<label>${esc(label)}<select data-ow-param="${key}" aria-label="${esc(label)}">${c[3].map(([v,t])=>`<option value="${v}" ${String(state[active][key])===v?'selected':''}>${esc(t)}</option>`).join('')}</select></label>`;return `<label>${esc(label)} <output data-ow-value="${key}">${state[active][key]}</output><input type="range" aria-label="${esc(label)}" data-ow-param="${key}" min="${c[3]}" max="${c[4]}" step="${c[5]}" value="${state[active][key]}"></label>`;}).join('')}</div>`;}
-  function stop(){if(timer)clearInterval(timer);timer=null;const play=host.querySelector('[data-ow-play]');if(play){play.textContent='播放逐个 gene';play.setAttribute('aria-pressed','false');}const region=host.querySelector('.ow-readout');if(region)region.setAttribute('aria-live','polite');}
-  function update(){const r=calculate(),p=presentation(r);host.querySelector('.ow-figures').innerHTML=p.visual;host.querySelector('.ow-readout').innerHTML=p.values.map(([k,v])=>`<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('');host.querySelector('.ow-numbers').innerHTML=p.numeric;host.querySelector('.ow-equation').textContent=p.equation;host.querySelector('.ow-steps').innerHTML=p.steps.map(v=>`<li>${esc(v)}</li>`).join('');host.querySelectorAll('[data-ow-value]').forEach(el=>el.textContent=state[active][el.dataset.owValue]);const next=host.querySelector('[data-ow-next]');if(next)next.disabled=state.gsea.step===10;}
-  function render(focusTarget){stop();const l=labs[active];document.querySelector('.ow-tabs').innerHTML=Object.entries(labs).map(([id,v])=>`<button data-lab="${id}" aria-pressed="${id===active}">${v.name}</button>`).join('');host.innerHTML=`<h3>${l.title}</h3><p class="ow-explain">${l.intro}</p><fieldset class="ow-check"><legend>先预测：${l.question}</legend>${l.answers.map((a,i)=>`<label><input type="radio" name="ow-answer" value="${i}" ${answers[active]===i?'checked':''}>${a}</label>`).join('')}<button data-ow-check ${answers[active]===undefined?'disabled':''}>检查与解释</button><p class="ow-feedback" role="status">${submitted[active]?(answers[active]===l.correct?'判断正确。':'再检查这个问题的单位与假设。')+l.feedback:''}</p></fieldset>${controls(l)}${active==='gsea'?`<div class="ow-actions"><button data-ow-next>下一个 gene</button><button data-ow-play aria-pressed="false" ${reduced()?'disabled':''}>播放逐个 gene</button><button data-ow-end>显示完整排名</button></div>`:''}<div class="ow-figures"></div><dl class="ow-readout" aria-live="polite"></dl><p class="ow-equation"></p><h4>逐步计算</h4><ol class="ow-steps"></ol><div class="ow-numbers"></div><div class="ow-actions"><button data-ow-reset>重置参数与回答</button></div><details class="ow-settings"><summary>什么时候用、如何设置、怎样排错？</summary>${l.settings.map(([t,b])=>`<h4>${t}</h4><p>${b}</p>`).join('')}</details><p class="ow-boundary">${l.boundary}</p><p class="ow-source">方法依据：${l.sources.map(k=>`<a target="_blank" rel="noopener noreferrer" href="${source[k][1]}">${source[k][0]}</a>`).join(' · ')}</p><p class="ow-source">深入：${l.lessons.map(id=>`<a href="textbook.html#${id}">${id.toUpperCase()}</a>`).join(' · ')}</p>`;update();if(focusTarget)document.querySelector(focusTarget)?.focus({preventScroll:true});}
+  function playback(){
+    const play=host.querySelector('[data-ow-play]');
+    if(!play)return;
+    const n=state.gsea.step;
+    play.disabled=reduced()||n===10;
+    play.textContent=timer?'暂停播放':n>0&&n<10?'继续播放':'逐个播放';
+    play.setAttribute('aria-pressed',String(!!timer));
+    host.querySelector('[data-ow-restart]').disabled=reduced();
+    host.querySelector('[data-ow-back]').disabled=n===0;
+    host.querySelector('[data-ow-next]').disabled=n===10;
+    host.querySelector('.ow-readout').setAttribute('aria-live',timer?'off':'polite');
+  }
+  function stop(){if(timer)clearInterval(timer);timer=null;playback();}
+  function update(){
+    const r=calculate(),p=presentation(r);
+    // Keep the focusable scroll regions stable while only their contents change.
+    for(const [wrap,selector,html] of [['.ow-figures','.ow-plot',p.visual],['.ow-numbers','.ow-table',p.numeric]]){
+      const box=host.querySelector(wrap),region=box.querySelector(selector);
+      if(!region){box.innerHTML=html;continue;}
+      const tmp=document.createElement('template');
+      tmp.innerHTML=html;
+      const next=tmp.content.querySelector(selector);
+      region.setAttribute('aria-label',next.getAttribute('aria-label'));
+      region.replaceChildren(...next.childNodes);
+    }
+    host.querySelector('.ow-mini').innerHTML=mini(r);
+    const notice=host.querySelector('[data-ow-motion]');
+    if(notice)notice.hidden=!reduced();
+    host.querySelector('.ow-readout').innerHTML=p.values.map(([k,v])=>`<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('');
+    host.querySelector('.ow-equation').textContent=p.equation;
+    host.querySelector('.ow-steps').innerHTML=p.steps.map(v=>`<li>${esc(v)}</li>`).join('');
+    host.querySelectorAll('[data-ow-value]').forEach(el=>el.textContent=state[active][el.dataset.owValue]);
+    playback();
+    sync();
+    save();
+  }
+  function render(focusTarget){stop();const l=labs[active];document.querySelector('.ow-tabs').innerHTML=Object.entries(labs).map(([id,v])=>`<button data-lab="${id}" aria-pressed="${id===active}">${v.name}</button>`).join('');host.innerHTML=`<h3>${l.title}</h3><p class="ow-explain">${l.intro}</p><fieldset class="ow-check"><legend>先预测：${l.question}</legend>${l.answers.map((a,i)=>`<label><input type="radio" name="ow-answer" value="${i}" ${answers[active]===i?'checked':''}>${a}</label>`).join('')}<button data-ow-check ${answers[active]===undefined?'disabled':''}>检查与解释</button><p class="ow-feedback" role="status">${submitted[active]?(answers[active]===l.correct?'判断正确。':'再检查这个问题的单位与假设。')+l.feedback:''}</p></fieldset><div class="ow-study" id="ow-parameters" tabindex="-1">
+      <div class="ow-inputs">${returnLink()}<div class="ow-switch">
+      <label for="ow-switch">切换实验</label><select id="ow-switch" data-ow-switch>${Object.entries(labs).map(([id,v])=>`<option value="${id}">${v.name}</option>`).join('')}</select>
+      <button type="button" class="ow-parameter-link" data-ow-jump=".ow-plot">看完整图 ↓</button></div>
+      ${controls(l)}
+      ${active==='gsea'?`<div class="ow-actions ow-stepper">
+        <button data-ow-back>上一个 gene</button><button data-ow-next>下一个 gene</button>
+        <button data-ow-play aria-pressed="false">逐个播放</button>
+        <button data-ow-restart>从头播放</button><button data-ow-end>显示完整排名</button>
+      </div><p data-ow-motion class="ow-scroll-hint" hidden>已开启减少动态效果，可以按上一个或下一个 gene 手动查看。</p>`:''}</div>
+      <div class="ow-results"><dl class="ow-readout" aria-live="polite"></dl>
+      <figure class="ow-mini"></figure></div>
+    </div><div class="ow-figures"></div><button type="button" class="ow-parameter-link" data-ow-jump="[data-ow-switch]">回到参数 ↑</button><p class="ow-equation"></p><h4>逐步计算</h4><ol class="ow-steps"></ol><div class="ow-numbers"></div><div class="ow-actions"><button data-ow-reset>重置参数与回答</button></div><details class="ow-settings"><summary>什么时候用、如何设置、怎样排错？</summary>${l.settings.map(([t,b])=>`<h4>${t}</h4><p>${b}</p>`).join('')}</details><p class="ow-boundary">${l.boundary}</p><p class="ow-source">方法依据：${l.sources.map(k=>`<a target="_blank" rel="noopener noreferrer" href="${source[k][1]}">${source[k][0]}</a>`).join(' · ')}</p><p class="ow-source">深入：${l.lessons.map(id=>`<a href="textbook.html#${id}">${id.toUpperCase()}</a>`).join(' · ')}</p>`;update();if(focusTarget)document.querySelector(focusTarget)?.focus({preventScroll:true});}
   const routes={bulk:{title:'以 biological sample 为单位，比较组织平均表达。',ids:['cb02','cb05','cb07','om01','om03','om04','om05','om06','om09','om10'],lab:'alignment'},'single-cell':{title:'先区分 cell identity、composition 与 donor-level expression change。',ids:['sc01','sc02','sc03','sc04','sc05','sc06','sc07'],lab:'pseudobulk'},spatial:{title:'先验证坐标与 assignment，再把 neighborhood 放回 section / donor。',ids:['sc08','sc09','sc10','sc11','sc12'],lab:'spatial'}};
-  function route(next,changeLab=true,preserveHash=false){path=next;document.querySelectorAll('[data-path]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.path===path)));const r=routes[path],map=window.BIOCS_OMICS_MAP;document.querySelector('#ow-route').innerHTML=`<p><strong>${r.title}</strong></p><ol>${r.ids.map(id=>`<li><a href="textbook.html#${id}">${esc(map?.chapters.find(c=>c.id===id)?.short||id.toUpperCase())}</a></li>`).join('')}</ol>`;if(changeLab){active=r.lab;render();}if(!preserveHash)history.replaceState(null,'',`#${active}`);}
+  function route(next,changeLab=true,preserveHash=false){path=next;document.querySelectorAll('[data-path]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.path===path)));const r=routes[path],map=window.BIOCS_OMICS_MAP;document.querySelector('#ow-route').innerHTML=`<p><strong>${r.title}</strong></p><ol>${r.ids.map(id=>`<li><a href="textbook.html#${id}">${esc(map?.chapters.find(c=>c.id===id)?.short||id.toUpperCase())}</a></li>`).join('')}</ol>`;if(changeLab){if(host.childElementCount)save();active=r.lab;render();}if(!preserveHash)history.replaceState(null,'',`#${active}`);}
   function coverage(query=''){const map=window.BIOCS_OMICS_MAP;if(!map)return;const normalize=v=>v.toLowerCase().replace(/[\s_‐‑–—-]+/g,'');const q=normalize(query.trim());const files=map.files.filter(f=>normalize(f.file+' '+f.topics).includes(q));document.querySelector('#ow-source-status').textContent=`显示 ${files.length} / ${map.files.length} 份教学与支持文件；相同生成副本合并说明。`;document.querySelector('#ow-source-table').innerHTML=files.length?`<div class="ow-table" tabindex="0" role="region" aria-label="材料覆盖对照；可横向滚动"><table><thead><tr><th>材料 / 定位</th><th>教学主题</th><th>对应章节</th></tr></thead><tbody>${files.map(f=>`<tr><td>${esc(f.file)}<br><small>${esc(f.location||'')}</small></td><td>${esc(f.topics)}</td><td>${f.ids.map(id=>`<a href="textbook.html#${id}">${id.toUpperCase()}</a>`).join(' · ')}</td></tr>`).join('')}</tbody></table></div>`:'<p class="ow-empty">没有匹配的材料。试试更短的主题名，例如 PCA、GSEA 或 Lecture。</p>';}
   function library(){const map=window.BIOCS_OMICS_MAP;if(!map)return;document.querySelector('#ow-chapters').innerHTML=map.groups.map(g=>`<section class="ow-group"><h3>${esc(g.title)}</h3><p class="ow-explain">${esc(g.description)}</p><ol>${map.chapters.filter(c=>c.group===g.id).map(c=>`<li><a href="textbook.html#${c.id}">${c.id.toUpperCase()} · ${esc(c.title)}</a><small>${esc(c.summary)}</small></li>`).join('')}</ol></section>`).join('');document.querySelector('#ow-coverage-summary').textContent=map.summary;document.querySelector('#ow-corrections').innerHTML=`<ul>${map.corrections.map(c=>`<li>${esc(c.teach)} ${c.ids.map(id=>`<a href="textbook.html#${id}">${id.toUpperCase()}</a>`).join(' · ')}</li>`).join('')}</ul>`;coverage();}
-  document.querySelector('.ow-tabs').addEventListener('click',e=>{const b=e.target.closest('[data-lab]');if(!b)return;active=b.dataset.lab;route(active==='spatial'?'spatial':active==='pseudobulk'?'single-cell':'bulk',false,true);render(`[data-lab="${active}"]`);history.replaceState(null,'',`#${active}`);});
-  document.querySelectorAll('[data-path]').forEach(b=>b.addEventListener('click',()=>route(b.dataset.path)));
-  host.addEventListener('input',e=>{const key=e.target.dataset.owParam;if(!key)return;stop();state[active][key]=e.target.type==='range'?Number(e.target.value):e.target.value;if(active==='gsea')state.gsea.step=0;update();});
-  host.addEventListener('change',e=>{if(e.target.name==='ow-answer'){answers[active]=Number(e.target.value);submitted[active]=false;host.querySelector('[data-ow-check]').disabled=false;host.querySelector('.ow-feedback').textContent='';}});
-  host.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.hasAttribute('data-ow-check')){submitted[active]=true;host.querySelector('.ow-feedback').textContent=(answers[active]===labs[active].correct?'判断正确。':'再检查这个问题的单位与假设。')+labs[active].feedback;}
-    if(b.hasAttribute('data-ow-reset')){state[active]={...labs[active].defaults};delete answers[active];submitted[active]=false;render('[data-ow-reset]');}
-    if(b.hasAttribute('data-ow-next')){stop();state.gsea.step=Math.min(10,state.gsea.step+1);update();}
-    if(b.hasAttribute('data-ow-end')){stop();state.gsea.step=10;update();}
-    if(b.hasAttribute('data-ow-play')){if(timer){stop();return;}if(reduced())return;state.gsea.step=0;update();b.textContent='暂停播放';b.setAttribute('aria-pressed','true');host.querySelector('.ow-readout').setAttribute('aria-live','off');timer=setInterval(()=>{if(reduced()||document.hidden){stop();return;}state.gsea.step++;update();if(state.gsea.step===10)stop();},700);}
+  function jumpToExperiment(){
+    host.querySelector('.ow-study').scrollIntoView({behavior:'instant',block:'start'});
+  }
+  function choose(id,focus){
+    if(!Object.hasOwn(labs,id))return;
+    if(host.childElementCount)save();
+    active=id;
+    route(id==='spatial'?'spatial':id==='pseudobulk'?'single-cell':'bulk',false,true);
+    render(focus);
+  }
+  function selectLab(id,near){
+    choose(id,near?'[data-ow-switch]':`[data-lab="${id}"]`);
+    history.replaceState(history.state,'','#'+id);
+    if(near)jumpToExperiment();
+  }
+  document.querySelector('.ow-tabs').addEventListener('click',e=>{
+    const b=e.target.closest('[data-lab]');
+    if(b)selectLab(b.dataset.lab,false);
   });
-  document.addEventListener('visibilitychange',()=>{if(document.hidden)stop();});window.matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change',()=>{stop();const b=host.querySelector('[data-ow-play]');if(b)b.disabled=reduced();});
+  document.querySelectorAll('[data-path]').forEach(b=>b.addEventListener('click',()=>route(b.dataset.path)));
+  host.addEventListener('input',e=>{
+    const key=e.target.dataset.owParam;
+    if(!key)return;
+    stop();
+    state[active][key]=typeof labs[active].defaults[key]==='number'?Number(e.target.value):e.target.value;
+    update();
+  });
+  host.addEventListener('change',e=>{
+    if(e.target.matches('[data-ow-switch]'))selectLab(e.target.value,true);
+    if(e.target.name==='ow-answer'){
+      answers[active]=Number(e.target.value);
+      submitted[active]=false;
+      host.querySelector('[data-ow-check]').disabled=false;
+      host.querySelector('.ow-feedback').textContent='';
+      save();
+    }
+  });
+  host.addEventListener('click',e=>{
+    const b=e.target.closest('button');
+    if(!b)return;
+    if(b.dataset.owJump){
+      const target=host.querySelector(b.dataset.owJump);
+      target.focus({preventScroll:true});
+      if(target.matches('[data-ow-switch]'))jumpToExperiment();
+      else target.scrollIntoView({behavior:'instant',block:'start'});
+    }
+    if(b.hasAttribute('data-ow-check')){
+      submitted[active]=true;
+      host.querySelector('.ow-feedback').textContent=(answers[active]===labs[active].correct?'判断正确。':'再检查这个问题的单位与假设。')+labs[active].feedback;
+      save();
+    }
+    if(b.hasAttribute('data-ow-reset')){
+      state[active]={...labs[active].defaults};
+      delete answers[active];
+      submitted[active]=false;
+      views[active]={plot:0,table:0};
+      render('[data-ow-reset]');
+    }
+    if(b.hasAttribute('data-ow-next')){stop();state.gsea.step=Math.min(10,state.gsea.step+1);update();}
+    if(b.hasAttribute('data-ow-back')){stop();state.gsea.step=Math.max(0,state.gsea.step-1);update();}
+    if(b.hasAttribute('data-ow-end')){stop();state.gsea.step=10;update();}
+    if(b.hasAttribute('data-ow-play')||b.hasAttribute('data-ow-restart')){
+      const restart=b.hasAttribute('data-ow-restart');
+      if(timer&&!restart){stop();return;}
+      if(reduced())return;
+      stop();
+      if(restart){state.gsea.step=0;update();}
+      if(state.gsea.step===10)return;
+      timer=setInterval(()=>{
+        if(reduced()||document.hidden){stop();return;}
+        state.gsea.step++;
+        update();
+        if(state.gsea.step===10)stop();
+      },700);
+      playback();
+    }
+  });
+  host.addEventListener('scroll',e=>{if(e.target.matches('.ow-plot,.ow-table'))save();},true);
+  host.addEventListener('toggle',e=>{if(e.target.matches('.ow-settings'))save();},true);
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)stop();});
+  window.matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change',()=>{stop();update();});
+  window.addEventListener('pagehide',()=>{stop();save();});
+  window.addEventListener('pageshow',e=>{
+    if(e.persisted){
+      for(const id of Object.keys(labs))restore(id);
+      render();
+    }
+    setTimeout(sync,0);
+  });
+  window.addEventListener('hashchange',()=>{
+    const id=location.hash.slice(1);
+    if(Object.hasOwn(labs,id)){
+      choose(id);
+      jumpToExperiment();
+    }
+  });
   document.querySelector('#ow-source-filter').addEventListener('input',e=>coverage(e.target.value));
-  library();const start=location.hash.slice(1);if(labs[start]){active=start;path=start==='spatial'?'spatial':start==='pseudobulk'?'single-cell':'bulk';route(path,false);render();}else route('bulk',true,true);
+  library();
+  if (sourceId) document.querySelector('#curriculum').insertAdjacentHTML('afterbegin',returnLink());
+  for(const id of Object.keys(labs))restore(id);
+  const start=location.hash.slice(1);
+  let last;
+  try{last=sessionStorage.getItem(lastKey);}catch{}
+  choose(Object.hasOwn(labs,start)?start:Object.hasOwn(labs,last)?last:'alignment');
+  if(Object.hasOwn(labs,start)&&performance.getEntriesByType('navigation')[0]?.type==='navigate'){
+    requestAnimationFrame(jumpToExperiment);
+  }
 })();

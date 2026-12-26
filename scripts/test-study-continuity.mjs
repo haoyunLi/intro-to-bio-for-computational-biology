@@ -11,7 +11,7 @@ const sessionStorage = {
   removeItem: k => store.delete(k)
 };
 const ctx = vm.createContext({window:{},sessionStorage});
-for (const file of [...files,'assets/js/biology-search.js','assets/js/composition.js','assets/js/reading-attempt.js'])
+for (const file of [...files,'assets/js/biology-search.js','assets/js/composition.js','assets/js/bin-counts.js','assets/js/reading-attempt.js'])
   vm.runInContext(read(file),ctx,{filename:file});
 const {BIOCS_BOOK:book,BIOCS_SOURCES:sources,BIOCS_SEARCH:search,BIOCS_GLOSSARY:glossary,
   BIOCS_COMPOSITION:mix,BIOCS_RESPONSE:response} = ctx.window;
@@ -84,3 +84,65 @@ assert.equal(response.load(chapter),null);
 sessionStorage.getItem=()=>{throw new Error('unavailable')};
 assert.equal(response.load(chapter),null);
 console.log('PASS · bilingual chapter ordering, 8 glossary links, 19 composition settings and per-question draft recovery');
+
+const {counts}=ctx.window.BIOCS_BIN_COUNTS;
+for(let p=5;p<=95;p+=5) {
+  const {soft,hard}=counts(p);
+  for (const row of [soft,hard]) {
+    assert.ok(row.every(v=>v>=0));
+    assert.equal(row.reduce((a,b)=>a+b,0),16);
+  }
+  assert.equal(soft[0],p/10+1.5);
+  assert.equal(hard[2],p===50?10:0);
+}
+assert.deepEqual([...counts(80).soft],[9.5,6.5,0]);
+assert.deepEqual([...counts(50).hard],[0,6,10]);
+assert.throws(()=>counts(0),/Use/);
+
+for (const [query,id] of [
+  ['单细胞测序','sc01'],['单细胞质控','sc02'],['体内','rb01'],['TF','x06'],
+  ['批次效应','d01'],['批次校正','sc16'],['基因集富集分析','om10'],['空间转录组','sc08'],
+  ['细胞分配','sc09'],['归属不确定性','sc09'],['空间建图','sp04'],['差异表达','d04'],
+  ['细胞注释','sc05'],['LR','rb07'],['doublet','sc14']
+]) assert.equal(find(query)[0]?.id,id,query);
+
+const progressSource=read('assets/js/reading-progress.js');
+const disk = new Map();
+let blocked=false;
+function page(){
+  const events={};
+  const window={addEventListener:(type,handler)=>{ events[type]=handler; }};
+  const localStorage={getItem:k=>disk.get(k),setItem(k,v){
+    if (blocked) throw new Error('Quota');
+    disk.set(k,v);
+  }};
+  vm.runInNewContext(progressSource,{window,localStorage,navigator:{}});
+  const view={events};
+  const progress=window.BIOCS_PROGRESS('test',chapters,(done,dirty)=>{
+    view.ids=Array.from(done);
+    view.dirty=dirty;
+  });
+  return {...progress,view};
+}
+const a=page(), b=page();
+a.change('b01',true);
+b.change('b02',true);
+assert.deepEqual([...page().initial],['b01','b02']);
+a.view.events.storage({key:'test'});
+assert.deepEqual(a.view.ids,['b01','b02']);
+a.change('b01',false);
+b.view.events.pageshow({persisted:true});
+assert.deepEqual(b.view.ids,['b02']);
+blocked=true;
+b.change('sc01',true);
+assert.equal(b.view.dirty,true);
+assert.deepEqual(b.view.ids,['b02','sc01']);
+blocked=false;
+a.change('d01',true);
+b.change('d02',true);
+assert.deepEqual([...page().initial],['b02','d01','sc01','d02']);
+assert.equal(b.view.dirty,false);
+disk.clear();
+a.view.events.storage({key:null});
+assert.deepEqual(a.view.ids,[]);
+console.log('PASS · 19 bin assignments, 15 search priorities, concurrent reading, denied writes and page restoration');

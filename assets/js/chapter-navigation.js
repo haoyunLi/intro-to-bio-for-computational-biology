@@ -2,6 +2,24 @@
 (() => {
   'use strict';
   const regulationIds = Object.freeze(['rb01','rb02','rb03','rb04','rb05','rb06','rb07','rb08']);
+  const regulationLabs = Object.freeze({rb01:'models',rb02:'models',rb03:'lineage',rb04:'motif',rb05:'enhancer',rb06:'complex',rb07:'lr',rb08:'models',x06:'motif',x14:'lineage',l06:'lr'});
+  function regulationHref(id, query, controls = false) {
+    if (!Object.hasOwn(regulationLabs, id)) return '';
+    const params = new URLSearchParams({from:id,q:query});
+    if (controls) params.set('focus','parameters');
+    return 'regulation-lab.html?' + params + '#' + regulationLabs[id];
+  }
+  const omicsLabs = Object.freeze({
+    cb02:'alignment', cb07:'ora', om03:'alignment', om04:'normalization',
+    om09:'ora', om10:'gsea', sc06:'pseudobulk', sc07:'gsea',
+    sc08:'spatial', sc09:'spatial', sc10:'spatial', sc11:'spatial', sc12:'spatial'
+  });
+  function omicsHref(id, query) {
+    if (!/^(cb|om|sc)\d+$/.test(id)) return '';
+    const params = new URLSearchParams({from:id});
+    if (query) params.set('q',query);
+    return 'omics-workbench.html?' + params + '#' + (omicsLabs[id] || 'curriculum');
+  }
   const methodsTopics = Object.freeze({
     sc12:'deconvolution', sc13:'ambient', sc15:'graph', sc16:'integration',
     sc18:'abundance', sp01:'deconvolution', sp04:'graph', sp05:'graph',
@@ -42,5 +60,5 @@
     if (!remainingWords) return html;
     return remainder;
   }
-  window.BIOCS_CHAPTER_NAV = Object.freeze({ regulationIds, resolve, omitRepeatedOpening, experimentHref, experimentSource });
+  window.BIOCS_CHAPTER_NAV = Object.freeze({ regulationIds, regulationHref, omicsHref, resolve, omitRepeatedOpening, experimentHref, experimentSource });
 })();

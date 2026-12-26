@@ -48,3 +48,15 @@ assert.equal(chapterReturn.searchParams.get('q'),'去卷积 & Cell2location');
 assert.equal(chapterReturn.searchParams.get('focus'),'methods');
 assert.equal(experimentSource(new URLSearchParams({from:'__proto__'})),null);
 console.log('PASS · 8-step topic traversal, 78 core steps, catalogue fallback, route boundaries, and exact opening-paragraph deduplication');
+
+const {omicsHref,regulationHref}=ctx.window.BIOCS_CHAPTER_NAV;
+for(const [id,anchor] of [['om10','gsea'],['sc09','spatial'],['sc06','pseudobulk'],['om09','ora'],['sc01','curriculum']]){
+  const link = new URL(omicsHref(id,'RNA & 质控'),'https://example.test/');
+  assert.equal(link.searchParams.get('from'),id);
+  assert.equal(link.searchParams.get('q'),'RNA & 质控');
+  assert.equal(link.hash,'#'+anchor);
+}
+assert.equal(omicsHref('b01',''),'');
+assert.equal(regulationHref('x06','TF',true),'regulation-lab.html?from=x06&q=TF&focus=parameters#motif');
+assert.equal(regulationHref('x06','TF'),'regulation-lab.html?from=x06&q=TF#motif');
+assert.equal(regulationHref('constructor','TF'),'');

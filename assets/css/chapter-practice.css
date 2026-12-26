@@ -115,3 +115,22 @@
   .design-hypotheses,.design-playback {display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:12px 0}
   .design-exercise :is(.design-hypotheses,.design-playback) button {justify-self:stretch;padding:8px 6px;line-height:1.5;min-height:44px;font-size:14px;white-space:normal}
 }
+
+#bin-counts {scroll-margin-top:86px;border-block:1px solid #92a9bb;padding-block:18px;margin:28px 0;font-size:15px;line-height:1.75;color:#143954;font-variant-numeric:tabular-nums}
+#bin-counts:focus-visible, #composition:focus-visible, #chapter-check:focus-visible {outline:2px solid #316590;outline-offset:7px}
+#bin-counts h2 {font:600 23px/1.5 var(--serif);margin:0 0 10px}
+#bin-counts label {display:grid;grid-template-columns:minmax(0,1fr) auto;font-weight:600}
+#bin-counts input {width:100%;min-height:44px;grid-column:1/-1;accent-color:#185e86;margin:0}
+#bin-counts .bin-options {display:flex;gap:6px;flex-wrap:wrap}
+#bin-counts :is(button,a,summary) {color:#174e72;line-height:1.55;min-height:44px;font-size:14px;padding:11px 0;cursor:pointer}
+#bin-counts button {flex:auto;padding:8px;border:1px solid #819cac;border-radius:5px;background:white}
+#bin-counts button[aria-pressed=true] {background:#194e76;color:white;border-color:#194e76}
+#bin-counts figure {margin:14px 0}
+#bin-counts figcaption {font-size:14px;color:#385976}
+#bin-counts a {display:inline-block;text-decoration:underline;text-underline-offset:4px}
+.bin-row {margin-top:10px}
+.bin-row div {background:#e0e6ee;display:flex;height:18px;margin-block:3px}
+.bin-row i {background:#195d85}
+.bin-row i+i {background:repeating-linear-gradient(125deg,#a9501d 0 4px,#ffd7ba 4px 6px)}
+.bin-note {padding:10px 14px;background:#eaf3f7;border-left:3px solid #195d85}
+@media(prefers-reduced-motion:no-preference){.bin-row i{transition:width .16s ease-out}}

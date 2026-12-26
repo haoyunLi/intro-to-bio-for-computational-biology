@@ -94,11 +94,12 @@
   function showRecent() {
     let id;
     try { id = localStorage.getItem('biocs-recent-chapter-v1'); } catch (_) {}
+    let last;
+    try { last = JSON.parse(sessionStorage.getItem('biocs-reading-v1')); } catch (_) {}
+    if (byChapter.has(last?.id)) id = last.id;
     const chapter = byChapter.get(id);
     recent.hidden = !chapter || Boolean(field.value.trim());
     if (chapter) {
-      let last;
-      try { last = JSON.parse(sessionStorage.getItem('biocs-reading-v1')); } catch (_) {}
       const params = new URLSearchParams();
       let suffix='';
       if (last?.id===id) {
@@ -115,6 +116,16 @@
       recent.textContent = '接着读 · '+chapter.title+suffix+' →';
     }
   }
+  function firstAction(chapter,query) {
+    const nav=window.BIOCS_CHAPTER_NAV;
+    const lab=nav.experimentHref(chapter.id,chapter.title,query) || nav.regulationHref(chapter.id,query,true);
+    if (lab) return ['调参数',lab];
+    const omics = nav.omicsHref(chapter.id,query);
+    if (omics && !omics.endsWith('#curriculum') && !['sc09','sc06'].includes(chapter.id)) return ['调参数',omics];
+    const focus = chapter.id==='sc09' ? 'bin-counts' : chapter.id==='d01' ? 'batch-design-exercise' :
+      ['r03','k07','sc06'].includes(chapter.id) ? 'composition' : 'chapter-check';
+    return [focus==='chapter-check'?'试答':'做实验','textbook.html?'+new URLSearchParams({q:query,focus})+'#'+chapter.id];
+  }
   function updateFinder() {
     const query = field.value.trim();
     showRecent();
@@ -124,8 +135,12 @@
     const matches = find(query);
     const url = 'textbook.html?q='+encodeURIComponent(query);
     hits.innerHTML = matches.length ?
-      '<p role="status">找到 '+matches.length+' 章</p>'+matches.slice(0,3).map(ch =>
-        '<a href="'+url+'#'+escape(ch.id)+'"><b>'+escape(ch.id.toUpperCase())+'</b>'+escape(ch.title)+'</a>').join('')+
+      '<p role="status">找到 '+matches.length+' 章</p>'+matches.slice(0,3).map((ch,i) => {
+        const link='<a href="'+url+'#'+escape(ch.id)+'"><b>'+escape(ch.id.toUpperCase())+'</b>'+escape(ch.title)+'</a>';
+        if (i) return link;
+        const [label,href]=firstAction(ch,query);
+        return '<div class="path-best">'+link+'<a class="path-try" href="'+escape(href)+'" aria-label="'+label+' · '+escape(ch.title)+'">'+label+' →</a></div>';
+      }).join('')+
       (matches.length>3 ? '<a href="'+url+'&amp;catalog=1#'+escape(matches[0].id)+'">查看全部结果 →</a>' : '') :
       '<p role="status">没有匹配的章节。试试更短的词，或<a href="glossary.html?q='+encodeURIComponent(query)+'">查术语解释 →</a></p>';
   }
@@ -143,15 +158,25 @@
   function refreshHome() {
     const fresh = readProgress();
     if (completed.size !== fresh.size || [...fresh].some(id=>!completed.has(id))) {
-      const expanded = [...document.querySelectorAll('.guided-unit[open]')].map(n=>n.id);
+      const expanded = [...document.querySelectorAll('.guided-unit[open],.track-more[open]')];
+      const focused = document.activeElement;
+      const root = focused?.closest('#guided-units,#track-summary,#track-switch,#stage-list');
+      const target = root && Array.from(root.querySelectorAll('button,a,summary')).indexOf(focused);
       completed = fresh;
       renderGuided(); renderTracks(); renderStages();
-      expanded.forEach(id=>{const unit=document.getElementById(id); if(unit)unit.open=true;});
+      for (const details of expanded) {
+        const replacement = details.id ? document.getElementById(details.id) : document.querySelector('.track-more');
+        if (replacement) replacement.open = true;
+      }
+      if (root && target >= 0) root.querySelectorAll('button,a,summary')[target]?.focus({preventScroll:true});
     }
-    updateFinder();
+    showRecent();
   }
-  window.addEventListener('pageshow', refreshHome);
-  window.addEventListener('storage',refreshHome);
+  window.addEventListener('pageshow', () => {refreshHome(); updateFinder();});
+  window.addEventListener('storage', e => {
+    if (e.key === 'biocs-textbook-progress-v1' || e.key === null) refreshHome();
+    else if (e.key === 'biocs-recent-chapter-v1') showRecent();
+  });
   updateFinder();
   renderGuided();
   renderTracks();

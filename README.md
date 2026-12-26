@@ -14,6 +14,7 @@
 | 从课程材料走到组学方法 | [Omics Workbench](https://haoyunli.github.io/intro-to-bio-for-computational-biology/omics-workbench.html) |
 | 理解参数、方法选择和失败情形 | [Single-cell / Spatial 方法实验](https://haoyunli.github.io/intro-to-bio-for-computational-biology/singlecell-spatial-lab.html) |
 | 理解 Model Systems、Somatic / Germline、TF 与 LR | [实验模型与调控专题](https://haoyunli.github.io/intro-to-bio-for-computational-biology/#regulation-route) · [互动实验](https://haoyunli.github.io/intro-to-bio-for-computational-biology/regulation-lab.html) |
+| 观察两个 bin 在 Hard 和 Soft assignment 下的计数变化 | [SC09 · Bin-to-cell 实验](https://haoyunli.github.io/intro-to-bio-for-computational-biology/textbook.html?focus=bin-counts&bin=80#sc09) |
 | 比较组内和总体的变化 | [Simpson’s paradox · 细胞构成实验](https://haoyunli.github.io/intro-to-bio-for-computational-biology/textbook.html?focus=composition&mix=20#r03) |
 | 把知识用于自己的项目 | [Project Lab](https://haoyunli.github.io/intro-to-bio-for-computational-biology/project-lab.html#your-project) |
 
@@ -23,7 +24,9 @@
 
 搜「去卷积」进入 SP01，从「方法实验」固定一组参数作对照，再切换到相同 reference。比较 loss 曲线与可行比例，想一想为什么误差小仍可能无法识别比例。另可用 [D01 读图练习](https://haoyunli.github.io/intro-to-bio-for-computational-biology/textbook.html?focus=batch-design-exercise#d01) 比较完全混杂和批次内交叉设计。
 
-首页的「接着读」与主线已读进度分开。同一标签页保留最近主动选择的段落、短答草稿、信心和实验设置。短答需要自己核对理由，没有自动评分。关闭标签页或限制浏览器存储时，这些临时记录可能丢失。
+首页搜「TF」「GSEA」或「去卷积」，点首条结果旁的「调参数」可以直接做实验。切换实验后，点原课程链接可回到该章入口，保留搜索词。
+
+首页的「接着读」与主线已读进度分开。同一浏览器打开多章时，标记或撤销已读会同步更新首页和其余教材标签页。同一标签页保留最近主动选择的段落、短答草稿、信心和实验设置。短答需要自己核对理由，没有自动评分。关闭标签页或限制浏览器存储时，这些临时记录可能丢失。
 
 ## 本地预览与检查
 

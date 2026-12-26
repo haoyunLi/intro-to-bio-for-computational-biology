@@ -5,3 +5,51 @@ html{scroll-behavior:smooth;scroll-padding-top:85px}body{margin:0;background:#ff
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
 
 .ow-scroll-hint{display:none;color:var(--ow-muted);font-size:13px;line-height:1.7;margin:0 0 8px}@media(max-width:700px){.ow-scroll-hint{display:block}}
+
+/* This stylesheet is shared. Restrict the comparison layout to Omics Workbench. */
+.omics-workbench .ow-study { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 24px; align-items: start; }
+.omics-workbench .ow-switch { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 14px; color: var(--ow-muted); }
+.omics-workbench .ow-switch select { min-height: 44px; border: 1px solid #7995b8; background: white; color: var(--ow-ink); padding: 6px; border-radius: 4px; }
+.omics-workbench .ow-controls { grid-template-columns: minmax(0,1fr); gap: 12px; margin: 14px 0; }
+.omics-workbench .ow-controls label { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 4px 8px; line-height: 1.5; }
+.omics-workbench .ow-controls output { color: var(--ow-blue); }
+.omics-workbench .ow-controls label :is(input,select) { grid-column: 1 / -1; margin: 0; min-height: 40px; min-width: 0; }
+.omics-workbench .ow-controls select { padding: 9px; min-height: 44px; }
+.omics-workbench .ow-results { min-width: 0; background: var(--ow-paper); padding: 15px; border-block: 1px solid var(--ow-line); }
+.omics-workbench .ow-readout { margin: 0; gap: 10px 14px; grid-template-columns: repeat(2,minmax(0,1fr)); line-height: 1.5; }
+.omics-workbench .ow-readout dt { margin: 0; }
+.omics-workbench .ow-readout dd { font-size: 17px; color: var(--ow-blue); }
+.omics-workbench .ow-mini { margin: 12px 0 0; padding-top: 12px; border-top: 1px solid var(--ow-line); }
+.omics-workbench .ow-mini svg { display: block; width: 100%; max-width: 340px; margin: auto; font-size: 12px; font-variant-numeric: tabular-nums; fill: var(--ow-ink); }
+.omics-workbench .ow-mini figcaption { font-size: 14px; line-height: 1.65; margin-top: 8px; }
+.omics-workbench .ow-stepper { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; margin: 10px 0; }
+.omics-workbench .ow-stepper button { padding: 7px; font-size: 14px; }
+.omics-workbench .ow-stepper button:last-child { grid-column: 1 / -1; }
+.omics-workbench .ow-stepper [data-ow-next]:enabled { background: var(--ow-blue); color: white; }
+.omics-workbench .ow-parameter-link {
+  display: inline-flex; align-items: center; min-height: 44px; font-size: 14px;
+  background: white; border: 1px solid #7995b8; border-radius: 4px; color: var(--ow-blue); padding: 5px 9px;
+}
+.omics-workbench .ow-parameter-link:hover { background: var(--ow-paper); }
+.omics-workbench .ow-controls { scroll-margin-top: 52px; }
+.omics-workbench [data-ow-motion]:not([hidden]) { display: block; }
+.omics-workbench [data-ow-motion][hidden] { display: none; }
+.omics-workbench .ow-mini figcaption { color: var(--ow-muted); }
+.omics-workbench .ow-scroll-hint { margin: 18px 0 8px; }
+.omics-workbench :is(.ow-check, .ow-inputs, .ow-controls label) { min-width: 0; }
+.omics-workbench :is(.ow-check, .ow-tabs button, .ow-group li, .ow-source) { overflow-wrap: anywhere; }
+@media(max-width:760px) {
+  .omics-workbench .ow-study { grid-template-columns: minmax(0,1fr); gap: 8px; }
+  .omics-workbench .ow-results { padding: 12px 8px; }
+  .omics-workbench .ow-controls { gap: 8px; margin-block: 10px 4px; }
+  .omics-workbench .ow-controls select { font-size: 14px; }
+  .omics-workbench .ow-switch { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 4px 8px; }
+  .omics-workbench .ow-switch label { grid-column: 1 / -1; }
+  .omics-workbench .ow-switch select { min-width: 0; width: 100%; }
+  .omics-workbench .ow-readout dd { font-size: 16px; }
+}
+
+.omics-workbench .omics-return {
+  display:inline-flex;align-items:center;min-height:44px;font-size:15px;
+  color:var(--ow-blue);font-weight:600;text-underline-offset:4px;
+}

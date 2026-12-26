@@ -34,6 +34,12 @@
       </div>
       <div class="mix-reading"><a data-transfer target="_blank" rel="noopener noreferrer"></a><a href="https://plato.stanford.edu/entries/paradox-simpson/" target="_blank" rel="noopener noreferrer">原理 · Simpson’s Paradox ↗</a></div>`;
     const get=selector=>host.querySelector(selector);
+    get('details').open=Boolean(guess) && saved?.open===true;
+    function persist(){
+      if (!host.isConnected) return;
+      try {sessionStorage.setItem(key,JSON.stringify({share:value,guess,predictedAt,open:get('details').open}))} catch (_) {}
+    }
+    get('details').addEventListener('toggle',persist);
     function update(){
       const {a,b,delta}=calculate(value);
       get('output').textContent=value+'%';
@@ -42,7 +48,7 @@
       get('[data-transfer]').textContent='用 '+value+'% 试试 AI 模型评估 ↗';
       get('fieldset').hidden=Boolean(guess);
       get('[data-revealed]').hidden=!guess;
-      try {sessionStorage.setItem(key,JSON.stringify({share:value,guess,predictedAt}))} catch (_) {}
+      persist();
       if(!guess) return;
       const correct=delta===0?'一样':delta>0?'B 更高':'B 更低';
       const verdict=predictedAt===value ?

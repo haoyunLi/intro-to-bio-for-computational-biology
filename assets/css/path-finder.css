@@ -10,7 +10,7 @@
 #path-results {max-width:490px}
 #path-results p {font-size:14px;line-height:1.65;color:#c5d6e7;margin:14px 0 4px}
 #path-results a, #recent-chapter:not([hidden]) {display:flex;gap:10px;align-items:center;min-height:44px;padding:8px 0;font-size:14px;line-height:1.6;color:#fff;border-bottom:1px solid #36516a;overflow-wrap:anywhere}
-#path-results b {font-size:12px;color:#ffad7a}
+#path-results b {flex:none;font-size:12px;color:#ffad7a}
 #recent-chapter:not([hidden]) {margin-top:8px;max-width:490px}
 .path-hero .evidence-ladder li {display:block; padding:0}
 .evidence-ladder li a {position:relative;display:grid;grid-template-columns:26px minmax(0,1fr);gap:0 10px;padding:12px 22px 12px 0;align-items:baseline;color:white}
@@ -37,3 +37,7 @@
   .path-hero {gap:0}
   .path-hero .path-hero-copy h1 {font-size:clamp(29px,9vw,36px);text-wrap:initial}
 }
+
+#path-results .path-best {display:flex;align-items:center;border-bottom:1px solid #36516a}
+#path-results .path-best a {min-width:0;flex:1;border:0}
+#path-results .path-best .path-try {flex:none;color:#ffb37e;white-space:nowrap;padding-left:12px;font-weight:600;text-decoration:underline;text-underline-offset:4px}
