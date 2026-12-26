@@ -1,5 +1,6 @@
 (() => {
   "use strict";
+  const { attachDonor, donorPanel } = window.BIOCS_DONOR || { donorPanel: "" };
   const { attachPairing, pairingPanel } = window.BIOCS_PAIRING || {
     pairingPanel: "",
   };
@@ -128,6 +129,16 @@
       }),
       ...(id === "omiclip" && {
         pairing: initial.pairing === true,
+        donorOpen: initial.donorOpen === true,
+        donor: {
+          count: [8, 5, 2].includes(initial.donor?.count)
+            ? initial.donor.count
+            : 8,
+          seen: initial.donor?.seen === 1 ? 1 : 0,
+          choice: ["M", "N", "unsure"].includes(initial.donor?.choice)
+            ? initial.donor.choice
+            : "",
+        },
         pairTrial:
           Number.isInteger(initial.pairTrial?.score) &&
           ["up", "down", "same"].includes(initial.pairTrial?.answer)
@@ -167,6 +178,12 @@
       params.get("part") === "pairing" &&
       !previousEntry;
     if (startAtPairing) state.pairing = true;
+    const startAtDonor =
+      id === "omiclip" &&
+      !!attachDonor &&
+      params.get("part") === "donor" &&
+      !previousEntry;
+    if (startAtDonor) state.donorOpen = true;
     // A shared example is specific to this history entry. A tab opened from the
     // catalogue follows the latest work, even after a different tab of the lab.
     const fixed =
@@ -249,6 +266,7 @@
           <p class="pl-headline" role="status"></p>
           <p id="pl-hint">${escape(control.hint)}</p>
           ${id === "omiclip" && attachPairing ? '<button type="button" data-open-pairing>试一试 · RNA 错配了会怎样？ ↓</button>' : ""}
+          ${id === "omiclip" && attachDonor ? '<button type="button" data-open-donor>换个 donor，怎么选模型？ ↓</button>' : ""}
           ${id === "boundary" && attachBoundary ? '<button type="button" data-open-threshold>试一试 · 计数会过线吗？ ↓</button>' : ""}
         </div>
       </div>
@@ -273,6 +291,7 @@
       </div>
     </div>
     ${id === "boundary" ? boundaryPanel : id === "omiclip" ? pairingPanel : ""}
+    ${id === "omiclip" ? donorPanel : ""}
     <section class="pl-reading" data-section="source" tabindex="-1">
       <div>
         <h2>回到原文</h2>${cite(source)}
@@ -446,6 +465,7 @@
       one(".pl-explain").textContent = data.explain;
       refreshBoundary?.();
       refreshPairing?.();
+      refreshDonor?.();
       const { plot } = data;
       all(".pl-legend span").forEach(
         (el, i) => (el.textContent = plot.legend[i]),
@@ -542,6 +562,10 @@
     }
     const controller = new AbortController();
     const options = { signal: controller.signal };
+    const refreshDonor =
+      id === "omiclip" && attachDonor
+        ? attachDonor(root, state, save, controller.signal)
+        : null;
     const refreshPairing =
       id === "omiclip" && attachPairing
         ? attachPairing(root, state, render, save, controller.signal)
@@ -572,6 +596,17 @@
         const button = event.target.closest("button");
         if (!button) return;
         const action = button.dataset;
+        if ("openDonor" in action) {
+          state.donorOpen = true;
+          refreshDonor();
+          one(".pl-donor summary").focus({ preventScroll: true });
+          one(".pl-donor").scrollIntoView({
+            block: "start",
+            behavior: "instant",
+          });
+          save();
+          return;
+        }
         if ("openPairing" in action) {
           state.pairing = true;
           refreshPairing();
@@ -757,6 +792,8 @@
     paint();
     const y = history.state?.paperId === id ? history.state?.paperY : undefined;
     if (Number.isFinite(y)) window.scrollTo({ top: y, behavior: "instant" });
+    else if (startAtDonor)
+      one(".pl-donor")?.scrollIntoView({ block: "start", behavior: "instant" });
     else if (startAtThreshold || startAtPairing)
       one(".pl-bridge")?.scrollIntoView({
         block: "start",
@@ -765,7 +802,13 @@
     else if (compare) jump("compare");
     else if (resume) jump("parameter");
     else window.scrollTo({ top: 0, behavior: "instant" });
-    if ((fixed && !previousEntry) || startAtThreshold || startAtPairing) save();
+    if (
+      (fixed && !previousEntry) ||
+      startAtThreshold ||
+      startAtPairing ||
+      startAtDonor
+    )
+      save();
     else if (shared) remember();
     return () => {
       clearTimeout(pending);
