@@ -50,6 +50,7 @@
 
   // Anchor a reading prompt to the actual worked section, not a keyword score.
   const cues = {
+    b04: [8,'先遮住最后一行。只看 RNA 和蛋白两行，能猜出哪一组产物生成更快吗？'],
     b05: [6,'找出两个平均值同为 55 的样本。哪个改变了细胞数，哪个改变了每个细胞的读数？'],
     d01: [3,'把组织、检测文件和独立来源分别数一遍。'],
     d04: [2,'如果两份样本的测序深度相差一倍，预期读数会怎样变？'],

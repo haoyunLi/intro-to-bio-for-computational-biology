@@ -182,6 +182,7 @@
 };
   const types=Object.freeze(Object.fromEntries(Object.entries(groups).flatMap(([type,ids])=>ids.map(id=>[id,type]))));
   const notes={
+  "b04": "橙色圆形表示底物，蓝色三角表示产物。图中画出成功转化的一次循环。ES 也可能先分开，底物原样离开。",
   "b01": "同一位患者的四个观察尺度。橙色标出下一幅要看的部分。组织图左侧有 8 个细胞，右侧有 4 个。图中数量为教学示例，大小未按比例绘制。",
   "b03": "依次画出一段核酸、一条折叠的肽链、一片磷脂双层和一小段支化糖链。沿着线找相连的单元，注意磷脂彼此之间没有连线。各图省略化学细节，大小不按比例。",
   "u01": "Boundary、Information、Machinery 与 Energy 是细胞协作要素，布局不表示发生先后。",
@@ -243,10 +244,10 @@
     const sequential=type==='sequence';
     const label=sequential?'过程或工作流顺序':type==='parallel'?'并列要素或选项':'关联概念概览';
     const summary=chapter.flow.map(item=>`${item[0]}：${item[1]}`).join(sequential?'；接着，':'；');
-    const pictures = chapter.id==='b01' ? scaleDrawings() : chapter.id==='b03' ? moleculeDrawings() : null;
+    const pictures = chapter.id==='b01' ? scaleDrawings() : chapter.id==='b03' ? moleculeDrawings() : chapter.id==='b04' ? enzymeDrawings() : null;
     const boxes=chapter.flow.map((item,i)=>`${sequential&&i?'<span aria-hidden="true">→</span>':''}<div>${pictures?.[i] || ''}<b>${escape(item[0])}</b><small>${escape(item[1])}</small></div>`).join('');
     const note=notes[chapter.id]||(sequential?'所示过程或工作流的顺序概览；省略的分支、循环与适用条件见正文。':type==='parallel'?'并列要素或类型，布局不规定先后；细节与限制见正文。':'关联概念概览；布局不规定先后或单一路径，具体关系与分支见正文。');
-    return `<figure class="concept-figure"${chapter.id==='b01'?' id="observation-scales" tabindex="-1"':''}><div class="concept-flow concept-flow-${type}${pictures?' observation-scales':''}" data-flow-type="${type}" role="img" aria-label="${escape(label+'：'+summary)}">${boxes}</div><figcaption>原创概念图 · ${escape(note)} 依据本章来源。</figcaption></figure>`;
+    return `<figure class="concept-figure"${chapter.id==='b01'?' id="observation-scales" tabindex="-1"':''}><div class="concept-flow concept-flow-${type}${chapter.id==='b04'?' enzyme-cycle':pictures?' observation-scales':''}" data-flow-type="${type}" role="img" aria-label="${escape(label+'：'+summary)}">${boxes}</div><figcaption>原创概念图 · ${escape(note)} 依据本章来源。</figcaption></figure>`;
   }
   // Both diagrams stay beside the paragraph that introduces the concept.
   function mountWater(remember) {
@@ -480,7 +481,125 @@
       window.removeEventListener('popstate',sync);
     };
   }
-  const api={types,render,mountWater,mountMembrane,mountScales};
+  function enzymeDrawings() {
+    const enzyme='<path d="M20 52Q20 20 44 20V39Q54 49 64 39V20Q88 20 88 52Q88 73 54 73T20 52Z" fill="#9ed8d0" stroke="#176664" stroke-width="2"/>';
+    const substrate=y=>`<circle cx="54" cy="${y}" r="9" fill="#f2bc85" stroke="#94420b" stroke-width="2"/>`;
+    const product='<path d="M92 5L103 23H81Z" fill="#b7cff4" stroke="#24528b" stroke-width="2"/>';
+    return [substrate(10),substrate(33),product,substrate(10)].map((shape,i)=>
+      `<svg viewBox="0 0 112 80" aria-hidden="true">${enzyme}${shape}<text x="54" y="65" fill="#12494a" text-anchor="middle" font-size="16">E</text>${i===3?'<path d="M89 6l-13 12m1-8-1 8 8-1" fill="none" stroke="#94420b" stroke-width="2"/>':''}</svg>`);
+  }
+
+  function mountEnzymes(remember) {
+    const energy=document.querySelector('[data-barrier]');
+    const speed=document.querySelector('[data-saturation]');
+    if(!energy || !speed) return;
+    const key='biocs-b04-curve-v1';
+    let catalyst=false,amount=2;
+    try {
+      const saved=JSON.parse(sessionStorage.getItem(key));
+      catalyst=saved?.catalyst===true;
+      if(Number.isInteger(saved?.amount) && saved.amount>=0 && saved.amount<=12) amount=saved.amount;
+    } catch (_) {}
+    function save(section) {
+      try {sessionStorage.setItem(key,JSON.stringify({catalyst,amount}));} catch (_) {}
+      remember(section);
+    }
+    energy.innerHTML=`<figure class="water-demo enzyme-demo" id="energy-gap" tabindex="-1">
+      <figcaption>加上酶，哪一段高度会变？</figcaption>
+      <div role="group" aria-label="比较同一反应的两条路径">
+        <button type="button">无酶</button><button type="button">有酶</button>
+      </div>
+      <svg viewBox="0 0 300 221" role="img">
+        <path d="M32 21V184H290M32 114H275" fill="none" stroke="#92a7ba" stroke-dasharray="3 3"/>
+        <text x="2" y="14">自由能</text><text x="98" y="211">反应进程 →</text>
+        <text x="26" y="119" text-anchor="end">4</text><text x="26" y="164" text-anchor="end">1</text>
+        <path d="M32 159H277" stroke="#92a7ba" stroke-dasharray="3 3"/>
+        <path data-peak fill="none" stroke-width="3.5"/>
+        <path data-rise fill="none" stroke-width="2" stroke="#87431a"/>
+        <text data-height text-anchor="end"></text>
+        <text data-level x="150" text-anchor="middle"></text>
+        <path d="M273 114h6v45h-6" fill="none" stroke="#193d68" stroke-width="2"/>
+        <text x="290" y="82" text-anchor="end">ΔG = −3</text>
+        <text x="48" y="135">底物</text><text x="245" y="178">产物</text>
+        <circle cx="44" cy="114" r="4" fill="#143a60"/>
+        <circle cx="265" cy="159" r="4" fill="#143a60"/>
+      </svg>
+      <div role="status"></div>
+      <small>示意数值，纵轴单位相同。只画一处峰，省略中间状态。</small>
+    </figure>`;
+    const buttons=energy.querySelectorAll('button');
+    function drawBarrier(){
+      const peak=catalyst?6:10;
+      const y=114-15*(peak-4);
+      buttons.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===Number(catalyst))));
+      const line=energy.querySelector('[data-peak]');
+      line.setAttribute('d',`M44 114 C98 114 103 ${y} 150 ${y} S206 159 265 159`);
+      line.setAttribute('stroke',catalyst?'#136e6b':'#a74b19');
+      energy.querySelector('[data-rise]').setAttribute('d',`M146 ${y}h8m-4 0V114m-4 0h8`);
+      const text=energy.querySelector('[data-height]');
+      text.setAttribute('x','143');
+      text.setAttribute('y',String((y+114)/2+5));
+      text.textContent=peak-4;
+      const level=energy.querySelector('[data-level]');
+      level.setAttribute('y',y-7);
+      level.textContent=peak;
+      const caption=`${catalyst?'有酶':'无酶'}时，能垒为 ${peak} − 4 = ${peak-4}。从起点 4 到终点 1，自由能变化为 1 − 4 = −3。`;
+      energy.querySelector('[role=status]').textContent=caption;
+      energy.querySelector('svg').setAttribute('aria-label',caption);
+    }
+    buttons.forEach((b,i)=>b.addEventListener('click',()=>{catalyst=i===1;drawBarrier();save('energy-gap');}));
+
+    const rate=s=>100*s/(2+s);
+    const x=s=>40+20*s, y=v=>176-1.4*v;
+    const curve=Array.from({length:121},(_,i)=>
+      (i?'L':'M')+x(i/10)+' '+y(rate(i/10)).toFixed(3)).join(' ');
+    speed.innerHTML=`<figure class="water-demo enzyme-demo" id="rate-curve" tabindex="-1">
+      <figcaption>把底物浓度从 2 调到 6，速度会变成三倍吗？</figcaption>
+      <svg viewBox="0 0 300 223" role="img">
+        <text x="2" y="15">初速度 v（单位 / 分钟）</text>
+        <path d="M40 26V176H283" fill="none" stroke="#50718c"/>
+        <path d="M40 36H280M40 106H80V176" stroke="#59748a" stroke-dasharray="4 3" fill="none"/>
+        <text x="279" y="31" font-size="13" text-anchor="end">Vmax</text>
+        ${[0,50,100].map(v=>`<text x="34" y="${y(v)+5}" text-anchor="end">${v}</text>`).join('')}
+        ${[0,2,4,6,8,10,12].map(s=>`<text x="${x(s)}" y="194" text-anchor="middle">${s}</text>`).join('')}
+        <text x="280" y="218" text-anchor="end">[S]（μM）</text>
+        <path d="${curve}" fill="none" stroke="#176664" stroke-width="3"/>
+        <circle cx="80" cy="106" r="7.5" fill="none" stroke="#244a85" stroke-width="2"/>
+        <text x="44" y="218" font-size="13" fill="#244a85">Km = 2</text>
+        <path data-lines stroke="#a74b19" stroke-dasharray="3 3" fill="none" stroke-width="1.7"/>
+        <circle data-position r="5" fill="#b8470a" stroke="white" stroke-width="1"/>
+      </svg>
+      <label for="substrate">底物浓度 [S] <strong></strong></label>
+      <input id="substrate" type="range" min="0" max="12" step="1" autocomplete="off">
+      <output for="substrate"><b></b><span></span></output>
+    </figure>`;
+    const input=speed.querySelector('input');
+    function drawRate(){
+      const v=rate(amount);
+      const point=speed.querySelector('[data-position]');
+      point.setAttribute('cx',x(amount));
+      point.setAttribute('cy',y(v));
+      speed.querySelector('[data-lines]').setAttribute('d',`M40 ${y(v)}H${x(amount)}V176`);
+      input.value=String(amount);
+      input.setAttribute('aria-valuetext',amount+' 微摩尔每升');
+      speed.querySelector('strong').textContent=amount+' μM';
+      const label=+v.toFixed(2);
+      speed.querySelector('output b').textContent=`100 × ${amount} ÷ (2 + ${amount}) ${v===label?'=':'≈'} ${label}`;
+      const why=amount===0?'没有底物，模型的初速度为 0。':amount===2?'蓝圈是半最大点。此时 [S] = Km。':amount===6?'浓度是 2 μM 时的三倍，速度只变成 1.5 倍。':amount<2?'低于半最大速度，曲线还很陡。':'浓度继续提高，曲线变平，速度逐渐接近 100。';
+      speed.querySelector('output span').textContent=why;
+      speed.querySelector('svg').setAttribute('aria-label',`[S] 为 ${amount} μM，初速度约为每分钟 ${label} 单位。蓝圈是 (2, 50)。`);
+    }
+    input.addEventListener('input',()=>{amount=Number(input.value);drawRate();save('rate-curve');});
+    drawBarrier();drawRate();
+    const sync=()=>requestAnimationFrame(drawRate);
+    window.addEventListener('pageshow',sync);
+    window.addEventListener('popstate',sync);
+    return ()=>{
+      window.removeEventListener('pageshow',sync);
+      window.removeEventListener('popstate',sync);
+    };
+  }
+  const api={types,render,mountWater,mountMembrane,mountScales,mountEnzymes};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
   if(typeof window!=='undefined')window.BIOCS_FLOWS=api;
 })();

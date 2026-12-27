@@ -4,7 +4,7 @@ window.BIOCS_DATA_LENS = {
   b01:['仪器记录切片上的颜色和位置，软件再识别细胞。','按细胞记录有 12 行，按患者记录只有 P01 一行。','想比较患者时，先按患者编号核对人数。',['gdcDoc'],'data-lab.html#join'],
   b02:['蛋白结合、酶反应等在特定温度、盐和 pH 下测量。','实验记录的浓度、体积和 pH 是数据生成条件。','同一序列在不同条件下的读数不可盲目合并。',['os2','osEnzyme'],null],
   b03:['核酸、蛋白、脂质和糖需要不同检测方法。','RNA count、肽段强度、脂质峰是不同物理量。','某基因 RNA 高，不代表蛋白结构或活性已知。',['osProtein','pride'],'foundations-lab.html#sequence'],
-  b04:['反应试验测单位时间底物消耗或产物生成。','酶活性是速率；蛋白丰度是量；RNA count 是另一层读数。','通路基因集富集不等于直接测到代谢通量。',['assayEnzyme','reactome'],null],
+  b04:['每分钟生成多少产物，描述的是给定条件下的反应速率。','RNA Count 记录测序读数，蛋白丰度反映蛋白有多少，酶活性描述催化能力。','通路相关基因的信号升高，单凭这一点还推不出细胞内的代谢通量。',['assayEnzyme','reactome'],null],
   b05:['接下来的实验换成两个各自只出现在一类细胞里的 Marker。看一看，只改比例会怎样。','一个 bulk 样本混合多类细胞；一个 tile 只是切片的一块。','很多 tile 或细胞不等于很多独立患者。',['gdcDoc','tcia'],'foundations-lab.html#mixture'],
 
   g01:['测序仪读出短核酸片段及其质量信号。','FASTQ 记录单链 read；VCF 的 REF/ALT 依赖参考方向。','交换正负链或遗漏 build，会误解序列和变异。',['hts','gdcVCF'],'data-lab.html#coordinate'],

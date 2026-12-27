@@ -30,6 +30,7 @@ window.BIOCS_SOURCES = {
   osEukCell:['OpenStax Biology 2e · Eukaryotic Cells','https://openstax.org/books/biology-2e/pages/4-3-eukaryotic-cells'],
   osCellScale:['OpenStax Biology 2e · Studying Cells','https://openstax.org/books/biology-2e/pages/4-1-studying-cells'],
   os5:['OpenStax Biology 2e · Plasma Membranes','https://openstax.org/books/biology-2e/pages/5-introduction'],
+  osATP:['OpenStax Biology 2e · ATP','https://openstax.org/books/biology-2e/pages/6-4-atp-adenosine-triphosphate'],
   os6:['OpenStax Biology 2e · Metabolism','https://openstax.org/books/biology-2e/pages/6-introduction'],
   os9:['OpenStax Biology 2e · Cell Communication','https://openstax.org/books/biology-2e/pages/9-introduction'],
   os10:['OpenStax Biology 2e · Cell Reproduction','https://openstax.org/books/biology-2e/pages/10-introduction'],
