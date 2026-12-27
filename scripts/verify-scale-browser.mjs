@@ -47,6 +47,10 @@ try {
     }
     await input.press('ArrowLeft');
     await go('.book-brand');
+    // press() can fire on the hidden placeholder before the home scripts
+    // have attached a destination, especially on a cold network load.
+    await one('#recent-chapter').waitFor();
+    assert.match(await one('#recent-chapter').getAttribute('href'),/focus=cell-ruler#b05/);
     await go('#recent-chapter');
     await at('cell-ruler');
     await check(9);
@@ -57,6 +61,7 @@ try {
       await sample(i);
     }
     await go('.book-brand');
+    await one('#recent-chapter').waitFor();
     assert.match(await one('#recent-chapter').innerText(),/比较样本/);
     await go('#recent-chapter');
     for(let i=0;i<2;i++){
