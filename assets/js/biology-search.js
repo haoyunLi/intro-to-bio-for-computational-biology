@@ -107,6 +107,8 @@
     ...['donor MAE','spot MAE','跨 donor 泛化','供体等权','按患者平均','HEST MAE','HEST','HEST-1k'].map(q => [normalize(q),'donor'])
   ]);
   const paperPart = query => paperParts.get(normalize(query));
+  const instanceTerms = ["Panoptic Quality","PQ","Foreground Dice","Dice","实例分割","instance segmentation","过分割","欠分割","oversegmentation","undersegmentation","分割评估","分割指标","分割 Dice","分割 IoU","实例匹配","合并与拆分","细胞分割评估"];
+  const isInstances = query => instanceTerms.some(term=>normalize(term)===normalize(query));
   const coverageTerms = ['Risk–Coverage','Selective Risk','拒答阈值','拒答率','边界覆盖率','风险覆盖率'];
   const isCoverage = query => coverageTerms.some(term => normalize(term)===normalize(query));
   const starters = {
@@ -125,7 +127,7 @@
     sc16:['批次校正','batch correction','整合','Harmony'],
     sc17:['Open-set annotation','Unknown','Reference mapping','拒绝注释','拒绝标注','参考映射','参考图谱映射','未知细胞类型','标签转移','label transfer','Q-near','Q-far'],
     sc19:['拟时序','pseudotime'],
-    sp03:['CSGO','Mesmer','全细胞分割','完整细胞分割','细胞边界','whole-cell segmentation','cell mask','细胞膜分割','TissueNet','Cellpose','转录本分配','细胞分割','segmentation'],
+    sp03:[...instanceTerms,'CSGO','Mesmer','全细胞分割','完整细胞分割','细胞边界','whole-cell segmentation','cell mask','细胞膜分割','TissueNet','Cellpose','转录本分配','细胞分割','segmentation'],
     sp04:['空间图','空间建图','Spatial graph','图神经网络','GNN'],
     sp07:['空间通讯','空间细胞通讯'],
     d01:['批次效应','batch effect','实验设计','生物学重复'],
@@ -243,5 +245,5 @@
     }
     host.append(hints);
   }
-  root.BIOCS_SEARCH = { matches, normalize, chapterIndex, modelLink, searchHints, paperPart, isCoverage };
+  root.BIOCS_SEARCH = { matches, normalize, chapterIndex, modelLink, searchHints, paperPart, isCoverage, isInstances };
 })(typeof window !== 'undefined' ? window : globalThis);

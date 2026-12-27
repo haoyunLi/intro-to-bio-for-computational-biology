@@ -36,6 +36,8 @@
   }
   let review, response, disposePractice;
   function chapterPractice(id) {
+    if (id==='sp03' && window.BIOCS_INSTANCES)
+      return {section:'instances', title:'instances-title', className:'pq-lab', label:'实例匹配 PQ', mount:host=>window.BIOCS_INSTANCES.mountInstances(host,'bio',rememberChapter)};
     if (id==='sp08' && window.BIOCS_COVERAGE)
       return {section:'coverage', title:'rc-title', className:'rc-lab', label:'拒答阈值', mount:host=>window.BIOCS_COVERAGE.mountCoverage(host,'bio')};
     if (id==='sc17' && window.BIOCS_REFERENCE)
@@ -43,7 +45,8 @@
   }
   const currentSection = () => history.state?.readingSection || '';
   const designSection = section => /^design-(quiz|evidence|q-[123])$/.test(section);
-  const canResume = (section,id) => (!!section && section===chapterPractice(id)?.section) || (id==='sc17' && section==='reference-transfer') || (id==='d01' && designSection(section)) || ['chapter-check','composition','bin-counts','batch-design-exercise','chapter-method-link','chapter-regulation-link','chapter-omics-link','chapter-paper-link'].includes(section)
+  const instancePart = section => ['instances-pairs','instances-rna','instances-quiz'].includes(section);
+  const canResume = (section,id) => (id==='sp03' && instancePart(section)) || (!!section && section===chapterPractice(id)?.section) || (id==='sc17' && section==='reference-transfer') || (id==='d01' && designSection(section)) || ['chapter-check','composition','bin-counts','batch-design-exercise','chapter-method-link','chapter-regulation-link','chapter-omics-link','chapter-paper-link'].includes(section)
     || (typeof section==='string' && section.startsWith('step-'+id+'-') && /^step-[a-z0-9]+-\d+$/.test(section));
   const resumingFromExperiment = readingParams.get('focus') === 'methods';
   chapterSearch.value = history.state?.chapterSearch ?? readingParams.get('q') ?? '';
@@ -336,7 +339,7 @@
       });
       // On reload Chrome may replay a stale pixel offset after pageshow. Wait
       // for that restoration only for explicit review anchors, never on bfcache.
-      if (!scroll && (evidence || section==='reference-transfer' || section===interactive?.section || section===figureStep || section==='chapter-check' || designSection(section)) && document.readyState!=='complete') {
+      if (!scroll && (evidence || instancePart(section) || section==='reference-transfer' || section===interactive?.section || section===figureStep || section==='chapter-check' || designSection(section)) && document.readyState!=='complete') {
         window.addEventListener('pageshow',resume,{once:true});
       } else resume();
     } else if (scroll) { $('#chapter').focus({preventScroll:true}); window.scrollTo({top:0,behavior:'instant'}); }
@@ -531,7 +534,7 @@
     }
   }
   $('#chapter-body').addEventListener('focusin',e=>{
-    const section=e.target.closest('#chapter-check,#composition,#bin-counts,#coverage,#reference,#reference-transfer,#batch-design-exercise,#design-quiz,#design-evidence,.design-questions fieldset');
+    const section=e.target.closest('#chapter-check,#composition,#bin-counts,#coverage,#instances,#instances-pairs,#instances-rna,#instances-quiz,#reference,#reference-transfer,#batch-design-exercise,#design-quiz,#design-evidence,.design-questions fieldset');
     if (section && currentSection()!==section.id) rememberChapter(section.id);
   });
   $('#book-toc').addEventListener('click', e => {

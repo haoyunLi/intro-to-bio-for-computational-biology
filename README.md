@@ -39,6 +39,8 @@
 
 [Reference mapping 实验](https://haoyunli.github.io/intro-to-bio-for-computational-biology/textbook.html?focus=reference#sc17)。调整同一对参考标签的距离，观察相对分数相同的两个细胞为何只有一个通过筛选。
 
+[实例匹配与 Panoptic Quality](https://haoyunli.github.io/intro-to-bio-for-computational-biology/textbook.html?focus=instances#sp03)。移动 6 个像素之间的分界，分别检查前景 Dice、逐对 IoU、对象配对和 RNA 计数。
+
 [Risk–Coverage 练习](https://haoyunli.github.io/intro-to-bio-for-computational-biology/textbook.html?focus=coverage#sp08)。用同一批 10 个预测，改变拒答阈值，再交换 1 号和 10 号的分数。比较内部和边界各有多少点进入了评分。
 
 [比较两种 MAE](https://haoyunli.github.io/intro-to-bio-for-computational-biology/paper-lab.html?case=omiclip&part=donor)。把 10 个 spot 分给两位 donor，看看按 spot 和按 donor 选出的模型为何不同。再加入训练见过的 donor，判断结论能否成立。
@@ -86,6 +88,7 @@ node scripts/verify-pairing-browser.mjs http://localhost:5176/
 node scripts/verify-donor-browser.mjs http://localhost:5176/
 node scripts/verify-paper-threshold-browser.mjs http://localhost:5176/
 node scripts/verify-reference-browser.mjs http://localhost:5176/
+node scripts/verify-instances-browser.mjs http://localhost:5176/
 node scripts/verify-coverage-browser.mjs http://localhost:5176/
 node scripts/verify-paper-resume-browser.mjs http://localhost:5176/
 node scripts/verify-paper-history-browser.mjs http://localhost:5176/ http://localhost:4173/
