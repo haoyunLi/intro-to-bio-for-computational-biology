@@ -123,6 +123,7 @@
     sc12:['scDesign3','模拟单细胞'],
     sc14:['双细胞','doublet'],
     sc16:['批次校正','batch correction','整合','Harmony'],
+    sc17:['Open-set annotation','Unknown','Reference mapping','拒绝注释','拒绝标注','参考映射','参考图谱映射','未知细胞类型','标签转移','label transfer','Q-near','Q-far'],
     sc19:['拟时序','pseudotime'],
     sp03:['CSGO','Mesmer','全细胞分割','完整细胞分割','细胞边界','whole-cell segmentation','cell mask','细胞膜分割','TissueNet','Cellpose','转录本分配','细胞分割','segmentation'],
     sp04:['空间图','空间建图','Spatial graph','图神经网络','GNN'],

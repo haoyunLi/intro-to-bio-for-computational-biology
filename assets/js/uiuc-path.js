@@ -133,6 +133,8 @@
   }
   function firstAction(chapter,query) {
     const nav=window.BIOCS_CHAPTER_NAV;
+    if (chapter.id === 'sc17')
+      return ['比距离','textbook.html?'+new URLSearchParams({q:query,focus:'reference'})+'#sc17'];
     if (chapter.id === 'sp08' && window.BIOCS_SEARCH.isCoverage?.(query))
       return ['调阈值','textbook.html?'+new URLSearchParams({q:query,focus:'coverage'})+'#sp08'];
     const part = chapter.id === 'sp08' && window.BIOCS_SEARCH.paperPart?.(query);

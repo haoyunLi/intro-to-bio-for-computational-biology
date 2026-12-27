@@ -37,6 +37,8 @@
 
 在同一标签页回到首页，点「接着算」可回到上次操作的练习。即使同时展开几个问题，也会优先定位到最后用过的控件。
 
+[Reference mapping 实验](https://haoyunli.github.io/intro-to-bio-for-computational-biology/textbook.html?focus=reference#sc17)。调整同一对参考标签的距离，观察相对分数相同的两个细胞为何只有一个通过筛选。
+
 [Risk–Coverage 练习](https://haoyunli.github.io/intro-to-bio-for-computational-biology/textbook.html?focus=coverage#sp08)。用同一批 10 个预测，改变拒答阈值，再交换 1 号和 10 号的分数。比较内部和边界各有多少点进入了评分。
 
 [比较两种 MAE](https://haoyunli.github.io/intro-to-bio-for-computational-biology/paper-lab.html?case=omiclip&part=donor)。把 10 个 spot 分给两位 donor，看看按 spot 和按 donor 选出的模型为何不同。再加入训练见过的 donor，判断结论能否成立。
@@ -83,6 +85,7 @@ node scripts/check.mjs
 node scripts/verify-pairing-browser.mjs http://localhost:5176/
 node scripts/verify-donor-browser.mjs http://localhost:5176/
 node scripts/verify-paper-threshold-browser.mjs http://localhost:5176/
+node scripts/verify-reference-browser.mjs http://localhost:5176/
 node scripts/verify-coverage-browser.mjs http://localhost:5176/
 node scripts/verify-paper-resume-browser.mjs http://localhost:5176/
 node scripts/verify-paper-history-browser.mjs http://localhost:5176/ http://localhost:4173/
