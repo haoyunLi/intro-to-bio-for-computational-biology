@@ -282,3 +282,13 @@
   .strand-demo [data-marker] {transition:x .28s,y .28s,height .28s}
   .strand-demo svg g {transition:opacity .2s}
 }
+
+.length-demo {scroll-margin-top:80px;max-width:475px}
+.length-demo [role=group] {display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:10px 0 15px}
+.length-demo button {padding:4px 2px;margin:0;color:#17446c;background:white;border:1px solid #9cb1bf}
+.length-demo button:hover,.length-demo button[aria-pressed=true] {background:#164770;color:white}
+.length-demo [role=status] {min-height:7em;margin-top:8px;font-variant-numeric:tabular-nums}
+.length-demo [role=status] b {display:block;font-size:16px;margin-bottom:4px}
+@media(prefers-reduced-motion:no-preference) {
+  .length-demo [data-length-frame] {transition:x .22s,y .22s,width .22s,height .22s}
+}

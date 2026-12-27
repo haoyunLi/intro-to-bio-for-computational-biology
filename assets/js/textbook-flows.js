@@ -767,7 +767,71 @@
     }));
     draw();
   }
-  const api={types,render,mountStrands,mountWater,mountMembrane,mountScales,mountEnzymes,mountTransport};
+  function mountLengths(remember) {
+    const host=document.querySelector('[data-gene-length]');
+    if(!host) return;
+    const key='biocs-g02-length-v1';
+    let part=0;
+    try{
+      const saved=JSON.parse(sessionStorage.getItem(key));
+      if(Number.isInteger(saved)&&saved>=0&&saved<=2) part=saved;
+    } catch (_) {}
+    // Fixed, illustrative transcript. Intervals use inclusive coordinates.
+    const exons=[[100,109],[200,209]];
+    const span=exons[1][1]-exons[0][0]+1;
+    const length=exons.reduce((n,[a,b])=>n+b-a+1,0);
+    const utr=4,cds=length-2*utr;
+    const rows=[
+      ['DNA','基因组跨度',span+' bp','209 − 100 + 1 = '+span+' bp','坐标从 1 开始，两端都算。中间的 90 bp 也在这段 DNA 里。'],
+      ['RNA','成熟转录本',length+' nt','10 + 10 = '+length+' nt','剪接后保留两个 Exon。灰色间隔没有进入成熟 RNA，蓝色和绿色都要数。'],
+      ['CDS','编码部分',cds+' nt','20 − 4 − 4 = '+cds+' nt','两端各有 4 nt 的 UTR。它们留在 RNA 中，但这里数的是中间绿色的编码区。']
+    ];
+    host.innerHTML=`<figure class="water-demo length-demo" id="gene-length" tabindex="-1">
+      <figcaption>同一个例子，三种长度从哪儿来？</figcaption>
+      <div role="group" aria-label="选择要数的部分">${rows.map(r=>`<button type="button">${r[0]}</button>`).join('')}</div>
+      <svg viewBox="0 0 312 230" role="img" fill="#173957" font-size="16">
+        <text x="8" y="17">DNA 坐标</text><text x="304" y="17" text-anchor="end">100 至 209</text>
+        <text x="24" y="44">100–109</text><text x="288" y="44" text-anchor="end">200–209</text>
+        <rect x="48" y="59" width="216" height="18" fill="#d3dbe3"/>
+        <text x="156" y="73" text-anchor="middle" font-size="14">Intron · 90 bp</text>
+        <g fill="#20558c"><rect x="24" y="54" width="24" height="28"/><rect x="264" y="54" width="24" height="28"/></g>
+        <path d="M36 87L92 127M276 87L220 127" stroke="#698199" stroke-dasharray="5 4" fill="none" stroke-width="2"/>
+        <text x="156" y="112" text-anchor="middle">剪接后放大</text>
+        <rect x="26" y="134" width="260" height="34" fill="#18558b"/>
+        <rect x="78" y="134" width="156" height="34" fill="#0d675d"/>
+        <g fill="white" font-size="15" text-anchor="middle">
+          <text x="52" y="156">UTR</text><text x="114" y="156">CDS</text>
+          <text x="198" y="156">CDS</text><text x="260" y="156">UTR</text>
+        </g>
+        <path d="M156 134V168" stroke="white" stroke-width="2.5"/>
+        <g text-anchor="middle" font-size="15">
+          <text x="52" y="191">4</text><text x="117" y="191">6</text>
+          <text x="195" y="191">6</text><text x="260" y="191">4</text>
+          <text x="91" y="218">Exon 1 · 10 nt</text><text x="221" y="218">Exon 2 · 10 nt</text>
+        </g>
+        <rect data-length-frame rx="4" fill="none" stroke="#b44811" stroke-width="3"/>
+      </svg>
+      <div role="status" aria-atomic="true"><b></b><span></span></div>
+    </figure>`;
+    const one=q=>host.querySelector(q);
+    const choices=host.querySelectorAll('button');
+    function draw(){
+      const [,label,number,formula,detail]=rows[part];
+      choices.forEach((el,i)=>el.setAttribute('aria-pressed',String(i===part)));
+      const box=[[19,49,274,38],[21,129,270,44],[73,129,166,44]][part];
+      ['x','y','width','height'].forEach((a,i)=>one('[data-length-frame]').setAttribute(a,box[i]));
+      one('svg').setAttribute('aria-label',`橙框标出${label}，共 ${number}。上图为两个 Exon 和中间的 Intron，下图为拼接后放大的 RNA。`);
+      one('b').textContent=label+'　'+formula;
+      one('[role=status] span').textContent=detail;
+    }
+    choices.forEach((b,i)=>b.addEventListener('click',()=>{
+      part=i;draw();
+      try{sessionStorage.setItem(key,JSON.stringify(part));}catch(_){}
+      remember('gene-length');
+    }));
+    draw();
+  }
+  const api={types,render,mountLengths,mountStrands,mountWater,mountMembrane,mountScales,mountEnzymes,mountTransport};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
   if(typeof window!=='undefined')window.BIOCS_FLOWS=api;
 })();
