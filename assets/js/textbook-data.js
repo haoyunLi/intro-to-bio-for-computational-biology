@@ -43,6 +43,7 @@ window.BIOCS_SOURCES = {
   osLinkage:['OpenStax Biology 2e · Genetic Linkage','https://openstax.org/books/biology-2e/pages/13-1-chromosomal-theory-and-genetic-linkage'],
   os14:['OpenStax Biology 2e · DNA Structure and Function','https://openstax.org/books/biology-2e/pages/14-introduction'],
   osReplication:['OpenStax Biology 2e · DNA Replication','https://openstax.org/books/biology-2e/pages/14-5-dna-replication-in-eukaryotes'],
+  osDNARepair:['OpenStax Biology 2e · DNA Repair','https://openstax.org/books/biology-2e/pages/14-6-dna-repair'],
   osFork:['OpenStax Biology 2e · Replication Fork','https://openstax.org/books/biology-2e/pages/14-4-dna-replication-in-prokaryotes'],
   os15:['OpenStax Biology 2e · Genes and Proteins','https://openstax.org/books/biology-2e/pages/15-introduction'],
   os16:['OpenStax Biology 2e · Gene Expression','https://openstax.org/books/biology-2e/pages/16-introduction'],

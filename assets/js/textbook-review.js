@@ -50,6 +50,7 @@
 
   // Anchor a reading prompt to the actual worked section, not a keyword score.
   const cues = {
+    m01: [1,'先看复制叉往哪边走，再看两个绿色箭头。哪条新链能一直跟上它？'],
     g02: [2,'找出例子中的 G。从 0 和从 1 开始编号，各自得到哪个数字？'],
     g01: [2,'先找下链的 5′ 端。你写下的第一个字母，是离这一端最近的那个吗？'],
     c01: [1,'把 O₂ 和 Na⁺ 并排看。它们都很小，哪一个需要亲水的通路？'],

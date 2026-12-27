@@ -292,3 +292,14 @@
 @media(prefers-reduced-motion:no-preference) {
   .length-demo [data-length-frame] {transition:x .22s,y .22s,width .22s,height .22s}
 }
+
+.copy-pair,.fork-reading {max-width:490px;margin:20px auto;color:#163d66}
+.copy-pair figcaption {font-weight:700;text-align:center}
+.copy-before,.copy-after>div {display:grid;gap:4px;text-align:center;font-size:15px}
+.copy-before {width:48%;margin:14px auto}
+.copy-after {display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}
+.copy-pair b {background:#1a548a;color:white;padding:4px}
+.copy-pair b.fresh {background:#dcf4ea;color:#075548;border:1px solid #428373}
+.copy-pair summary {min-height:44px;cursor:pointer;color:#154b86}
+.fork-reading svg {width:100%;max-width:420px;display:block;margin:auto}
+.fork-reading figcaption {font-size:14px;color:#3d556f}
