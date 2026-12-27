@@ -16,6 +16,8 @@ window.BIOCS_SOURCES = {
   osAdaptiveImmune:['OpenStax Biology 2e · Adaptive Immune Response','https://openstax.org/books/biology-2e/pages/42-2-adaptive-immune-response'],
   nhGWAS:['NHGRI · Genome-Wide Association Studies','https://www.genome.gov/genetics-glossary/Genome-Wide-Association-Studies-GWAS'],
   os1:['OpenStax Biology 2e · Science of Biology','https://openstax.org/books/biology-2e/pages/1-1-the-science-of-biology'],
+  osWater:['OpenStax Biology 2e · Water','https://openstax.org/books/biology-2e/pages/2-2-water'],
+  nistPH:['NBS · pH Standards, p. 395 (PDF)','https://nvlpubs.nist.gov/nistpubs/jres/089/jresv89n5p395_A1b.pdf#page=1'],
   os2:['OpenStax Biology 2e · Chemistry of Life','https://openstax.org/books/biology-2e/pages/2-introduction'],
   os3:['OpenStax Biology 2e · Biological Macromolecules','https://openstax.org/books/biology-2e/pages/3-introduction'],
   osNucleic:['OpenStax Biology 2e · Nucleic Acids','https://openstax.org/books/biology-2e/pages/3-5-nucleic-acids'],

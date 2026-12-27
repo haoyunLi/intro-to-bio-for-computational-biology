@@ -222,7 +222,82 @@
     const note=notes[chapter.id]||(sequential?'所示过程或工作流的顺序概览；省略的分支、循环与适用条件见正文。':type==='parallel'?'并列要素或类型，布局不规定先后；细节与限制见正文。':'关联概念概览；布局不规定先后或单一路径，具体关系与分支见正文。');
     return `<figure class="concept-figure"${scales?' id="observation-scales" tabindex="-1"':''}><div class="concept-flow concept-flow-${type}${scales?' observation-scales':''}" data-flow-type="${type}" role="img" aria-label="${escape(label+'：'+summary)}">${boxes}</div><figcaption>原创概念图 · ${escape(note)} 依据本章来源。</figcaption></figure>`;
   }
-  const api={types,render};
+  // Both diagrams stay beside the paragraph that introduces the concept.
+  function mountWater(remember) {
+    const pair = document.querySelector('[data-water-pair]');
+    const acid = document.querySelector('[data-water-ph]');
+    if (!pair || !acid) return;
+    const key = 'biocs-water-v1';
+    let split = false, ph = 6;
+    try {
+      const saved = JSON.parse(sessionStorage.getItem(key));
+      split = saved?.split === true;
+      if (Number.isInteger(saved?.ph) && saved.ph >= 5 && saved.ph <= 9) ph = saved.ph;
+    } catch (_) {}
+    function save(step) {
+      try { sessionStorage.setItem(key,JSON.stringify({split,ph})); } catch (_) {}
+      remember('step-b02-'+step);
+    }
+    function atom(symbol,x,y,dx,dy) {
+      const oxygen=symbol==='O';
+      return `<g transform="translate(${x} ${y})">
+        <circle r="${oxygen?21:15}" fill="${oxygen?'#174c85':'#def0ed'}" stroke="${oxygen?'#174c85':'#1a7068'}" stroke-width="1.5"/>
+        <text y="6" font-size="17" fill="${oxygen?'white':'#105753'}">${symbol}</text>
+        <text x="${dx}" y="${dy}" font-size="15" fill="#284760">${oxygen?'δ−':'δ+'}</text>
+      </g>`;
+    }
+    pair.innerHTML=`<figure class="water-demo">
+      <figcaption>两个水分子之间，哪条线会消失？</figcaption>
+      <svg viewBox="0 0 300 185" role="img" text-anchor="middle" font-weight="600">
+        <path class="h-link" d="M128 96H174" stroke="#b54b11" stroke-dasharray="5 4" stroke-width="3"/>
+        <g class="water-left">
+          <path d="M48 46L61 96H113" fill="none" stroke="#174c85" stroke-width="4"/>
+          ${atom('O',61,96,0,39)}${atom('H',48,46,0,-23)}${atom('H',113,96,0,-24)}
+        </g>
+        <g class="water-right">
+          <path d="M227 55L195 96L227 137" fill="none" stroke="#174c85" stroke-width="4"/>
+          ${atom('O',195,96,0,-30)}${atom('H',227,55,18,-19)}${atom('H',227,137,18,31)}
+        </g>
+      </svg>
+      <div class="water-legend"><span>共价键 · 分子内</span><span>氢键 · 分子间</span></div>
+      <button type="button" data-separate></button>
+      <div role="status"></div>
+    </figure>`;
+    const toggle=pair.querySelector('button');
+    function drawPair() {
+      pair.classList.toggle('separated',split);
+      toggle.textContent=split?'让两个分子靠近':'拉开两个分子';
+      const state=split?'拉开后，虚线消失。4 条 O–H 共价键都还在，仍是两个完整的水分子。':'图中有 4 条实线。虚线表示氢键（Hydrogen bond），左侧的 H 与右侧的 O 相互吸引。';
+      pair.querySelector('svg').setAttribute('aria-label','每个水分子含一个偏负的氧和两个偏正的氢。'+state);
+      pair.querySelector('[role=status]').textContent=state;
+    }
+    toggle.addEventListener('click',()=>{ split=!split; drawPair(); save(2); });
+    const stops=[5,6,7,8,9];
+    const ratio=n=>n<=7?String(10**(7-n)):'1/'+10**(n-7);
+    acid.innerHTML=`<figure class="water-demo">
+      <figcaption>把 pH 7 时的氢离子活度定为 1</figcaption>
+      <label for="water-ph">当前 pH <b></b></label>
+      <input type="range" id="water-ph" min="5" max="9" step="1" autocomplete="off">
+      <div class="ph-scale" aria-hidden="true">${stops.map(n=>`<span>${n}<b>${ratio(n)}×</b></span>`).join('')}</div>
+      <output for="water-ph"></output>
+    </figure>`;
+    const slider=acid.querySelector('input');
+    function drawPH() {
+      slider.value=String(ph);
+      acid.querySelector('label b').textContent=String(ph);
+      acid.querySelectorAll('.ph-scale span').forEach((item,i)=>item.classList.toggle('chosen',stops[i]===ph));
+      const delta=7-ph;
+      const change=delta===0?'正好在参照点。':(delta>0?'降低 ':'升高 ')+Math.abs(delta)+' 格，每格'+(delta>0?'乘':'除以')+' 10。';
+      const by=delta>0?' × 10':' ÷ 10';
+      acid.querySelector('output').textContent=change+'氢离子活度比为 1'+by.repeat(Math.abs(delta))+(delta?' = '+ratio(ph):'')+'。';
+    }
+    slider.addEventListener('input',()=>{ ph=slider.valueAsNumber; drawPH(); save(3); });
+    function sync() { drawPair(); drawPH(); }
+    sync();
+    window.addEventListener('pageshow',sync);
+    return ()=>window.removeEventListener('pageshow',sync);
+  }
+  const api={types,render,mountWater};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
   if(typeof window!=='undefined')window.BIOCS_FLOWS=api;
 })();

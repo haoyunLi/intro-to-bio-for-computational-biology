@@ -62,3 +62,56 @@
   .chapter-story-map ol{grid-template-columns:1fr}
   .book-term-line{grid-template-columns:1fr;gap:2px}
 }
+
+.water-demo {
+  max-width: 570px;
+  margin: 22px auto;
+  padding: 18px 0;
+  border-block: 1px solid #c7d2d8;
+  color: #173e60;
+  font-size: 15px;
+  line-height: 1.65;
+  font-variant-numeric: tabular-nums;
+}
+.water-demo figcaption {font-size: 16px; font-weight: 700; text-align: center}
+.water-demo svg {display: block; margin: 4px auto; width: min(100%, 390px); height: auto}
+.water-legend {display: flex; justify-content: center; flex-wrap: wrap; gap: 4px 18px; font-size: 14px}
+.water-legend span::before {
+  content: "";
+  display: inline-block;
+  width: 22px;
+  border-top: 3px solid #174c85;
+  vertical-align: middle;
+  margin-right: 6px;
+}
+.water-legend span + span::before {border-top: 3px dashed #b54b11}
+.water-demo button {
+  display: block;
+  margin: 14px auto;
+  min-height: 44px;
+  padding: 8px 16px;
+  color: #fff;
+  font: inherit;
+  font-weight: 600;
+  background: #174c85;
+  border: 0;
+  border-radius: 4px;
+  cursor: pointer;
+}
+.water-demo button:hover {background: #10345b}
+.water-demo :focus-visible {outline: 3px solid #c95117; outline-offset: 3px}
+.separated .water-left {transform: translateX(-24px)}
+.separated .water-right {transform: translateX(29px)}
+.separated .h-link {opacity: 0}
+@media (prefers-reduced-motion: no-preference) {
+  .water-left,.water-right {transition: transform .4s ease}
+  .water-demo .h-link {transition: opacity .16s .25s}
+  .separated .h-link {transition-delay: 0s}
+}
+.water-demo label {display: block; font-size: 16px; margin-top: 12px}
+.water-demo input {display: block; width: calc(80% + 16px); height: 44px; margin: 0 auto; accent-color: #174c85}
+.ph-scale {display: grid; grid-template-columns: repeat(5,1fr); text-align: center; gap: 1px; color: #38556e}
+.ph-scale span {padding: 3px 0; border-top: 2px solid #b6cbd9}
+.ph-scale b {display: block; font-size: 14px}
+.ph-scale .chosen {border-top-color: #174c85; background: #e1edf9; font-weight: 700; color: #10345b}
+.water-demo output {display: block; min-height: 3.3em; margin-top: 12px}
