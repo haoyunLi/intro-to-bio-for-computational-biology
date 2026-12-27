@@ -395,7 +395,92 @@
     zoom.addEventListener('click',()=>{whole=!whole;update();});
     draw();
   }
-  const api={types,render,mountWater,mountMembrane};
+  function mountScales(remember) {
+    const scale=document.querySelector('[data-scale-bar]');
+    const bulk=document.querySelector('[data-bulk-puzzle]');
+    if (!scale || !bulk) return;
+    const key='biocs-b05-scales-v1';
+    const samples=[
+      {label:'A · 起点',tumor:90,signal:10,why:'每个圆或方块代表 10 个细胞。先数图形，再看每个细胞贡献多少。'},
+      {label:'B · 改比例',tumor:50,signal:10,why:'单个细胞的指标不变。免疫细胞从 10 个增至 50 个，平均值从 19 升到 55。'},
+      {label:'C · 改表达',tumor:90,signal:50,why:'两类细胞的数量和 A 一样。只把每个肿瘤细胞的指标从 10 调到 50，平均也达到 55。'}
+    ];
+    let length=40,selected=0;
+    try {
+      const saved=JSON.parse(sessionStorage.getItem(key));
+      if (Number.isInteger(saved?.length) && saved.length>=8 && saved.length<=80 && saved.length%8===0) length=saved.length;
+      if (Number.isInteger(saved?.selected) && samples[saved.selected]) selected=saved.selected;
+    } catch (_) {}
+    function save(section) {
+      try {sessionStorage.setItem(key,JSON.stringify({length,selected}));} catch (_) {}
+      remember(section);
+    }
+    const ten=draw=>Array.from({length:10},(_,i)=>draw(i)).join('');
+    scale.innerHTML=`<figure id="cell-ruler" tabindex="-1" class="water-demo b05-demo">
+      <figcaption>80 μm 能排下几个红细胞的直径？</figcaption>
+      <div>假设每个直径是 8 μm。拖动标尺，看看它会覆盖多长的一排。</div>
+      <svg viewBox="0 0 280 99" aria-hidden="true">
+        ${ten(i=>`<g transform="translate(${23+i*26} 30)"><circle r="12.5" fill="#f9e3dc" stroke="#a64c37"/><circle r="6" fill="none" stroke="#ce7b63"/></g>`)}
+        <path d="M10 53h260" stroke="#b7cbd1"/>
+        ${ten(i=>`<path d="M${10+i*26} 49v8" stroke="#507080"/>`)}
+        <path d="M270 49v8" stroke="#507080"/>
+        <path data-measure stroke="#145682" stroke-width="3" fill="none"/>
+        <text x="10" y="87">0</text><text x="270" y="87" text-anchor="end">80 μm</text>
+      </svg>
+      <label for="ruler-length">标尺长度 <strong></strong></label>
+      <input id="ruler-length" type="range" min="8" max="80" step="8" autocomplete="off">
+      <output for="ruler-length"></output>
+    </figure>`;
+    const input=scale.querySelector('input');
+    function measure(){
+      const count=length/8;
+      input.value=String(length);
+      input.setAttribute('aria-valuetext',length+' 微米');
+      scale.querySelector('strong').textContent=length+' μm';
+      scale.querySelector('[data-measure]').setAttribute('d','M10 48v12h'+count*26+'v-12');
+      scale.querySelectorAll('svg g').forEach((g,i)=>g.style.opacity=i<count?'1':'.24');
+      scale.querySelector('output').textContent=length+' ÷ 8 = '+count+' 个直径。这是长度换算。实际图像里有多少细胞，还要看它们的位置和边界。';
+    }
+    input.addEventListener('input',()=>{length=Number(input.value);measure();save('cell-ruler');});
+    bulk.innerHTML=`<figure id="bulk-mean" tabindex="-1" class="water-demo b05-demo">
+      <figcaption>从 19 到 55，哪一项变了？</figcaption>
+      <div role="group" aria-label="对比三份模拟样本">
+        ${samples.map(s=>`<button type="button">${s.label}</button>`).join('')}
+      </div>
+      <div data-units aria-hidden="true">${ten(()=>'<i></i>')}</div>
+      <div>每个图形代表 10 个细胞</div>
+      <div class="bulk-counts"><span>细胞类型</span><span>数量</span><span>每个的指标</span>
+        <b>● 肿瘤</b><b></b><b></b><b>■ 免疫</b><b></b><b>100</b>
+      </div>
+      <div role="status" aria-atomic="true"><strong></strong><div></div></div>
+    </figure>`;
+    const buttons=bulk.querySelectorAll('button');
+    function compare(){
+      const {tumor,signal,why}=samples[selected];
+      const immune=100-tumor;
+      buttons.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===selected)));
+      bulk.querySelectorAll('i').forEach((g,i)=>g.classList.toggle('immune',i>=tumor/10));
+      const counts=bulk.querySelectorAll('.bulk-counts b');
+      counts[1].textContent=tumor;
+      counts[2].textContent=signal;
+      counts[4].textContent=immune;
+      const mean=(tumor*signal+immune*100)/100;
+      bulk.querySelector('[role=status] strong').textContent=`(${tumor}×${signal} + ${immune}×100) ÷ 100 = ${mean}`;
+      bulk.querySelector('[role=status] div').textContent=why;
+    }
+    buttons.forEach((b,i)=>b.addEventListener('click',()=>{selected=i;compare();save('bulk-mean');}));
+    function paint(){measure();compare();}
+    paint();
+    // A browser can restore native form values after navigating back.
+    const sync=()=>requestAnimationFrame(paint);
+    window.addEventListener('pageshow',sync);
+    window.addEventListener('popstate',sync);
+    return ()=>{
+      window.removeEventListener('pageshow',sync);
+      window.removeEventListener('popstate',sync);
+    };
+  }
+  const api={types,render,mountWater,mountMembrane,mountScales};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
   if(typeof window!=='undefined')window.BIOCS_FLOWS=api;
 })();

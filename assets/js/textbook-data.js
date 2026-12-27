@@ -27,6 +27,7 @@ window.BIOCS_SOURCES = {
   osProtein:['OpenStax Biology 2e · Proteins','https://openstax.org/books/biology-2e/pages/3-4-proteins'],
   osEnzyme:['OpenStax Biology 2e · Enzymes','https://openstax.org/books/biology-2e/pages/6-5-enzymes'],
   os4:['OpenStax Biology 2e · Cell Structure','https://openstax.org/books/biology-2e/pages/4-introduction'],
+  osEukCell:['OpenStax Biology 2e · Eukaryotic Cells','https://openstax.org/books/biology-2e/pages/4-3-eukaryotic-cells'],
   osCellScale:['OpenStax Biology 2e · Studying Cells','https://openstax.org/books/biology-2e/pages/4-1-studying-cells'],
   os5:['OpenStax Biology 2e · Plasma Membranes','https://openstax.org/books/biology-2e/pages/5-introduction'],
   os6:['OpenStax Biology 2e · Metabolism','https://openstax.org/books/biology-2e/pages/6-introduction'],

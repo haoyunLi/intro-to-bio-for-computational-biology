@@ -123,6 +123,8 @@
           const step=last.section.match(/^step-[a-z0-9]+-(\d+)$/);
           if (step) suffix=' · 第 '+step[1]+' 节';
           else if (last.section==='observation-scales') suffix=' · 四个尺度';
+          else if (last.section==='cell-ruler') suffix=' · 红细胞标尺';
+          else if (last.section==='bulk-mean') suffix=' · 比较样本';
           else if (last.section==='bilayer') suffix=' · 磷脂双层';
           else if (last.section==='chapter-check') suffix=' · 本章试答';
           else if (last.section==='design-quiz') suffix=' · 批次混杂题组';

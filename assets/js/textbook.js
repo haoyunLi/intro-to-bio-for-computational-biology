@@ -46,7 +46,8 @@
   const currentSection = () => history.state?.readingSection || '';
   const designSection = section => /^design-(quiz|evidence|q-[123])$/.test(section);
   const instancePart = section => ['instances-pairs','instances-rna','instances-quiz'].includes(section);
-  const canResume = (section,id) => (id==='b03' && section==='bilayer') || (id==='b01' && section==='observation-scales') || (id==='sp03' && instancePart(section)) || (!!section && section===chapterPractice(id)?.section) || (id==='sc17' && section==='reference-transfer') || (id==='d01' && designSection(section)) || ['chapter-check','composition','bin-counts','batch-design-exercise','chapter-method-link','chapter-regulation-link','chapter-omics-link','chapter-paper-link'].includes(section)
+  const scaleSection = section => section==='cell-ruler' || section==='bulk-mean';
+  const canResume = (section,id) => (id==='b05' && scaleSection(section)) || (id==='b03' && section==='bilayer') || (id==='b01' && section==='observation-scales') || (id==='sp03' && instancePart(section)) || (!!section && section===chapterPractice(id)?.section) || (id==='sc17' && section==='reference-transfer') || (id==='d01' && designSection(section)) || ['chapter-check','composition','bin-counts','batch-design-exercise','chapter-method-link','chapter-regulation-link','chapter-omics-link','chapter-paper-link'].includes(section)
     || (typeof section==='string' && section.startsWith('step-'+id+'-') && /^step-[a-z0-9]+-\d+$/.test(section));
   const resumingFromExperiment = readingParams.get('focus') === 'methods';
   chapterSearch.value = history.state?.chapterSearch ?? readingParams.get('q') ?? '';
@@ -217,8 +218,8 @@
     const includeMix=['r03','sc06','k07'].includes(chapter.id);
     const quizState = window.BIOCS_RESPONSE.load(chapter);
     const interactive = chapterPractice(chapter.id);
-    const chemistryLinks=chapter.id==='b03'?'<a href="#bilayer">拼细胞膜 ↓</a>':chapter.id==='b02'?'<a href="#step-b02-2">看水分子 ↓</a><a href="#step-b02-3">调 pH ↓</a>':'';
-    const quickLinks = regulationJumps + `<nav class="chapter-quick-links reading-jumps" aria-label="直达本章内容">${chapter.id==='b01'?'<a href="#observation-scales">看图 ↓</a>':''}<a href="#step-${escape(chapter.id)}-1">读原理 ↓</a>${chemistryLinks}${interactive?'<a href="#'+interactive.section+'">'+interactive.label+' ↓</a>':''}${chapter.id==='sc09'?'<a href="#bin-counts">分配实验 ↓</a>':''}${includeMix?'<a href="#composition">分组实验 ↓</a>':''}${chapterNav.experimentHref(chapter.id,chapter.title)?'<a href="#chapter-method-link">方法实验 ↓</a>':''}<a href="#chapter-check">${quizState ? '继续作答' : '试答本章'} ↓</a></nav>`;
+    const foundationLinks=chapter.id==='b05'?'<a href="#cell-ruler">量直径 ↓</a><a href="#bulk-mean">比样本 ↓</a>':chapter.id==='b03'?'<a href="#bilayer">拼细胞膜 ↓</a>':chapter.id==='b02'?'<a href="#step-b02-2">看水分子 ↓</a><a href="#step-b02-3">调 pH ↓</a>':'';
+    const quickLinks = regulationJumps + `<nav class="chapter-quick-links reading-jumps" aria-label="直达本章内容">${chapter.id==='b01'?'<a href="#observation-scales">看图 ↓</a>':''}<a href="#step-${escape(chapter.id)}-1">读原理 ↓</a>${foundationLinks}${interactive?'<a href="#'+interactive.section+'">'+interactive.label+' ↓</a>':''}${chapter.id==='sc09'?'<a href="#bin-counts">分配实验 ↓</a>':''}${includeMix?'<a href="#composition">分组实验 ↓</a>':''}${chapterNav.experimentHref(chapter.id,chapter.title)?'<a href="#chapter-method-link">方法实验 ↓</a>':''}<a href="#chapter-check">${quizState ? '继续作答' : '试答本章'} ↓</a></nav>`;
     const chapterGuide=`<nav class="chapter-story-map" aria-label="本章推理步骤"><span>这一章怎样讲清楚</span><ol>${chapter.sections.map((section,i)=>`<li><a href="#step-${escape(chapter.id)}-${i+1}"><b>${String(i+1).padStart(2,'0')}</b>${escape(section[0])}</a></li>`).join('')}</ol></nav>`;
     const practiceMap={x06:['#regulation','调控逻辑：同时改变 chromatin、TF 与 enhancer contact'],x14:['#vaf','VAF 分母：拖动 purity、CNV、mutant copy 与 CCF'],x18:['project-lab.html#genetics-reasoning','结构变异：把 copy number、purity 与 read-level observation 分开'],x19:['project-lab.html#raw-assay','Allele-specific reasoning：先辨 assay signal 与 mapping bias'],x20:['project-lab.html#claim-builder','QTL 到因果：给每一句结论标 evidence level'],x21:['project-lab.html#integration','Immunogenetics：从 mutation 走到 antigen presentation 与功能'],x22:['project-lab.html#genetics-reasoning','Tumor evolution：沿多个时间点重建有限的 clone hypothesis'],l05:['#dynamics','信号时间：比较 pulse、sustained input 与 feedback']};
     const practice=practiceMap[chapter.id];
@@ -239,7 +240,12 @@
     let visual = '';
     if (chapter.image) {
       (chapter.image[3] || []).forEach(key => sourceKeys.add(key));
-      visual = `<figure class="concept-figure"><div class="book-image-scroll"><img src="${escape(chapter.image[0])}" alt="${escape(chapter.image[1])}" loading="lazy"></div><figcaption>原创教学示意 · ${escape(chapter.image[2])} 图像依据 ${(chapter.image[3]||[]).map(sourceLink).join(' · ')}。手机端可左右滑动查看。</figcaption></figure>`;
+      const cellPair=chapter.id==='b05';
+      const image=`<img src="${escape(chapter.image[0])}" alt="${escape(chapter.image[1])}" loading="lazy">`;
+      const drawing=cellPair
+        ? `<div class="cell-pair" role="img" aria-label="${escape(chapter.image[1])}"><div aria-hidden="true">${image}</div><div aria-hidden="true">${image}</div></div>`
+        : `<div class="book-image-scroll">${image}</div>`;
+      visual = `<figure class="concept-figure">${drawing}<figcaption>原创教学示意 · ${escape(chapter.image[2])} 图像依据 ${(chapter.image[3]||[]).map(sourceLink).join(' · ')}。${cellPair?'':'手机端可左右滑动查看。'}</figcaption></figure>`;
     } else if (chapter.flow) {
       visual = window.BIOCS_FLOWS.render(chapter);
     }
@@ -291,6 +297,7 @@
       $('#step-'+chapter.id+'-1').after(host);
       disposePractice=interactive.mount(host);
     }
+    if (chapter.id==='b05') disposePractice=window.BIOCS_FLOWS.mountScales(rememberChapter);
     if (chapter.id==='b03') window.BIOCS_FLOWS.mountMembrane(rememberChapter);
     if (chapter.id==='b02') disposePractice=window.BIOCS_FLOWS.mountWater(rememberChapter);
     markInlineTerms(chapter);
@@ -342,7 +349,7 @@
       });
       // On reload Chrome may replay a stale pixel offset after pageshow. Wait
       // for that restoration only for explicit review anchors, never on bfcache.
-      if (!scroll && (evidence || section==='bilayer' || section==='step-b02-2' || section==='step-b02-3' || section==='observation-scales' || instancePart(section) || section==='reference-transfer' || section===interactive?.section || section===figureStep || section==='chapter-check' || designSection(section)) && document.readyState!=='complete') {
+      if (!scroll && (evidence || scaleSection(section) || section==='bilayer' || section==='step-b02-2' || section==='step-b02-3' || section==='observation-scales' || instancePart(section) || section==='reference-transfer' || section===interactive?.section || section===figureStep || section==='chapter-check' || designSection(section)) && document.readyState!=='complete') {
         window.addEventListener('pageshow',resume,{once:true});
       } else resume();
     } else if (scroll) { $('#chapter').focus({preventScroll:true}); window.scrollTo({top:0,behavior:'instant'}); }
@@ -537,7 +544,7 @@
     }
   }
   $('#chapter-body').addEventListener('focusin',e=>{
-    const section=e.target.closest('#bilayer,#step-b02-2,#step-b02-3,#chapter-check,#composition,#bin-counts,#coverage,#instances,#instances-pairs,#instances-rna,#instances-quiz,#reference,#reference-transfer,#batch-design-exercise,#design-quiz,#design-evidence,.design-questions fieldset');
+    const section=e.target.closest('#cell-ruler,#bulk-mean,#bilayer,#step-b02-2,#step-b02-3,#chapter-check,#composition,#bin-counts,#coverage,#instances,#instances-pairs,#instances-rna,#instances-quiz,#reference,#reference-transfer,#batch-design-exercise,#design-quiz,#design-evidence,.design-questions fieldset');
     if (section && currentSection()!==section.id) rememberChapter(section.id);
   });
   $('#book-toc').addEventListener('click', e => {
