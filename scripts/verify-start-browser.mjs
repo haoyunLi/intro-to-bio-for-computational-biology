@@ -64,9 +64,24 @@ try {
     if (width===320 || width===1366) {
       let release;
       const gate=new Promise(resolve=>{release=resolve;});
-      await page.route('**/uiuc-path.js*',async route=>{await gate;await route.continue();},{times:1});
+      await page.route('**/uiuc-path.js*',async route=>{await gate;await route.continue();});
+      let paint;
+      const css=new Promise(resolve=>{paint=resolve;});
+      await page.route('**/path-finder.css*',async route=>{await css;await route.continue();});
       await page.goto(root.href,{waitUntil:'commit'});
+      // The browser can already submit the form while a stylesheet is still
+      // blocking the next inline script. A missed submit would open B01.
+      await one('#path-search').waitFor({state:'attached'});
+      const handled=await one('#path-finder').evaluate(form=>{
+        const event=new Event('submit',{bubbles:true,cancelable:true});
+        form.dispatchEvent(event);
+        return event.defaultPrevented;
+      });
+      paint();
+      await page.waitForFunction(()=>document.readyState==="interactive",null,{polling:80});
+      assert.ok(handled);
       await one('#path-search').fill('GAT');
+      assert.ok(await one('#path-wait').isHidden());
       await one('#path-search').press('Enter');
       await one('#path-wait').waitFor();
       release();

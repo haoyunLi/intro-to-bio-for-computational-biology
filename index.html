@@ -7,6 +7,46 @@
   <meta name="theme-color" content="#071b34">
   <title>UIUC Biology Learning Path · Bio/CS</title>
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <script>
+    // A stylesheet can block an inline script below an already usable form.
+    // Register before the first stylesheet so even a very early Enter is handled.
+    (() => {
+      const listeners = new AbortController();
+      const options = {capture:true, signal:listeners.signal};
+      const message = () => document.getElementById('path-wait');
+      let timer;
+      function cancel() {
+        clearTimeout(timer);
+        timer = undefined;
+        if (message()) message().hidden = true;
+      }
+      document.addEventListener('submit', event => {
+        if (event.target.id !== 'path-finder') return;
+        event.preventDefault();
+        cancel();
+        message().textContent = '正在加载目录，稍后会打开匹配的章节。';
+        message().hidden = false;
+        timer = setTimeout(() => {
+          timer = undefined;
+          message().textContent = '目录还没打开。请重新载入，或先读第一课。';
+        }, 10000);
+      }, options);
+      document.addEventListener('input', event => {
+        if (event.target.id === 'path-search') cancel();
+      }, options);
+      document.addEventListener('focusout', event => {
+        const form = event.target.form;
+        if (form?.id === 'path-finder' && !form.contains(event.relatedTarget)) cancel();
+      }, options);
+      document.addEventListener('catalog-ready', event => {
+        if (event.target.id !== 'path-finder') return;
+        listeners.abort();
+        const submitted = timer !== undefined;
+        cancel();
+        if (submitted) event.target.requestSubmit();
+      }, options);
+    })();
+  </script>
   <link rel="stylesheet" href="assets/css/uiuc-path.css?v=20260921-3">
   <link rel="stylesheet" href="assets/css/uiuc-story.css?v=20260925-1">
   <link rel="stylesheet" href="assets/css/guided-path.css?v=20260925-2">
@@ -67,48 +107,11 @@
         <div class="path-actions"><a id="hero-resume" href="textbook.html#b01">第 1 课 · 认识细胞与组织 →</a><a href="#guided-route">看目录 ↓</a></div>
         <a id="recent-chapter" hidden></a>
         <a id="pending-review" hidden></a>
+        <p id="path-wait" role="status" hidden></p>
         <form id="path-finder" role="search" action="textbook.html">
           <input type="search" id="path-search" name="q" aria-label="快速找章节" placeholder="搜章节，如细胞、DNA" autocomplete="off" enterkeyhint="search">
           <button type="submit">查教材</button>
         </form>
-        <p id="path-wait" role="status" hidden></p>
-        <script>
-          (() => {
-            const form = document.getElementById('path-finder');
-            const field = document.getElementById('path-search');
-            const message = document.getElementById('path-wait');
-            let timer;
-            function cancel() {
-              clearTimeout(timer);
-              timer = undefined;
-              message.hidden = true;
-            }
-            function wait(event) {
-              event.preventDefault();
-              cancel();
-              message.textContent = '正在加载目录，稍后会打开匹配的章节。';
-              message.hidden = false;
-              timer = setTimeout(() => {
-                timer = undefined;
-                message.textContent = '目录还没打开。请重新载入，或先读第一课。';
-              }, 10000);
-            }
-            function leave(event) {
-              if (!form.contains(event.relatedTarget)) cancel();
-            }
-            form.addEventListener('submit', wait);
-            form.addEventListener('focusout', leave);
-            field.addEventListener('input', cancel);
-            form.addEventListener('catalog-ready', () => {
-              form.removeEventListener('submit', wait);
-              form.removeEventListener('focusout', leave);
-              field.removeEventListener('input', cancel);
-              const submitted = timer !== undefined;
-              cancel();
-              if (submitted) form.requestSubmit();
-            }, {once:true});
-          })();
-        </script>
         <div id="path-results" hidden></div>
         <div class="path-lab-shortcuts">
           <a href="singlecell-spatial-lab.html">Spatial 实验 →</a>
