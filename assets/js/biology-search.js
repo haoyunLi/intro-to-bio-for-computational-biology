@@ -107,8 +107,10 @@
     ...['donor MAE','spot MAE','跨 donor 泛化','供体等权','按患者平均','HEST MAE','HEST','HEST-1k'].map(q => [normalize(q),'donor'])
   ]);
   const paperPart = query => paperParts.get(normalize(query));
+  const coverageTerms = ['Risk–Coverage','Selective Risk','拒答阈值','拒答率','边界覆盖率','风险覆盖率'];
+  const isCoverage = query => coverageTerms.some(term => normalize(term)===normalize(query));
   const starters = {
-    sp08:[...paperParts.keys(),'OmiCLIP','跨模态检索','Loki','Loki PredEx','Loki Retrieve','空间表达预测'],
+    sp08:[...coverageTerms,...paperParts.keys(),'OmiCLIP','跨模态检索','Loki','Loki PredEx','Loki Retrieve','空间表达预测'],
     s08:['PathLUPI','特权信息'],
     sc01:['单细胞测序','单细胞转录组','scRNA','scRNA-seq','单细胞RNA测序'],
     sc02:['单细胞 QC','单细胞质控','scRNA质控','single-cell QC'],
@@ -240,5 +242,5 @@
     }
     host.append(hints);
   }
-  root.BIOCS_SEARCH = { matches, normalize, chapterIndex, modelLink, searchHints, paperPart };
+  root.BIOCS_SEARCH = { matches, normalize, chapterIndex, modelLink, searchHints, paperPart, isCoverage };
 })(typeof window !== 'undefined' ? window : globalThis);

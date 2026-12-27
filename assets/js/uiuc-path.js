@@ -133,6 +133,8 @@
   }
   function firstAction(chapter,query) {
     const nav=window.BIOCS_CHAPTER_NAV;
+    if (chapter.id === 'sp08' && window.BIOCS_SEARCH.isCoverage?.(query))
+      return ['调阈值','textbook.html?'+new URLSearchParams({q:query,focus:'coverage'})+'#sp08'];
     const part = chapter.id === 'sp08' && window.BIOCS_SEARCH.paperPart?.(query);
     if (part) return [part === 'donor' ? '比较误差' : '交换 RNA',nav.paperHref(chapter.id,query)];
     if(nav.boundaryCase(chapter.id,query) || nav.papers[chapter.id] && ['omiclip','跨模态检索','loki','lokipredex','lokiretrieve','pathlupi','空间表达预测','特权信息','enact','bin2cell','sthd','cellpose','scdesign3','cellphonedb','空间分型','模拟单细胞'].includes(window.BIOCS_SEARCH.normalize(query)))
