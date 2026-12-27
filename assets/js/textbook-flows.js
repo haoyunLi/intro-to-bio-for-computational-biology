@@ -182,6 +182,7 @@
 };
   const types=Object.freeze(Object.fromEntries(Object.entries(groups).flatMap(([type,ids])=>ids.map(id=>[id,type]))));
   const notes={
+  "g01": "圆形表示磷酸，五边形表示糖，带字母的方块表示碱基。横线代表骨架，竖线表示配对。双螺旋已经展开，图中只标示读序方向。",
   "b04": "橙色圆形表示底物，蓝色三角表示产物。图中画出成功转化的一次循环。ES 也可能先分开，底物原样离开。",
   "b01": "同一位患者的四个观察尺度。橙色标出下一幅要看的部分。组织图左侧有 8 个细胞，右侧有 4 个。图中数量为教学示例，大小未按比例绘制。",
   "b03": "依次画出一段核酸、一条折叠的肽链、一片磷脂双层和一小段支化糖链。沿着线找相连的单元，注意磷脂彼此之间没有连线。各图省略化学细节，大小不按比例。",
@@ -238,13 +239,24 @@
     ];
     return pictures.map(picture=>`<svg viewBox="0 0 120 80" aria-hidden="true" fill="#c2e3dc" stroke="#176664" stroke-width="1.6">${picture}</svg>`);
   }
+  function dnaDrawings() {
+    const run=(letters,y,color)=>`<path d="M8 ${y}H112" stroke="${color}" stroke-width="3"/>`+
+      [...letters].map((base,i)=>`<g transform="translate(${21+i*26} ${y})"><rect x="-11" y="-12" width="22" height="24" rx="3" fill="white" stroke="${color}"/><text y="6" stroke="none" fill="${color}">${base}</text></g>`).join('');
+    const top=run('ATCG',21,'#18528c');
+    return [
+      '<path d="M20 29L49 41H91"/><circle cx="20" cy="29" r="12" fill="#c1dfed"/><path d="M35 35l17-13 17 13-7 20H42Z" fill="#e1f2e8"/><rect x="81" y="26" width="27" height="30" rx="4" fill="white"/><text x="95" y="47" stroke="none" fill="#18528c">A</text>',
+      top+'<path d="M13 50H107l-8-6m8 6-8 6" fill="none"/><text x="17" y="72" stroke="none" fill="#18528c">5′</text><text x="103" y="72" stroke="none" fill="#18528c">3′</text>',
+      top+'<path d="M21 34V47M47 34V47M73 34V47M99 34V47" stroke-dasharray="3 2"/>'+run('TAGC',60,'#106257'),
+      '<text x="60" y="47" stroke="none" fill="#18528c" font-size="16">5′–ATCG–3′</text>'
+    ].map(pic=>`<svg viewBox="0 0 120 80" font-size="17" text-anchor="middle" aria-hidden="true" font-weight="600" stroke="#176664" stroke-width="1.8">${pic}</svg>`);
+  }
   function render(chapter) {
     const requested=chapter.flowType||types[chapter.id];
     const type=['sequence','parallel','relations'].includes(requested)?requested:'relations';
     const sequential=type==='sequence';
     const label=sequential?'过程或工作流顺序':type==='parallel'?'并列要素或选项':'关联概念概览';
     const summary=chapter.flow.map(item=>`${item[0]}：${item[1]}`).join(sequential?'；接着，':'；');
-    const pictures = chapter.id==='b01' ? scaleDrawings() : chapter.id==='b03' ? moleculeDrawings() : chapter.id==='b04' ? enzymeDrawings() : null;
+    const pictures = chapter.id==='g01' ? dnaDrawings() : chapter.id==='b01' ? scaleDrawings() : chapter.id==='b03' ? moleculeDrawings() : chapter.id==='b04' ? enzymeDrawings() : null;
     const boxes=chapter.flow.map((item,i)=>`${sequential&&i?'<span aria-hidden="true">→</span>':''}<div>${pictures?.[i] || ''}<b>${escape(item[0])}</b><small>${escape(item[1])}</small></div>`).join('');
     const note=notes[chapter.id]||(sequential?'所示过程或工作流的顺序概览；省略的分支、循环与适用条件见正文。':type==='parallel'?'并列要素或类型，布局不规定先后；细节与限制见正文。':'关联概念概览；布局不规定先后或单一路径，具体关系与分支见正文。');
     return `<figure class="concept-figure"${chapter.id==='b01'?' id="observation-scales" tabindex="-1"':''}><div class="concept-flow concept-flow-${type}${chapter.id==='b04'?' enzyme-cycle':pictures?' observation-scales':''}" data-flow-type="${type}" role="img" aria-label="${escape(label+'：'+summary)}">${boxes}</div><figcaption>原创概念图 · ${escape(note)} 依据本章来源。</figcaption></figure>`;
@@ -682,7 +694,80 @@
       window.removeEventListener('popstate',sync);
     };
   }
-  const api={types,render,mountWater,mountMembrane,mountScales,mountEnzymes,mountTransport};
+  // One fixed textbook diagram. Only the reading order changes.
+  function mountStrands(remember) {
+    const host=document.querySelector('[data-strand-reading]');
+    if (!host) return;
+    const key='biocs-g01-reading-v1';
+    const top='ATCG',bottom='TAGC';
+    let step=0;
+    try {
+      const saved=JSON.parse(sessionStorage.getItem(key));
+      if(Number.isInteger(saved) && saved>=0 && saved<4) step=saved;
+    } catch (_) {}
+    const ticks=[0,1,2,3];
+    const labels=['上链','配对','换方向','数长度'];
+    const x=i=>65+i*56;
+    const row=(letters,y,upper)=>`<g fill="${upper?'#174d81':'#106257'}">
+      <text x="18" y="${y+6}">${upper?'5′':'3′'}</text>
+      <text x="280" y="${y+6}">${upper?'3′':'5′'}</text>
+      <path d="M38 ${y}H260" stroke="currentColor" color="${upper?'#174d81':'#106257'}" stroke-width="3"/>
+      ${ticks.map(i=>`<rect x="${x(i)-17}" y="${y-17}" width="34" height="34" rx="5" fill="${upper?'#dfecfa':'#cff0e8'}"/>
+        <text x="${x(i)}" y="${y+7}" font-size="21">${letters[i]}</text>`).join('')}
+    </g>`;
+    host.innerHTML=`<figure class="water-demo strand-demo" id="strand-reading" tabindex="-1">
+      <figcaption>下链的第一个字母在哪一端？</figcaption>
+      <div role="group" aria-label="逐步读同一段双链 DNA">
+        ${labels.map((s,i)=>`<button type="button">${i+1} ${s}</button>`).join('')}
+      </div>
+      <svg viewBox="0 0 298 202" role="img" fill="#184677" text-anchor="middle" font-size="18" font-weight="600">
+        <text x="148" y="18" font-size="15">上链　从左往右读</text>
+        <path d="M47 32H252l-10-6m10 6-10 6" stroke="#174d81" fill="none" stroke-width="2.5"/>
+        <g data-question fill="#476683" font-size="16">
+          <text x="149" y="128">A 的下方应该放 T 还是 C？</text>
+          <text x="149" y="158">选「配对」检查</text>
+        </g>
+        <g data-pairs>${ticks.map(i=>`<path stroke="#607f99" stroke-width="2" stroke-dasharray="4 3" d="M${x(i)} 80V118"/>`).join('')}</g>
+        ${row(top,61,true)}
+        <g data-bottom>${row(bottom,137,false)}</g>
+        <g data-reverse fill="#106257"><path d="M252 166H47l10-6m-10 6 10 6" stroke="#106257" fill="none" stroke-width="2.5"/>
+          <text x="148" y="193" font-size="15">下链　从右往左读</text>
+        </g>
+        <rect data-marker rx="8" fill="none" stroke="#b04919" stroke-width="2.6" width="42"/>
+      </svg>
+      <div role="status" aria-atomic="true"><b></b><span></span></div>
+    </figure>`;
+    const one=q=>host.querySelector(q);
+    const buttons=host.querySelectorAll('button');
+    const states=[
+      ['上链　5′–A T C G–3′','先找 5′。上链左端是 5′，所以从 A 开始，读到右边的 G。','只看上链，从左往右是 A T C G。A 的下方应该放 T 还是 C？选配对检查。',0,61,42],
+      ['对齐看下链　3′–T A G C–5′','竖着看每一对。上链的 A 对着下链的 T。此时从左到右写出的下链从 3′ 开始。','两链上下对齐，第一列是 A 和 T，下链右端是 5′。',0,61,118],
+      ['单独读下链　5′–C G A T–3′','下链的 5′ 在右边，从 C 开始向左读。字母都没换，只是换了读的方向。','下链从右向左依次为 C G A T。',3,137,42],
+      ['4 列 = 4 bp　两条链共 8 nt','框内有 1 对碱基（1 bp），共 2 个核苷酸（2 nt）。每条链各 4 nt，双链长 4 bp。','第四列的 G 和 C 是一对。四列共四对。',3,61,118]
+    ];
+    function draw(){
+      const [headline,detail,description,column,y,height]=states[step];
+      buttons.forEach((btn,i)=>btn.setAttribute('aria-pressed',String(i===step)));
+      one('[data-question]').setAttribute('opacity',step===0?'1':'0');
+      for (const attr of ['data-pairs','data-bottom','data-reverse']){
+        one('['+attr+']').setAttribute('opacity',step>=(attr==='data-reverse'?2:1)?'1':'0');
+      }
+      one('[data-marker]').setAttribute('x',x(column)-21);
+      one('[data-marker]').setAttribute('y',y-21);
+      one('[data-marker]').setAttribute('height',height);
+      one('svg').setAttribute('aria-label',description);
+      one('b').textContent=headline;
+      one('[role=status] span').textContent=detail;
+    }
+    buttons.forEach((b,i)=>b.addEventListener('click',()=>{
+      step=i;
+      draw();
+      try {sessionStorage.setItem(key,JSON.stringify(step));} catch (_) {}
+      remember('strand-reading');
+    }));
+    draw();
+  }
+  const api={types,render,mountStrands,mountWater,mountMembrane,mountScales,mountEnzymes,mountTransport};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
   if(typeof window!=='undefined')window.BIOCS_FLOWS=api;
 })();

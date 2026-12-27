@@ -7,7 +7,7 @@ window.BIOCS_DATA_LENS = {
   b04:['每分钟生成多少产物，描述的是给定条件下的反应速率。','RNA Count 记录测序读数，蛋白丰度反映蛋白有多少，酶活性描述催化能力。','通路相关基因的信号升高，单凭这一点还推不出细胞内的代谢通量。',['assayEnzyme','reactome'],null],
   b05:['接下来的实验换成两个各自只出现在一类细胞里的 Marker。看一看，只改比例会怎样。','一个 bulk 样本混合多类细胞；一个 tile 只是切片的一块。','很多 tile 或细胞不等于很多独立患者。',['gdcDoc','tcia'],'foundations-lab.html#mixture'],
 
-  g01:['测序仪读出短核酸片段及其质量信号。','FASTQ 记录单链 read；VCF 的 REF/ALT 依赖参考方向。','交换正负链或遗漏 build，会误解序列和变异。',['hts','gdcVCF'],'data-lab.html#coordinate'],
+  g01:['测序仪给出一段序列和各位置的质量信息。','FASTQ 记录读段及质量。VCF 用 REF 表示参考版本的序列，用 ALT 表示另一种序列。','比较两串字母前，先对齐参考版本和方向。换了观察方向，不代表分子发生了变化。',['hts','gdcVCF'],'data-lab.html#coordinate'],
   g02:['参考基因组和注释把 DNA 位置连到 gene/transcript。','GTF 可分别有 gene、transcript、exon、CDS 行；坐标须带 build。','一个 gene symbol 无法唯一指定转录本或变异后果。',['gencodeFormat','ensemblIDs'],'data-lab.html#coordinate'],
   g03:['一个位点的两份 allele 由基因型调用概括。','VCF 中 GT 是基因型；AD、DP 记录读段支持与覆盖。','GT 不自动给出表型，reads 也不等于独立个体。',['gdcVCF','osMendel'],null],
   g04:['相邻位点在单条染色体上的组合可由家系或读段推断。','两列杂合 GT 未必能确定 cis/trans；定相信息要单独检查。','位点共同遗传不证明它们都具有功能。',['nhHaplotype','osLinkage'],null],

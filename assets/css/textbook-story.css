@@ -268,3 +268,17 @@
   .flux-demo [data-start] circle,.flux-demo [data-block],.flux-demo [data-arrow] {transition:opacity .2s}
   .flux-demo [data-arrow] path {transition:stroke-width .2s}
 }
+
+.strand-demo {scroll-margin-top:80px;max-width:480px}
+.strand-demo [role=group] {display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin:12px 0}
+.strand-demo button {padding:4px 2px;margin:0;font-size:14px;color:#17446c;background:white;border:1px solid #9cb1bf}
+.strand-demo button:hover,.strand-demo button[aria-pressed=true] {background:#164770;color:white}
+.strand-demo [role=status] {min-height:7em;margin-top:6px}
+.strand-demo [role=status] b {display:block;font-size:17px;margin-bottom:4px}
+@media(max-width:420px) {
+  .strand-demo [role=group] {grid-template-columns:repeat(2,1fr)}
+}
+@media(prefers-reduced-motion:no-preference) {
+  .strand-demo [data-marker] {transition:x .28s,y .28s,height .28s}
+  .strand-demo svg g {transition:opacity .2s}
+}
