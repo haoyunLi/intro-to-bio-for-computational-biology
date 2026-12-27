@@ -239,3 +239,32 @@
   #rate-curve [data-position] {transition:cx .15s,cy .15s}
   #rate-curve [data-lines] {transition:d .15s}
 }
+
+.membrane-routes {display:none}
+@media (max-width:760px) {
+  .membrane-overview .book-image-scroll {display:none}
+  .membrane-routes {
+    display:grid;
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:14px 4px;
+    font-size:14px;
+    font-weight:650;
+    text-align:center;
+    color:#163957;
+    max-width:400px;
+    margin:auto;
+  }
+  .membrane-routes svg {display:block;width:100%;height:auto;overflow:hidden}
+}
+.flux-demo {scroll-margin-top:80px;max-width:445px}
+.flux-demo [role=group] {display:flex;justify-content:center;gap:8px;margin:10px 0}
+.flux-demo button {margin:0;min-width:100px;background:white;color:#164770;border:1px solid #94a8bb}
+.flux-demo button:hover,.flux-demo button[aria-pressed=true] {background:#164770;color:white}
+.flux-demo label {display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px}
+.flux-demo input {width:100%}
+.flux-demo output {margin:6px 0 0;min-height:5.2em}
+.flux-demo output b {display:block;font-size:16px}
+@media (prefers-reduced-motion:no-preference) {
+  .flux-demo [data-start] circle,.flux-demo [data-block],.flux-demo [data-arrow] {transition:opacity .2s}
+  .flux-demo [data-arrow] path {transition:stroke-width .2s}
+}

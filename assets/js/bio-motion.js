@@ -127,6 +127,7 @@
   function mountChapter(id,host){
     chapterCleanup();
     const relevant=scenes.filter(scene=>scene.chapters.includes(id));
+    if (id==='c01') relevant.sort((a,b)=>Number(b.id==='transport')-Number(a.id==='transport'));
     chapterCleanup=mount(host,relevant);
   }
   window.BIOCS_MOTION={mount,mountChapter,scenes};

@@ -599,7 +599,90 @@
       window.removeEventListener('popstate',sync);
     };
   }
-  const api={types,render,mountWater,mountMembrane,mountScales,mountEnzymes};
+  function mountTransport(remember) {
+    const host=document.querySelector('[data-net-transport]');
+    if (!host) return;
+    const key='biocs-c01-net-flow-v1';
+    const total=16;
+    let outside=12,open=true;
+    try {
+      const data=JSON.parse(sessionStorage.getItem(key));
+      if (Number.isInteger(data?.outside) && !(data.outside%2) && data.outside>=0 && data.outside<=total) outside=data.outside;
+      open=data?.open!==false;
+    } catch (_) {}
+    const dots=x=>Array.from({length:total},(_,i)=>
+      `<circle cx="${x+i%4*18}" cy="${48+Math.floor(i/4)*19}" r="6"/>`).join('');
+    host.innerHTML=`<figure class="water-demo flux-demo" id="net-flow" tabindex="-1">
+      <figcaption>净移动为 0，粒子还在交换吗？</figcaption>
+      <div role="group" aria-label="唯一的跨膜通路"><button type="button">通路开放</button><button type="button">通路关闭</button></div>
+      <svg viewBox="0 0 296 146" role="img" text-anchor="middle" font-size="16" fill="#163957">
+        <text x="48" y="22" data-outer></text><text x="248" y="22" data-inner></text>
+        <text x="148" y="22">膜</text>
+        <g data-start fill="#19578a">${dots(21)}</g>
+        <g data-start fill="#19578a">${dots(221)}</g>
+        <path stroke="#b5c7cf" stroke-width="14" d="M148 29V40 M148 106V122"/>
+        <path data-block stroke="#7a8f9d" stroke-width="14" d="M148 59V106"/>
+        <g fill="#086555">
+          <text x="148" y="54" data-in></text>
+          <g data-arrow><path d="M103 66H188" stroke="#086555"/><path d="M181 57l14 9-14 9Z"/></g>
+        </g>
+        <g fill="#a9471d">
+          <text x="148" y="141" data-out></text>
+          <g data-arrow><path d="M193 90H107" stroke="#a9471d"/><path d="M115 81l-14 9 14 9Z"/></g>
+        </g>
+      </svg>
+      <label for="outer-particles">起始粒子数 <strong></strong></label>
+      <input id="outer-particles" type="range" min="0" max="16" step="2" autocomplete="off">
+      <output for="outer-particles"><b></b><span></span></output>
+    </figure>`;
+    const one=q=>host.querySelector(q);
+    const input=one('input');
+    const buttons=host.querySelectorAll('button');
+    const arrows=host.querySelectorAll('[data-arrow]');
+    const sides=host.querySelectorAll('[data-start]');
+    function draw() {
+      const inside=total-outside;
+      const incoming=open?outside/2:0, outgoing=open?inside/2:0, delta=incoming-outgoing;
+      buttons.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===0?open:!open)));
+      one('[data-outer]').textContent='外侧 '+outside;
+      one('[data-inner]').textContent='内侧 '+inside;
+      sides.forEach((side,i)=>[...side.children].forEach((c,j)=>c.setAttribute('opacity',j<(i?inside:outside)?'1':'0')));
+      one('[data-block]').setAttribute('opacity',open?'0':'1');
+      [incoming,outgoing].forEach((n,i)=>{
+        arrows[i].setAttribute('opacity',n?'1':'0');
+        arrows[i].querySelector('path').setAttribute('stroke-width',String(n+1));
+      });
+      one('[data-in]').textContent='预计进 '+incoming;
+      one('[data-out]').textContent='预计出 '+outgoing;
+      const start='外 '+outside+' 个，内 '+inside+' 个';
+      input.value=String(outside);
+      input.setAttribute('aria-valuetext',start);
+      one('strong').textContent=start;
+      const result=delta===0?'净移动为 0':'净向'+(delta>0?'内':'外')+Math.abs(delta)+' 个';
+      one('output b').textContent=`进 ${incoming} − 出 ${outgoing} = ${delta}　${result}`;
+      one('output span').textContent=!open
+        ? '通路关闭，两个方向都过不去。改变两侧的数量，再打开通路。'
+        : delta===0?'预计进去 4 个，也出来 4 个。两个方向相抵，仍有交换。'
+        : `预计内侧从 ${inside} 个变成 ${inside+delta} 个。${delta<0?'负号说明离开的更多。':'正号说明进入的更多。'}`;
+      one('svg').setAttribute('aria-label',`起点${start}。预计进入 ${incoming} 个，离开 ${outgoing} 个，${result}。`);
+    }
+    function save(){
+      draw();
+      try {sessionStorage.setItem(key,JSON.stringify({outside,open}));} catch (_) {}
+      remember('net-flow');
+    }
+    buttons.forEach((b,i)=>b.addEventListener('click',()=>{open=i===0;save();}));
+    input.addEventListener('input',()=>{outside=Number(input.value);save();});
+    draw();
+    const sync=()=>requestAnimationFrame(draw);
+    window.addEventListener('pageshow',sync);
+    window.addEventListener('popstate',sync);
+    return ()=>{
+      window.removeEventListener('pageshow',sync);
+      window.removeEventListener('popstate',sync);
+    };
+  }
+  const api={types,render,mountWater,mountMembrane,mountScales,mountEnzymes,mountTransport};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
   if(typeof window!=='undefined')window.BIOCS_FLOWS=api;
 })();
