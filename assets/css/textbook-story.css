@@ -115,3 +115,48 @@
 .ph-scale b {display: block; font-size: 14px}
 .ph-scale .chosen {border-top-color: #174c85; background: #e1edf9; font-weight: 700; color: #10345b}
 .water-demo output {display: block; min-height: 3.3em; margin-top: 12px}
+
+.membrane-demo {scroll-margin-top: 79px}
+.membrane-demo svg {margin: 12px auto 8px}
+.membrane-demo [data-inside] {transition: opacity .3s ease-in}
+@media (prefers-reduced-motion: reduce) {
+  .membrane-demo [data-inside] {transition: none}
+}
+.membrane-demo [role=group],.lipid-legend {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.membrane-demo [role=group] {margin: 14px 0}
+.membrane-demo [data-choice] {
+  color: #174c85;
+  padding: 7px 10px;
+  border: 1px solid #90a8bf;
+  font-size: 14px;
+  background: white;
+  margin: 0;
+}
+.membrane-demo [data-choice]:hover,
+.membrane-demo [data-choice][aria-pressed=true] {background: #174c85; color: white}
+.membrane-demo [data-scale][hidden] {display: none}
+.membrane-demo [role=status] {min-height: 3.3em}
+.lipid-legend {column-gap: 22px; font-size: 14px}
+.lipid-legend span::before {
+  content: "";
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  margin-right: 7px;
+  vertical-align: middle;
+  background: #8ad3cb;
+  border: 1px solid #125658;
+}
+.lipid-legend span + span::before {
+  background: transparent;
+  width: 5px;
+  border: 0;
+  border-inline: 3px solid #9c4816;
+  border-radius: 0;
+}

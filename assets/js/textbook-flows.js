@@ -183,6 +183,7 @@
   const types=Object.freeze(Object.fromEntries(Object.entries(groups).flatMap(([type,ids])=>ids.map(id=>[id,type]))));
   const notes={
   "b01": "同一位患者的四个观察尺度。橙色标出下一幅要看的部分。组织图左侧有 8 个细胞，右侧有 4 个。图中数量为教学示例，大小未按比例绘制。",
+  "b03": "依次画出一段核酸、一条折叠的肽链、一片磷脂双层和一小段支化糖链。沿着线找相连的单元，注意磷脂彼此之间没有连线。各图省略化学细节，大小不按比例。",
   "u01": "Boundary、Information、Machinery 与 Energy 是细胞协作要素，布局不表示发生先后。",
   "o02": "出生、死亡和迁移共同进入数量收支；density/stage 改变各项 rate，布局不表示发生先后。",
   "q08": "按分析目标选择并组合处理；log/VST、z-score 与 batch model 不构成所有任务都必走的管线。",
@@ -211,16 +212,41 @@
     ];
     return pictures.map(picture => `<svg viewBox="0 0 120 80" aria-hidden="true" fill="#c2e3dc" stroke="#176664" stroke-width="1.4">${picture}</svg>`);
   }
+  function lipid(x,y,scale,angle=0) {
+    return `<g transform="translate(${x} ${y}) rotate(${angle}) scale(${scale})">
+      <path d="M-3 5v11l-2 6v8 M3 5v12l2 5v8" fill="none" stroke="#9c4816" stroke-width="3.2" stroke-linecap="round"/>
+      <circle r="7" stroke="#125658" stroke-width="1.5" fill="#8ad3cb"/>
+    </g>`;
+  }
+  function bilayer(lower) {
+    return Array.from({length:11},(_,i)=>lipid(40+i*22,lower?135:67,1,lower?180:0)).join('');
+  }
+  function moleculeDrawings() {
+    const chain=[[12,62],[12,41],[12,20],[34,20],[34,41],[54,50],[75,48],[94,59],[108,44],[98,25],[77,20],[58,25]];
+    const sugars=[[12,54],[36,54],[60,54],[84,54],[108,54],[72,33],[84,12]];
+    const pictures=[
+      `<path d="M16 52H105" stroke-width="3"/>
+       ${['A','C','G','T'].map((letter,i)=>`<g transform="translate(${18+28*i} 52)">
+        <path d="M0 0V-16"/><circle r="7"/><rect x="-11" y="-40" width="22" height="24" rx="3" fill="#eef4fa"/>
+        <text y="-23" text-anchor="middle" fill="#174c85" stroke="none" font-size="15">${letter}</text></g>`).join('')}`,
+      `<polyline points="${chain.map(p=>p.join(',')).join(' ')}" fill="none" stroke-width="3"/>
+       ${chain.map(([x,y],i)=>`<circle cx="${x}" cy="${y}" r="7" fill="${['#bfded7','#fbd5ae','#bfd8fa'][i%3]}"/>`).join('')}`,
+      Array.from({length:6},(_,i)=>lipid(13+19*i,14,.8)+lipid(13+19*i,66,.8,180)).join(''),
+      `<path d="M12 54H108M60 54L84 12" fill="none" stroke-width="3"/>
+       ${sugars.map(([x,y])=>`<path transform="translate(${x} ${y})" d="M-10 0L-5 -9H5L10 0L5 9H-5Z" fill="#fbd5ae" stroke="#914412"/>`).join('')}`
+    ];
+    return pictures.map(picture=>`<svg viewBox="0 0 120 80" aria-hidden="true" fill="#c2e3dc" stroke="#176664" stroke-width="1.6">${picture}</svg>`);
+  }
   function render(chapter) {
     const requested=chapter.flowType||types[chapter.id];
     const type=['sequence','parallel','relations'].includes(requested)?requested:'relations';
     const sequential=type==='sequence';
     const label=sequential?'过程或工作流顺序':type==='parallel'?'并列要素或选项':'关联概念概览';
     const summary=chapter.flow.map(item=>`${item[0]}：${item[1]}`).join(sequential?'；接着，':'；');
-    const scales = chapter.id === 'b01' ? scaleDrawings() : null;
-    const boxes=chapter.flow.map((item,i)=>`${sequential&&i?'<span aria-hidden="true">→</span>':''}<div>${scales?.[i] || ''}<b>${escape(item[0])}</b><small>${escape(item[1])}</small></div>`).join('');
+    const pictures = chapter.id==='b01' ? scaleDrawings() : chapter.id==='b03' ? moleculeDrawings() : null;
+    const boxes=chapter.flow.map((item,i)=>`${sequential&&i?'<span aria-hidden="true">→</span>':''}<div>${pictures?.[i] || ''}<b>${escape(item[0])}</b><small>${escape(item[1])}</small></div>`).join('');
     const note=notes[chapter.id]||(sequential?'所示过程或工作流的顺序概览；省略的分支、循环与适用条件见正文。':type==='parallel'?'并列要素或类型，布局不规定先后；细节与限制见正文。':'关联概念概览；布局不规定先后或单一路径，具体关系与分支见正文。');
-    return `<figure class="concept-figure"${scales?' id="observation-scales" tabindex="-1"':''}><div class="concept-flow concept-flow-${type}${scales?' observation-scales':''}" data-flow-type="${type}" role="img" aria-label="${escape(label+'：'+summary)}">${boxes}</div><figcaption>原创概念图 · ${escape(note)} 依据本章来源。</figcaption></figure>`;
+    return `<figure class="concept-figure"${chapter.id==='b01'?' id="observation-scales" tabindex="-1"':''}><div class="concept-flow concept-flow-${type}${pictures?' observation-scales':''}" data-flow-type="${type}" role="img" aria-label="${escape(label+'：'+summary)}">${boxes}</div><figcaption>原创概念图 · ${escape(note)} 依据本章来源。</figcaption></figure>`;
   }
   // Both diagrams stay beside the paragraph that introduces the concept.
   function mountWater(remember) {
@@ -297,7 +323,79 @@
     window.addEventListener('pageshow',sync);
     return ()=>window.removeEventListener('pageshow',sync);
   }
-  const api={types,render,mountWater};
+  function mountMembrane(remember) {
+    const host=document.querySelector('[data-bilayer]');
+    if (!host) return;
+    const key='biocs-bilayer-v1';
+    const options=['面向细胞内的水','面向膜中央'];
+    let choice='', whole=false;
+    try {
+      const saved=JSON.parse(sessionStorage.getItem(key));
+      if (['water','middle'].includes(saved?.choice)) choice=saved.choice;
+      whole=choice==='water' && saved?.whole===true;
+    } catch (_) {}
+    // A local cross-section enlarged, then the same two rows on a closed loop.
+    const circle=Array.from({length:36},(_,i)=>{
+      const angle=i*10;
+      return `<g transform="rotate(${angle})">${lipid(0,-86,.53)}${lipid(0,-52,.53,180)}</g>`;
+    }).join('');
+    host.innerHTML=`<figure id="bilayer" class="water-demo membrane-demo" tabindex="-1">
+      <figcaption>细胞里面也有水。内层磷脂的亲水头朝哪边？</figcaption>
+      <svg viewBox="0 0 300 202" role="img" text-anchor="middle" fill="#173e60" font-size="15">
+        <rect width="300" height="202" fill="#e7f3fa"/>
+        <g data-slice>
+          <rect y="68" width="300" height="66" fill="#fff3e2"/>
+          <text x="150" y="32">细胞外 · 水</text>${bilayer(false)}
+          <g data-inside>${bilayer(true)}</g>
+          <g data-exposed>
+            <rect x="20" y="131" width="260" height="24" fill="none" stroke="#993b0a" stroke-dasharray="5 3" stroke-width="2"/>
+            ${Array.from({length:11},(_,i)=>lipid(40+i*22,115,1)).join('')}
+          </g>
+          <text data-gap x="150" y="129">内层怎样放？</text>
+          <text x="150" y="183">细胞内 · 水</text>
+        </g>
+        <g data-cell transform="translate(150 101)">
+          <circle r="69" stroke="#fff3e2" stroke-width="34" fill="none"/>
+          ${circle}
+          <text y="5">细胞内</text><text x="-119" y="5">细胞外</text>
+        </g>
+      </svg>
+      <div class="lipid-legend"><span>亲水头</span><span>疏水尾</span></div>
+      <div role="group" aria-label="选择内层亲水头的方向">
+        <button type="button" data-choice="water">${options[0]}</button>
+        <button type="button" data-choice="middle">${options[1]}</button>
+      </div>
+      <div role="status"></div>
+      <button type="button" data-scale></button>
+    </figure>`;
+    const zoom=host.querySelector('[data-scale]');
+    const choices=host.querySelectorAll('[data-choice]');
+    function draw() {
+      host.querySelector('[data-slice]').style.display=whole?'none':'';
+      host.querySelector('[data-cell]').style.display=whole?'':'none';
+      host.querySelector('[data-gap]').style.display=choice?'none':'';
+      host.querySelector('[data-inside]').style.opacity=choice==='water'?'1':'0';
+      host.querySelector('[data-exposed]').style.display=choice==='middle'?'':'none';
+      choices.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.choice===choice)));
+      const description=whole?'一张细胞膜围住一个细胞。外层的头朝外，内层的头朝里，两排尾部夹在中间。这里只画磷脂，真实的膜还含有蛋白质等成分。'
+        : !choice?'图中先画出外层。圆形是头，下面的两条线是尾。选一个方向，看看内层怎样排列。'
+        : choice==='water'?'对。内层的头朝向细胞内的水。两排疏水尾相对，组成同一张膜的中间部分。'
+        :'这个方向不合适。虚线框里，疏水尾露在细胞内的水中。试试把内层翻过来，让两排尾部相对。';
+      host.querySelector('[role=status]').textContent=description;
+      host.querySelector('svg').setAttribute('aria-label',whole?'细胞横截面。两排磷脂围成一圈。':choice==='middle'?'错误示范。内层磷脂的尾部伸进了细胞内的水中。':choice==='water'?'局部截面。两层磷脂的尾部相向，头部分别朝两侧的水。':'局部截面。外层磷脂的头朝向细胞外的水，内层待补充。');
+      zoom.hidden=choice!=='water';
+      zoom.textContent=whole?'放大看膜的截面':'缩小看整个细胞';
+    }
+    function update() {
+      draw();
+      try {sessionStorage.setItem(key,JSON.stringify({choice,whole}));} catch (_) {}
+      remember('bilayer');
+    }
+    choices.forEach(b=>b.addEventListener('click',()=>{choice=b.dataset.choice;whole=false;update();}));
+    zoom.addEventListener('click',()=>{whole=!whole;update();});
+    draw();
+  }
+  const api={types,render,mountWater,mountMembrane};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
   if(typeof window!=='undefined')window.BIOCS_FLOWS=api;
 })();
