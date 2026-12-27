@@ -46,7 +46,7 @@
   const currentSection = () => history.state?.readingSection || '';
   const designSection = section => /^design-(quiz|evidence|q-[123])$/.test(section);
   const instancePart = section => ['instances-pairs','instances-rna','instances-quiz'].includes(section);
-  const canResume = (section,id) => (id==='sp03' && instancePart(section)) || (!!section && section===chapterPractice(id)?.section) || (id==='sc17' && section==='reference-transfer') || (id==='d01' && designSection(section)) || ['chapter-check','composition','bin-counts','batch-design-exercise','chapter-method-link','chapter-regulation-link','chapter-omics-link','chapter-paper-link'].includes(section)
+  const canResume = (section,id) => (id==='b01' && section==='observation-scales') || (id==='sp03' && instancePart(section)) || (!!section && section===chapterPractice(id)?.section) || (id==='sc17' && section==='reference-transfer') || (id==='d01' && designSection(section)) || ['chapter-check','composition','bin-counts','batch-design-exercise','chapter-method-link','chapter-regulation-link','chapter-omics-link','chapter-paper-link'].includes(section)
     || (typeof section==='string' && section.startsWith('step-'+id+'-') && /^step-[a-z0-9]+-\d+$/.test(section));
   const resumingFromExperiment = readingParams.get('focus') === 'methods';
   chapterSearch.value = history.state?.chapterSearch ?? readingParams.get('q') ?? '';
@@ -217,7 +217,7 @@
     const includeMix=['r03','sc06','k07'].includes(chapter.id);
     const quizState = window.BIOCS_RESPONSE.load(chapter);
     const interactive = chapterPractice(chapter.id);
-    const quickLinks = regulationJumps + `<nav class="chapter-quick-links reading-jumps" aria-label="直达本章内容"><a href="#step-${escape(chapter.id)}-1">读原理 ↓</a>${interactive?'<a href="#'+interactive.section+'">'+interactive.label+' ↓</a>':''}${chapter.id==='sc09'?'<a href="#bin-counts">分配实验 ↓</a>':''}${includeMix?'<a href="#composition">分组实验 ↓</a>':''}${chapterNav.experimentHref(chapter.id,chapter.title)?'<a href="#chapter-method-link">方法实验 ↓</a>':''}<a href="#chapter-check">${quizState ? '继续作答' : '试答本章'} ↓</a></nav>`;
+    const quickLinks = regulationJumps + `<nav class="chapter-quick-links reading-jumps" aria-label="直达本章内容">${chapter.id==='b01'?'<a href="#observation-scales">看图 ↓</a>':''}<a href="#step-${escape(chapter.id)}-1">读原理 ↓</a>${interactive?'<a href="#'+interactive.section+'">'+interactive.label+' ↓</a>':''}${chapter.id==='sc09'?'<a href="#bin-counts">分配实验 ↓</a>':''}${includeMix?'<a href="#composition">分组实验 ↓</a>':''}${chapterNav.experimentHref(chapter.id,chapter.title)?'<a href="#chapter-method-link">方法实验 ↓</a>':''}<a href="#chapter-check">${quizState ? '继续作答' : '试答本章'} ↓</a></nav>`;
     const chapterGuide=`<nav class="chapter-story-map" aria-label="本章推理步骤"><span>这一章怎样讲清楚</span><ol>${chapter.sections.map((section,i)=>`<li><a href="#step-${escape(chapter.id)}-${i+1}"><b>${String(i+1).padStart(2,'0')}</b>${escape(section[0])}</a></li>`).join('')}</ol></nav>`;
     const practiceMap={x06:['#regulation','调控逻辑：同时改变 chromatin、TF 与 enhancer contact'],x14:['#vaf','VAF 分母：拖动 purity、CNV、mutant copy 与 CCF'],x18:['project-lab.html#genetics-reasoning','结构变异：把 copy number、purity 与 read-level observation 分开'],x19:['project-lab.html#raw-assay','Allele-specific reasoning：先辨 assay signal 与 mapping bias'],x20:['project-lab.html#claim-builder','QTL 到因果：给每一句结论标 evidence level'],x21:['project-lab.html#integration','Immunogenetics：从 mutation 走到 antigen presentation 与功能'],x22:['project-lab.html#genetics-reasoning','Tumor evolution：沿多个时间点重建有限的 clone hypothesis'],l05:['#dynamics','信号时间：比较 pulse、sustained input 与 feedback']};
     const practice=practiceMap[chapter.id];
@@ -339,7 +339,7 @@
       });
       // On reload Chrome may replay a stale pixel offset after pageshow. Wait
       // for that restoration only for explicit review anchors, never on bfcache.
-      if (!scroll && (evidence || instancePart(section) || section==='reference-transfer' || section===interactive?.section || section===figureStep || section==='chapter-check' || designSection(section)) && document.readyState!=='complete') {
+      if (!scroll && (evidence || section==='observation-scales' || instancePart(section) || section==='reference-transfer' || section===interactive?.section || section===figureStep || section==='chapter-check' || designSection(section)) && document.readyState!=='complete') {
         window.addEventListener('pageshow',resume,{once:true});
       } else resume();
     } else if (scroll) { $('#chapter').focus({preventScroll:true}); window.scrollTo({top:0,behavior:'instant'}); }

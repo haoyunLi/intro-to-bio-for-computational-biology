@@ -24,13 +24,14 @@
     const nextId = guided.ids.find(id => !completed.has(id));
     const next = nextId && guided.unitByChapter[nextId];
     const target = nextId ? `textbook.html#${escape(nextId)}` : 'project-lab.html';
-    const label = nextId ? `继续：${escape(byChapter.get(nextId)?.title || nextId)} →` : '主线完成 · 去 Project Lab 综合练习 →';
+    const step = guided.ids.indexOf(nextId) + 1;
+    const label = nextId ? `第 ${step} 课 · ${escape(byChapter.get(nextId)?.title || nextId)} →` : '主线完成 · 去 Project Lab 综合练习 →';
     document.querySelector('#guided-progress').textContent = `主线已完成 ${done} / ${guided.ids.length} 步`;
     document.querySelector('#guided-next').href = target;
     document.querySelector('#guided-next').innerHTML = label;
     const hero = document.querySelector('#hero-resume');
     hero.href = target;
-    hero.textContent = done ? (nextId ? '继续主线 →' : '去做综合案例 →') : '从第一步开始 →';
+    hero.textContent = !nextId ? '去做综合案例 →' : step === 1 ? '第 1 课 · 认识细胞与组织 →' : `继续主线 · 第 ${step} 课 →`;
     document.querySelector('#guided-units').innerHTML = guided.units.map((unit, index) => {
       const unitDone = unit.core.filter(id => completed.has(id)).length;
       const isCurrent = next?.unit.id === unit.id;
@@ -121,6 +122,7 @@
           params.set('focus',last.section);
           const step=last.section.match(/^step-[a-z0-9]+-(\d+)$/);
           if (step) suffix=' · 第 '+step[1]+' 节';
+          else if (last.section==='observation-scales') suffix=' · 四个尺度';
           else if (last.section==='chapter-check') suffix=' · 本章试答';
           else if (last.section==='design-quiz') suffix=' · 批次混杂题组';
           else if (/^design-q-[123]$/.test(last.section)) suffix=' · 批次混杂第 '+last.section.slice(-1)+' 题';
@@ -214,4 +216,5 @@
   renderAdvanced();
   renderSupport();
   renderSources();
+  finder.dispatchEvent(new Event('catalog-ready'));
 })();

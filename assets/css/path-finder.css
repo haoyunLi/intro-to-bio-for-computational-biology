@@ -1,5 +1,6 @@
 .path-hero .path-hero-copy {align-self:center;min-width:0}
 .path-hero .path-actions {margin-top:18px;gap:12px}
+#path-wait {color:#fff;margin:10px 0;font-size:14px;line-height:1.6}
 .path-lab-shortcuts {display:flex;flex-wrap:wrap;gap:0 20px;margin-top:6px}
 .path-lab-shortcuts a {display:inline-flex;align-items:center;min-height:44px;color:#d5e6f8;font-size:14px}
 .path-lab-shortcuts a:hover {color:white;text-decoration:underline;text-underline-offset:4px}
@@ -34,7 +35,8 @@
 @media(max-width:370px){
   #path-finder button {padding:0 12px}
   #path-finder input {padding:0 6px}
-  .path-hero .path-actions {gap:8px}
+  .path-hero .path-actions {gap:6px}
+  .path-hero .path-actions a:first-child {padding-inline:6px}
   .path-hero .path-actions a {font-size:13px;padding-inline:9px}
 }
 @media(max-width:760px) {

@@ -11,6 +11,22 @@
 .book-intro{max-width:72ch;margin:30px 0 26px;font-size:16px;line-height:1.85}
 .book-article>.concept-figure{margin:26px 0 38px;padding:16px 0 10px;background:transparent;border:0;border-top:1px solid #c7d2d8;border-bottom:1px solid #c7d2d8;border-radius:0}
 .book-article>.concept-figure .concept-flow>div{background:#f1f4f3;border-color:#d5dddf}
+.book-article>.concept-figure .observation-scales {
+  grid-template-columns:repeat(4,minmax(0,1fr));
+  gap:8px;
+}
+.book-article>.concept-figure .observation-scales>div {
+  padding:8px 4px;
+  text-align:center;
+  background:transparent;
+  border:0;
+}
+#observation-scales {scroll-margin-top:80px}
+.observation-scales svg {display:block;width:min(100%,136px);margin:0 auto 10px}
+.observation-scales small {color:#35556f}
+@media(max-width:1199px) {
+  .book-article>.concept-figure .observation-scales {grid-template-columns:repeat(2,minmax(0,1fr))}
+}
 .chapter-story-map{margin:34px 0 38px;padding:20px 0 0;border-top:1px solid #c7d2d8}
 .chapter-story-map>span{display:block;color:#214b6d;font:700 16px/1.4 var(--display);margin-bottom:13px}
 .chapter-story-map ol{list-style:none;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 28px;margin:0;padding:0}

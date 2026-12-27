@@ -1,7 +1,7 @@
 // Each chapter's bridge from a biological idea to a concrete measurement.
 // Fields: [physical signal, table/file unit, inference limit, source keys, practice URL].
 window.BIOCS_DATA_LENS = {
-  b01:['组织或细胞先变成仪器信号，再由软件汇总。','case、sample、assay、file 是不同层级；一行文件不等于一位患者。','先写清观察单位，再做患者层统计。',['gdcDoc'],'data-lab.html#join'],
+  b01:['仪器记录切片上的颜色和位置，软件再识别细胞。','按细胞记录有 12 行，按患者记录只有 P01 一行。','想比较患者时，先按患者编号核对人数。',['gdcDoc'],'data-lab.html#join'],
   b02:['蛋白结合、酶反应等在特定温度、盐和 pH 下测量。','实验记录的浓度、体积和 pH 是数据生成条件。','同一序列在不同条件下的读数不可盲目合并。',['os2','osEnzyme'],null],
   b03:['核酸、蛋白、脂质和糖需要不同检测方法。','RNA count、肽段强度、脂质峰是不同物理量。','某基因 RNA 高，不代表蛋白结构或活性已知。',['osProtein','pride'],'foundations-lab.html#sequence'],
   b04:['反应试验测单位时间底物消耗或产物生成。','酶活性是速率；蛋白丰度是量；RNA count 是另一层读数。','通路基因集富集不等于直接测到代谢通量。',['assayEnzyme','reactome'],null],

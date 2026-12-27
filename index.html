@@ -12,7 +12,7 @@
   <link rel="stylesheet" href="assets/css/guided-path.css?v=20260925-2">
   <script src="assets/js/textbook-data.js" defer></script>
   <script src="assets/js/textbook-undergrad-sources.js" defer></script>
-  <script src="assets/js/textbook-part-0.js" defer></script>
+  <script src="assets/js/textbook-part-0.js?v=first1" defer></script>
   <script src="assets/js/textbook-part-1.js" defer></script>
   <script src="assets/js/textbook-part-2.js" defer></script>
   <script src="assets/js/textbook-part-3.js" defer></script>
@@ -30,8 +30,8 @@
   <script src="assets/js/textbook-undergrad-c.js" defer></script>
   <script src="assets/js/textbook-metabolism.js" defer></script>
   <script src="assets/js/textbook-uiuc-expansion.js" defer></script>
-  <script src="assets/js/textbook-intuition.js" defer></script>
-  <script src="assets/js/textbook-data-lens.js" defer></script>
+  <script src="assets/js/textbook-intuition.js?v=first1" defer></script>
+  <script src="assets/js/textbook-data-lens.js?v=first1" defer></script>
   <script src="assets/js/textbook-mechanism-expansion.js" defer></script>
   <script src="assets/js/textbook-cb592.js?v=20261028-2" defer></script>
   <script src="assets/js/textbook-bulk-functional.js?v=20261028-2" defer></script>
@@ -45,10 +45,10 @@
   <script src="assets/js/guided-path.js?v=20261029-2" defer></script>
   <script src="assets/js/chapter-navigation.js?v=lookup1" defer></script>
   <script src="assets/js/textbook-review.js?v=figures1" defer></script>
-  <script src="assets/js/uiuc-path.js?v=instances1" defer></script>
+  <script src="assets/js/uiuc-path.js?v=first1" defer></script>
   <link rel="stylesheet" href="assets/css/regulation-links.css?v=20261029-1">
   <link rel="stylesheet" href="assets/css/reading-design.css?v=20261208-1">
-  <link rel="stylesheet" href="assets/css/path-finder.css?v=4">
+  <link rel="stylesheet" href="assets/css/path-finder.css?v=5">
   <link rel="stylesheet" href="assets/css/search-hints.css?v=1">
 </head>
 <body>
@@ -63,15 +63,53 @@
     <section class="path-hero" aria-labelledby="path-title">
       <div class="path-hero-copy">
         <h1 id="path-title">从 DNA 到疾病，<br><em>看懂每一步</em></h1>
-        <p class="path-deck">一处 DNA variant 怎样影响 RNA、protein 和 cell？沿着六层证据，逐步判断自己的数据能说明什么。</p>
-        <form id="path-finder" role="search" action="textbook.html">
-          <input type="search" id="path-search" name="q" aria-label="快速找章节" placeholder="搜章节，如 TF、去卷积" autocomplete="off" enterkeyhint="search">
-          <button type="submit">查教材</button>
-        </form>
-        <div id="path-results" hidden></div>
+        <p class="path-deck">一张切片上有许多细胞，它们可能都来自同一个人。先分清你观察的是什么，再学怎样从 DNA 的变化追到疾病。</p>
+        <div class="path-actions"><a id="hero-resume" href="textbook.html#b01">第 1 课 · 认识细胞与组织 →</a><a href="#guided-route">看目录 ↓</a></div>
         <a id="recent-chapter" hidden></a>
         <a id="pending-review" hidden></a>
-        <div class="path-actions"><a id="hero-resume" href="textbook.html#b01">开始连续主线 →</a><a href="#guided-route">先看学习顺序 ↓</a></div>
+        <form id="path-finder" role="search" action="textbook.html">
+          <input type="search" id="path-search" name="q" aria-label="快速找章节" placeholder="搜章节，如细胞、DNA" autocomplete="off" enterkeyhint="search">
+          <button type="submit">查教材</button>
+        </form>
+        <p id="path-wait" role="status" hidden></p>
+        <script>
+          (() => {
+            const form = document.getElementById('path-finder');
+            const field = document.getElementById('path-search');
+            const message = document.getElementById('path-wait');
+            let timer;
+            function cancel() {
+              clearTimeout(timer);
+              timer = undefined;
+              message.hidden = true;
+            }
+            function wait(event) {
+              event.preventDefault();
+              cancel();
+              message.textContent = '正在加载目录，稍后会打开匹配的章节。';
+              message.hidden = false;
+              timer = setTimeout(() => {
+                timer = undefined;
+                message.textContent = '目录还没打开。请重新载入，或先读第一课。';
+              }, 10000);
+            }
+            function leave(event) {
+              if (!form.contains(event.relatedTarget)) cancel();
+            }
+            form.addEventListener('submit', wait);
+            form.addEventListener('focusout', leave);
+            field.addEventListener('input', cancel);
+            form.addEventListener('catalog-ready', () => {
+              form.removeEventListener('submit', wait);
+              form.removeEventListener('focusout', leave);
+              field.removeEventListener('input', cancel);
+              const submitted = timer !== undefined;
+              cancel();
+              if (submitted) form.requestSubmit();
+            }, {once:true});
+          })();
+        </script>
+        <div id="path-results" hidden></div>
         <div class="path-lab-shortcuts">
           <a href="singlecell-spatial-lab.html">Spatial 实验 →</a>
           <noscript><a href="paper-lab.html">论文实验 →</a></noscript>
@@ -105,7 +143,7 @@
         </div>
       </div>
       <div class="path-hero-visual evidence-ladder" aria-label="从 DNA 变化到患者结果的六层问题；层与层之间需要额外证据">
-        <h2>同一个问题，六层证据</h2>
+        <h2>按主题选读 · 六层证据</h2>
         <ol>
           <li><a href="textbook.html#g05"><span>01</span><b>DNA variant</b><small>序列真的改变了吗？</small></a></li>
           <li><a href="textbook.html#d04"><span>02</span><b>RNA expression</b><small>RNA 丰度是否随之改变？</small></a></li>
@@ -129,7 +167,7 @@
     </nav>
 
     <section class="guided-route" id="guided-route" aria-labelledby="guided-title">
-      <div class="guided-route-intro"><div><h2 id="guided-title">按一条主线学过去。</h2><p>13 个连续单元、78 个先修顺序已核对的核心章节。每一步都回答「上一章为什么是下一章的前提」；每个单元末尾再把知识换成你自己数据中的一个判断。完整 245 章保留为参考库，深入内容按项目需要选读。想集中理解实验模型、TF 或 Ligand–Receptor，可转到下方的 <a href="#regulation-route">调控证据选读路径</a>。</p></div><div class="guided-resume"><span id="guided-progress">载入进度…</span><a id="guided-next" href="textbook.html#b01">从第一步开始 →</a><a href="glossary.html">不认识术语？在这里查，也能在章内点开</a></div></div>
+      <div class="guided-route-intro"><div><h2 id="guided-title">按一条主线学过去。</h2><p>13 个连续单元、78 个先修顺序已核对的核心章节。每一步都回答「上一章为什么是下一章的前提」；每个单元末尾再把知识换成你自己数据中的一个判断。完整 245 章保留为参考库，深入内容按项目需要选读。想集中理解实验模型、TF 或 Ligand–Receptor，可转到下方的 <a href="#regulation-route">调控证据选读路径</a>。</p></div><div class="guided-resume"><span id="guided-progress">载入进度…</span><a id="guided-next" href="textbook.html#b01">第 1 课 · 认识细胞与组织 →</a><a href="glossary.html">不认识术语？在这里查，也能在章内点开</a></div></div>
       <div id="guided-units" class="guided-units"></div>
     </section>
 
@@ -173,6 +211,6 @@
     </section>
   </main>
 
-  <footer><a class="path-brand" href="index.html">Bio<span>/</span>CS</a><p>沿主线理解机制；需要时就查术语。</p><a href="textbook.html#b01">从第一步开始 →</a></footer>
+  <footer><a class="path-brand" href="index.html">Bio<span>/</span>CS</a><p>沿主线理解机制；需要时就查术语。</p><a href="textbook.html#b01">第 1 课 · 认识细胞与组织 →</a></footer>
 </body>
 </html>

@@ -8,6 +8,7 @@
 
 | 你想做什么 | 在线入口 |
 | --- | --- |
+| 从一张切片分清个体、组织、细胞和分子 | [第 1 课 · 观察尺度](https://haoyunli.github.io/intro-to-bio-for-computational-biology/textbook.html#b01) |
 | 从基础按顺序学习 | [连续学习主线](https://haoyunli.github.io/intro-to-bio-for-computational-biology/#guided-route) |
 | 读图后判断能得出什么结论 | [6 道读图自测](https://haoyunli.github.io/intro-to-bio-for-computational-biology/evidence-practice.html) · [Soft assignment](https://haoyunli.github.io/intro-to-bio-for-computational-biology/evidence-practice.html#weight) |
 | 看边界误差怎么改变表达矩阵 | [CSGO 与 Mesmer · 逐列数 transcript](https://haoyunli.github.io/intro-to-bio-for-computational-biology/paper-lab.html?case=boundary&cut=5) |
@@ -88,6 +89,7 @@ node scripts/verify-pairing-browser.mjs http://localhost:5176/
 node scripts/verify-donor-browser.mjs http://localhost:5176/
 node scripts/verify-paper-threshold-browser.mjs http://localhost:5176/
 node scripts/verify-reference-browser.mjs http://localhost:5176/
+node scripts/verify-start-browser.mjs http://localhost:5176/
 node scripts/verify-instances-browser.mjs http://localhost:5176/
 node scripts/verify-coverage-browser.mjs http://localhost:5176/
 node scripts/verify-paper-resume-browser.mjs http://localhost:5176/

@@ -182,6 +182,7 @@
 };
   const types=Object.freeze(Object.fromEntries(Object.entries(groups).flatMap(([type,ids])=>ids.map(id=>[id,type]))));
   const notes={
+  "b01": "同一位患者的四个观察尺度。橙色标出下一幅要看的部分。组织图左侧有 8 个细胞，右侧有 4 个。图中数量为教学示例，大小未按比例绘制。",
   "u01": "Boundary、Information、Machinery 与 Energy 是细胞协作要素，布局不表示发生先后。",
   "o02": "出生、死亡和迁移共同进入数量收支；density/stage 改变各项 rate，布局不表示发生先后。",
   "q08": "按分析目标选择并组合处理；log/VST、z-score 与 batch model 不构成所有任务都必走的管线。",
@@ -189,15 +190,37 @@
   "i05": "Tolerance、activation、memory 与 checkpoint 是相互作用的调控主题；checkpoint 不只在 memory 之后发生。"
 };
   const escape=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  function scaleDrawings() {
+    const cells = [[17,13],[40,13],[17,31],[40,31],[17,49],[40,49],[17,67],[40,67],[78,18],[100,33],[78,51],[100,63]];
+    const pictures = [
+      `<circle cx="60" cy="13" r="10"/>
+       <path d="M48 25 Q38 26 38 32 L35 53 Q39 58 42 53 L47 35 L48 51 L50 76 H57 L60 54 L63 76 H70 L72 51 L73 35 L78 53 Q81 58 85 53 L82 32 Q82 26 72 25 Z"/>
+       <rect x="60" y="34" width="10" height="10" fill="#cf601e" stroke="#943f13"/>`,
+      `<rect x="4" y="3" width="112" height="74" rx="5" fill="#fff" stroke="#71998f"/>
+       <path d="M60 3V77" stroke-dasharray="3 3"/>
+       ${cells.map(([x,y],i)=>`<g transform="translate(${x} ${y}) rotate(${i%2?20:-15})"><ellipse rx="9" ry="7" ${i===3?'fill="#ffd7af" stroke="#b54b11" stroke-width="2.5"':''}/><circle r="2.9" fill="#126360"/></g>`).join('')}`,
+      `<path d="M23 40 C21 12 42 5 66 7 S101 21 99 42 S84 73 57 73 S24 60 23 40Z" stroke-width="2"/>
+       <circle cx="62" cy="39" r="19" fill="#fff" stroke="#17686c"/>
+       <path d="M52 43Q70 19 70 35T53 35T70 48" fill="none" stroke="#b54b11" stroke-width="2.8"/>
+       <path d="M37 28q-9 10-3 18M50 62q9 4 16 1M90 36q0 8-4 15" fill="none" stroke-width="3"/>`,
+      `<g fill="none" stroke-linecap="round">
+        <path d="M10 20V60 M18 23V57 M26 30V50 M44 25V55 M52 20V60 M60 19V61 M68 20V60 M76 25V55 M94 30V50 M102 23V57 M110 20V60" stroke="#709f96" stroke-width="2"/>
+        <path d="M9 20 C34 20 34 61 60 61 S86 20 111 20" stroke-width="4"/>
+        <path d="M9 60 C34 60 34 19 60 19 S86 60 111 60" stroke="#294d80" stroke-width="4"/>
+      </g>`
+    ];
+    return pictures.map(picture => `<svg viewBox="0 0 120 80" aria-hidden="true" fill="#c2e3dc" stroke="#176664" stroke-width="1.4">${picture}</svg>`);
+  }
   function render(chapter) {
     const requested=chapter.flowType||types[chapter.id];
     const type=['sequence','parallel','relations'].includes(requested)?requested:'relations';
     const sequential=type==='sequence';
     const label=sequential?'过程或工作流顺序':type==='parallel'?'并列要素或选项':'关联概念概览';
     const summary=chapter.flow.map(item=>`${item[0]}：${item[1]}`).join(sequential?'；接着，':'；');
-    const boxes=chapter.flow.map((item,i)=>`${sequential&&i?'<span aria-hidden="true">→</span>':''}<div><b>${escape(item[0])}</b><small>${escape(item[1])}</small></div>`).join('');
+    const scales = chapter.id === 'b01' ? scaleDrawings() : null;
+    const boxes=chapter.flow.map((item,i)=>`${sequential&&i?'<span aria-hidden="true">→</span>':''}<div>${scales?.[i] || ''}<b>${escape(item[0])}</b><small>${escape(item[1])}</small></div>`).join('');
     const note=notes[chapter.id]||(sequential?'所示过程或工作流的顺序概览；省略的分支、循环与适用条件见正文。':type==='parallel'?'并列要素或类型，布局不规定先后；细节与限制见正文。':'关联概念概览；布局不规定先后或单一路径，具体关系与分支见正文。');
-    return `<figure class="concept-figure"><div class="concept-flow concept-flow-${type}" data-flow-type="${type}" role="img" aria-label="${escape(label+'：'+summary)}">${boxes}</div><figcaption>原创概念图 · ${escape(note)} 依据本章来源。</figcaption></figure>`;
+    return `<figure class="concept-figure"${scales?' id="observation-scales" tabindex="-1"':''}><div class="concept-flow concept-flow-${type}${scales?' observation-scales':''}" data-flow-type="${type}" role="img" aria-label="${escape(label+'：'+summary)}">${boxes}</div><figcaption>原创概念图 · ${escape(note)} 依据本章来源。</figcaption></figure>`;
   }
   const api={types,render};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
