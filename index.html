@@ -74,11 +74,12 @@
         <div class="path-actions"><a id="hero-resume" href="textbook.html#b01">开始连续主线 →</a><a href="#guided-route">先看学习顺序 ↓</a></div>
         <div class="path-lab-shortcuts">
           <a href="singlecell-spatial-lab.html">Spatial 实验 →</a>
-          <a id="paper-resume" href="paper-lab.html">论文实验 →</a>
+          <noscript><a href="paper-lab.html">论文实验 →</a></noscript>
           <script>
             // The link is usable before the deferred chapter catalogue finishes loading.
             (() => {
-              const link = document.getElementById('paper-resume');
+              const link = document.createElement('a');
+              link.id = 'paper-resume';
               const names = {enact:'ENACT', sthd:'STHD', scdesign3:'scDesign3', omiclip:'OmiCLIP', boundary:'CSGO'};
               const topics = {donor:'donor MAE', pairing:'RNA 错配', threshold:'边界阈值', compare:'对照', check:'检验题'};
               function showPaper() {
@@ -96,6 +97,8 @@
                 link.href = known ? 'paper-lab.html?case='+id+'&part=resume' : 'paper-lab.html';
               }
               showPaper();
+              // Expose only a resolved destination, even while stylesheets are pending.
+              document.currentScript.before(link);
               window.addEventListener('pageshow',showPaper);
             })();
           </script>
