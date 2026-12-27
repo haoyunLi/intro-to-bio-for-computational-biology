@@ -35,6 +35,8 @@
 
 首页的「接着读」与主线已读进度分开。同一浏览器打开多章时，标记或撤销已读会同步更新首页和其余教材标签页。同一标签页保留最近主动选择的段落、短答草稿、信心和实验设置。短答需要自己核对理由，没有自动评分。关闭标签页或限制浏览器存储时，这些临时记录可能丢失。
 
+在同一标签页回到首页，点「接着算」可回到上次操作的练习。即使同时展开几个问题，也会优先定位到最后用过的控件。
+
 [比较两种 MAE](https://haoyunli.github.io/intro-to-bio-for-computational-biology/paper-lab.html?case=omiclip&part=donor)。把 10 个 spot 分给两位 donor，看看按 spot 和按 donor 选出的模型为何不同。再加入训练见过的 donor，判断结论能否成立。
 
 [先试 RNA 错配练习](https://haoyunli.github.io/intro-to-bio-for-computational-biology/paper-lab.html?case=omiclip&similarity=90&part=pairing)。权重固定时，把两行表达值接反，预测会升高、降低还是不变？再试相似度 0.30 和 0.60，看看为什么单个 spot 的误差不能证明配对正确。
@@ -79,6 +81,7 @@ node scripts/check.mjs
 node scripts/verify-pairing-browser.mjs http://localhost:5176/
 node scripts/verify-donor-browser.mjs http://localhost:5176/
 node scripts/verify-paper-threshold-browser.mjs http://localhost:5176/
+node scripts/verify-paper-resume-browser.mjs http://localhost:5176/
 node scripts/verify-paper-history-browser.mjs http://localhost:5176/ http://localhost:4173/
 node scripts/verify-project-learning-browser.mjs http://localhost:5176/
 node scripts/verify-project-draft-browser.mjs http://localhost:5176/

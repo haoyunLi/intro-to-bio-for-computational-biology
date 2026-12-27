@@ -91,16 +91,6 @@
   const hits = document.querySelector('#path-results');
   const recent = document.querySelector('#recent-chapter');
   const pending = document.querySelector('#pending-review');
-  const experiment = document.querySelector('#paper-resume');
-  const paperNames = {enact:'ENACT',sthd:'STHD',scdesign3:'scDesign3',omiclip:'OmiCLIP',boundary:'CSGO'};
-  function showPaper() {
-    if (!experiment) return;
-    let id;
-    try { id=sessionStorage.getItem('bio:active-paper'); } catch (_) {}
-    const known = Object.hasOwn(paperNames,id);
-    experiment.textContent = known ? '接着算 · '+paperNames[id]+' →' : '论文实验 →';
-    experiment.href = known ? 'paper-lab.html?case='+id+'&part=resume' : 'paper-lab.html';
-  }
   let queue;
   let find;
   function showRecent() {
@@ -188,7 +178,6 @@
     if (first) first.click();
   });
   function refreshHome() {
-    showPaper();
     queue = undefined;
     const fresh = readProgress();
     if (completed.size !== fresh.size || [...fresh].some(id=>!completed.has(id))) {
@@ -213,7 +202,6 @@
     else if (e.key?.startsWith('biocs-review-v1:')) {queue = undefined; showRecent();}
   });
   updateFinder();
-  showPaper();
   renderGuided();
   renderTracks();
   renderStages();

@@ -45,7 +45,7 @@
   <script src="assets/js/guided-path.js?v=20261029-2" defer></script>
   <script src="assets/js/chapter-navigation.js?v=lookup1" defer></script>
   <script src="assets/js/textbook-review.js?v=figures1" defer></script>
-  <script src="assets/js/uiuc-path.js?v=lookup1" defer></script>
+  <script src="assets/js/uiuc-path.js?v=resume1" defer></script>
   <link rel="stylesheet" href="assets/css/regulation-links.css?v=20261029-1">
   <link rel="stylesheet" href="assets/css/reading-design.css?v=20261208-1">
   <link rel="stylesheet" href="assets/css/path-finder.css?v=4">
@@ -75,6 +75,30 @@
         <div class="path-lab-shortcuts">
           <a href="singlecell-spatial-lab.html">Spatial 实验 →</a>
           <a id="paper-resume" href="paper-lab.html">论文实验 →</a>
+          <script>
+            // The link is usable before the deferred chapter catalogue finishes loading.
+            (() => {
+              const link = document.getElementById('paper-resume');
+              const names = {enact:'ENACT', sthd:'STHD', scdesign3:'scDesign3', omiclip:'OmiCLIP', boundary:'CSGO'};
+              const topics = {donor:'donor MAE', pairing:'RNA 错配', threshold:'边界阈值', compare:'对照', check:'检验题'};
+              function showPaper() {
+                let id, part;
+                try {
+                  id = sessionStorage.getItem('bio:active-paper');
+                  if (Object.hasOwn(names,id)) {
+                    const work = JSON.parse(sessionStorage.getItem('bio:paper-lab-v1:'+id));
+                    part = work?.resumeAt?.split(':')[0];
+                  }
+                } catch (_) {}
+                const known = Object.hasOwn(names,id);
+                const label = Object.hasOwn(topics,part) ? ' · '+topics[part] : '';
+                link.textContent = known ? '接着算 · '+names[id]+label+' →' : '论文实验 →';
+                link.href = known ? 'paper-lab.html?case='+id+'&part=resume' : 'paper-lab.html';
+              }
+              showPaper();
+              window.addEventListener('pageshow',showPaper);
+            })();
+          </script>
         </div>
       </div>
       <div class="path-hero-visual evidence-ladder" aria-label="从 DNA 变化到患者结果的六层问题；层与层之间需要额外证据">
