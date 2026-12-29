@@ -7,7 +7,10 @@
     if (!Object.hasOwn(regulationLabs, id)) return '';
     const params = new URLSearchParams({from:id,q:query});
     if (controls) params.set('focus','parameters');
-    return 'regulation-lab.html?' + params + '#' + regulationLabs[id];
+    const target = id==='x06' && /^(?:enhancers?|enhanse|增强子|顺式调控元件|cisregulatoryelement)$/i.test(
+      String(query).normalize('NFKC').replace(/[\s_-]/g,'')
+    ) ? 'enhancer' : regulationLabs[id];
+    return 'regulation-lab.html?' + params + '#' + target;
   }
   const omicsLabs = Object.freeze({
     cb02:'alignment', cb07:'ora', om03:'alignment', om04:'normalization',

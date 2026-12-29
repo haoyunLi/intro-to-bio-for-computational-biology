@@ -37,6 +37,10 @@
     '配体受体': ['ligand receptor'],
     '增强子': ['enhancer'],
     '启动子': ['promoter'],
+    '基序': ['motif'],
+    '序列基序': ['motif'],
+    '顺式调控元件': ['cis-regulatory element'],
+    '占据': ['occupancy'],
     '模板链': ['template strand'],
     '编码链': ['coding strand'],
     '操纵子': ['operon'],
@@ -146,7 +150,7 @@
     rb05:['增强子靶基因','enhancer gene'],
     rb07:['配体','ligand','CellPhoneDB','LR','配体受体','ligand receptor'],
     x05:['模板链','Template strand','操纵子','Operon','新生 RNA','Nascent RNA','RNA 降解','RNA 稳态','Steady-state RNA','转录方向'],
-    x06:['TF','转录因子','enhancer','增强子']
+    x06:['TF','转录因子','enhancer','增强子','基序','序列基序','motif','顺式调控元件','cis-regulatory element','TF motif']
   };
   const preferred = new Map(Object.entries(starters).flatMap(([id, queries]) =>
     queries.map(q => [normalize(q), id])));

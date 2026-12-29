@@ -17,6 +17,7 @@
     'Replication': ['以旧 DNA 链为模板合成新 DNA，使遗传信息在 cell 分裂前得到复制。','复制叉向前移动时，两条新链的合成方式并不相同。','replication 与 transcription 不是同一个过程。','遗传信息'],
     'Transcription': ['RNA polymerase 使用 DNA 模板合成 RNA 的过程。','某个 gene 被转录后，可以检测到对应 RNA。','转录变多不保证最终 protein activity 变高。','遗传信息'],
     'Translation': ['ribosome 按 mRNA 上的 codon 顺序组装 amino acid 链。','mRNA 序列中的 codon 指定接下来加入的 amino acid。','translation 之后仍有 folding、定位和修饰。','遗传信息'],
+    'Motif': ['一组序列中反复出现的偏好模式。某些位置比较固定，其他位置允许更多变化。','区域 E 与某个 TF 偏好的序列基序匹配，说明它是值得关注的候选结合区域。','多个 TF 可能偏好相似的模式。单凭匹配或可及性，不能确定哪一种蛋白实际在场。','遗传信息'],
     'Enhancer': ['能在特定 cell 情境下影响 target gene transcription 的 DNA 调控区域。','删掉候选 enhancer 后，某 gene 的 RNA 下降可提供功能证据。','离 gene 最近不等于一定调控它。','遗传信息'],
     'Enzyme': ['加快某类化学反应的催化分子，通常是 protein；它改变反应速率，不凭空创造能量。','glycolysis 中不同 enzyme 控制不同反应步骤。','enzyme abundance 不等于实际 metabolic flux。','能量与代谢'],
     'ATP': ['能与许多耗能过程耦联的分子，是短期能量转移媒介。','离子泵消耗 ATP，把离子逆着梯度运过膜。','ATP 不是细胞唯一的能量或物质目标。','能量与代谢'],

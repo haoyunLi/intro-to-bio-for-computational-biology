@@ -1466,7 +1466,137 @@
     group(plot,'time').forEach((b,i)=>b.onclick=()=>{index=i;drawBalance();save('rna-balance');});
     drawBalance();
   }
-  const api={types,render,mountTranscription,mountFork,mountPacking,mountMethylation,mountFrame,mountIsoforms,mountTemplate,mountLayers,mountLengths,mountStrands,mountWater,mountMembrane,mountScales,mountEnzymes,mountTransport};
+  function mountRegulation(remember) {
+    const tf=document.querySelector('[data-tf-evidence]');
+    const targets=document.querySelector('[data-target-evidence]');
+    if(!tf||!targets)return;
+    const key='biocs-x06-evidence-v1';
+    const state={layer:0,vote:-1,step:0,donor:0,prediction:-1};
+    try{
+      const saved=JSON.parse(sessionStorage.getItem(key));
+      for(const [name,maximum] of Object.entries({layer:2,vote:1,step:2,donor:1,prediction:2})){
+        const value=saved?.[name];
+        if(Number.isInteger(value)&&value>=0&&value<=maximum)state[name]=value;
+      }
+    }catch(_){}
+    const group=(name,question,labels)=>`<div class="${name}" role="group" aria-label="${question}">${labels.map(label=>`<button type="button">${label}</button>`).join('')}</div>`;
+    function render(host){
+      if(host===tf)drawTF();else drawTargets();
+    }
+    function change(host){
+      render(host);
+      try{sessionStorage.setItem(key,JSON.stringify(state));}catch(_){}
+      remember(host.querySelector('figure').id);
+    }
+    function connect(host,name,property){
+      host.querySelectorAll('.'+name+' button').forEach((button,i)=>{
+        button.onclick=()=>{state[property]=i;change(host);};
+      });
+    }
+    function mark(host,name,active){
+      host.querySelectorAll('.'+name+' button').forEach((button,i)=>button.setAttribute('aria-pressed',String(i===active)));
+    }
+    tf.innerHTML=`<figure id="tf-evidence" tabindex="-1" class="water-demo fork-demo evidence-demo">
+      <figcaption>同一区域 E，逐层比较两类细胞</figcaption>
+      ${group('tf-level','选择已知证据',['1 · Motif','2 · ATAC','3 · TF 占据'])}
+      <svg viewBox="0 0 290 144" role="img" font-size="14" fill="#193957" text-anchor="middle"></svg>
+      <div class="tf-reading"></div>
+      <strong>能断定 A、B 都有这个 TF 结合吗？</strong>
+      ${group('tf-vote','根据当前证据判断',['两类都能确定','证据还不够'])}
+      <div class="tf-result" role="status"></div>
+      <button type="button" class="tf-retry fork-retry">重新判断</button>
+    </figure>`;
+    function drawTF(){
+      const {layer,vote}=state;
+      mark(tf,'tf-level',layer);mark(tf,'tf-vote',vote);
+      const svg=tf.querySelector('svg');
+      // Each row is a different observable. A concealed row is not a negative measurement.
+      svg.innerHTML=`<text x="53" y="18">证据</text><text x="145" y="18">细胞 A</text><text x="242" y="18">细胞 B</text>
+        ${['序列匹配','ATAC 峰','TF 占据'].map((label,i)=>{
+          const y=44+39*i;
+          return `<g><path d="M4 ${y-18}H286" stroke="#c8d5df"/><text x="53" y="${y+6}">${label}</text>
+            ${[145,242].map((x,j)=>{
+              if(i>layer)return `<text x="${x}" y="${y+6}" fill="#617287">待查看</text>`;
+              if(i===2&&j===1)return `<text x="${x}" y="${y+6}" fill="#9c4417">未检出</text>`;
+              const icon=i===0?
+                '<path d="M-34 0H-12" stroke="#29547a" stroke-width="2"/><rect x="-29" y="-5" width="12" height="10" fill="#29547a"/>':
+                i===1?'<path d="M-35 6H-30L-24 -8L-18 6H-11" stroke="#0b715e" fill="none" stroke-width="2.5"/>':
+                '<path d="M-35 6H-11" stroke="#29547a" stroke-width="2"/><circle cx="-23" cy="-1" r="7" fill="#0b715e"/>';
+              return `<g class="evidence-mark" transform="translate(${x} ${y})">${icon}<text x="13" y="6">${i===0?'匹配':i===1?'有峰':'检出'}</text></g>`;
+            }).join('')}</g>`;
+        }).join('')}`;
+      const read=['两类细胞都有匹配的序列。下一层看这个区域是否容易接触。','两类细胞都能看到 ATAC 峰。还要看针对这个 TF 的信号。','只有 A 检出这个 TF 的占据信号。B 的信号也可能低于检测限。'][layer];
+      svg.setAttribute('aria-label','两类细胞的 Motif 均匹配。'+(layer>=1?'两类细胞都有 ATAC 峰。':'')+(layer===2?'仅 A 检出这个 TF 的占据信号。':''));
+      tf.querySelector('.tf-reading').textContent=read;
+      tf.querySelector('.tf-result').textContent=vote===-1?'先选一个答案，再切换上方证据，看看原来的判断还成立吗？':
+        (vote?'判断正确。':'再看这一层。')+['Motif 说明序列相似。蛋白是否在场仍未知。','可及性没有告诉我们是哪种蛋白在场。','现有数据仅支持 A 有占据信号。B 未检出也无法排除结合。'][layer];
+      tf.querySelector('.tf-retry').disabled=layer===0&&vote===-1;
+    }
+    connect(tf,'tf-level','layer');connect(tf,'tf-vote','vote');
+    tf.querySelector('.tf-retry').onclick=()=>{
+      state.layer=0;state.vote=-1;change(tf);
+      tf.querySelector('.tf-level button').focus({preventScroll:true});
+    };
+    drawTF();
+
+    const pairs=[[[10,10],[8,4]],[[12,12],[12,6]]];
+    targets.innerHTML=`<figure id="target-evidence" tabindex="-1" class="water-demo fork-demo evidence-demo">
+      <figcaption>哪一个基因的 RNA 会随 E 改变？</figcaption>
+      ${group('target-level','选择比较依据',['1 · 距离','2 · 接触','3 · RNA'])}
+      <svg class="target-map" viewBox="0 0 290 112" role="img" font-size="14" fill="#193957" text-anchor="middle"></svg>
+      <div class="target-prompt" role="status"></div>
+      <div class="target-guess">
+        <strong>先猜一个，再看 RNA 数据</strong>
+        ${group('target-choice','预测响应的基因',['更近的 X','更远的 Y','还不确定'])}
+      </div>
+      <div class="target-data" hidden>
+        ${group('target-donor','选择一对样本',['供体 1','供体 2'])}
+        <div class="water-legend"><span>对照</span><span>E 活性降低</span></div>
+        <svg class="target-bars" viewBox="0 0 290 120" role="img" font-size="14" fill="#193957"></svg>
+        <table aria-label="同一供体的 RNA 相对表达量与比值">
+          <thead><tr><th scope="col">基因</th><th scope="col">对照</th><th scope="col">E 降低</th><th scope="col">比值</th></tr></thead>
+          <tbody></tbody>
+        </table>
+        <div class="target-equation" role="status"></div>
+      </div>
+    </figure>`;
+    function drawTargets(){
+      const {step,donor,prediction}=state;
+      mark(targets,'target-level',step);mark(targets,'target-donor',donor);mark(targets,'target-choice',prediction);
+      const map=targets.querySelector('.target-map');
+      map.setAttribute('aria-label','从区域 E 沿 DNA 到基因 X 的起点有 10 kb，到 Y 有 50 kb。'+(step?'接触数据支持 E 与 Y 的启动子在空间上接近。':''));
+      map.innerHTML=`<path d="M12 56H278" stroke="#24496b" stroke-width="3"/>
+        ${step?'<path class="evidence-arc" d="M34 54C34 2 254 2 254 54" stroke="#007260" stroke-width="3" fill="none" pathLength="1"/><text x="144" y="37" fill="#006452">有接触信号</text>':'<text x="144" y="33">沿 DNA 量距离</text>'}
+        <rect x="23" y="49" width="22" height="14" fill="#904313"/>
+        ${[78,254].map(x=>`<path d="M${x} 48v16" stroke="#145592" stroke-width="6"/>`).join('')}
+        <text x="34" y="82">E</text><text x="78" y="82">X</text><text x="254" y="82">Y</text>
+        <text x="34" y="104">0</text><text x="78" y="104">10 kb</text><text x="254" y="104">50 kb</text>`;
+      targets.querySelector('.target-guess').hidden=step===2;
+      targets.querySelector('.target-data').hidden=step!==2;
+      const guess=prediction<0?'':['你猜的是 X。','你猜的是 Y。','你选择了先保留判断。'][prediction];
+      targets.querySelector('.target-prompt').textContent=[
+        '这里的 1 kb 代表一千个碱基对。X 的起点离 E 更近，只看距离能确定谁会响应吗？',
+        '弧线表示 E 与 Y 启动子的接触信号。它能提示空间接近，但没有测量表达量。',
+        guess+'比较同一供体在两个条件下的 RNA 相对表达量。'
+      ][step];
+      if(step!==2)return;
+      const values=pairs[donor];
+      const bars=targets.querySelector('.target-bars');
+      bars.setAttribute('aria-label',`供体 ${donor+1}，X 维持 ${values[0][0]}，Y 从 ${values[1][0]} 降到 ${values[1][1]}。两组共用 0 至 12 的刻度。`);
+      bars.innerHTML=`${[0,4,8,12].map(n=>`<path d="M${38+n*18} 4V97" stroke="#bccbd7"/><text x="${38+n*18}" y="115" text-anchor="middle">${n}</text>`).join('')}
+        ${values.map((pair,i)=>`<text x="9" y="${29+48*i}">${i?'Y':'X'}</text>${pair.map((v,j)=>{
+          const y=6+48*i+19*j;
+          return `<rect x="38" y="${y}" width="${18*v}" height="14" fill="${j?'#b54b11':'#174c85'}"/><text x="${44+18*v}" y="${y+12}">${v}</text>`;
+        }).join('')}`).join('')}`;
+      targets.querySelector('tbody').innerHTML=values.map(([base,after],i)=>`<tr><th scope="row">${i?'Y':'X'}</th><td>${base}</td><td>${after}</td><td>${after/base}</td></tr>`).join('');
+      const [before,after]=values[1];
+      const feedback=prediction===0?'距离最近的 X 没有响应。':prediction===1?'和你预测的一样，Y 有响应。':'Y 的变化更明显。';
+      targets.querySelector('.target-equation').textContent=feedback+`供体 ${donor+1} 的 Y 为 ${after} ÷ ${before} = 0.5，减少了 ${before-after} 个单位。换一位供体，比例还一样吗？`;
+    }
+    connect(targets,'target-level','step');connect(targets,'target-donor','donor');connect(targets,'target-choice','prediction');
+    drawTargets();
+  }
+  const api={types,render,mountRegulation,mountTranscription,mountFork,mountPacking,mountMethylation,mountFrame,mountIsoforms,mountTemplate,mountLayers,mountLengths,mountStrands,mountWater,mountMembrane,mountScales,mountEnzymes,mountTransport};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
   if(typeof window!=='undefined')window.BIOCS_FLOWS=api;
 })();

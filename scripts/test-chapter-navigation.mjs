@@ -31,7 +31,16 @@ assert.equal(omitRepeatedOpening('<p>Different.</p><p>Next.</p>','Same.'),'<p>Di
 assert.equal(omitRepeatedOpening('<p>Same.</p>','Same.'),'<p>Same.</p>','Keep a lone explanatory paragraph');
 assert.equal(omitRepeatedOpening('<p>Same.</p> <!-- blank --> <p></p>','Same.'),'<p>Same.</p> <!-- blank --> <p></p>');
 assert.equal(omitRepeatedOpening('<p>Same, nearly.</p><p>Next.</p>','Same.'),'<p>Same, nearly.</p><p>Next.</p>','No fuzzy deduplication');
-for(const id of ['x06','a01','l01','w09']){
+// X06 now opens with original definitions. Keep those and test an actual
+// duplicate on X07 as well as an injected duplicate on the custom X06 body.
+const tf=chapters.find(c=>c.id==='x06');
+const body=tf.sections[0][1], intro=tf.intuition[1];
+assert.equal(omitRepeatedOpening(body,intro),body);
+assert.equal(omitRepeatedOpening('<p>'+intro+'</p>'+body,intro),body);
+assert.match(body,/Promoter/);
+assert.match(tf.sections[1][1],/data-tf-evidence/);
+assert.match(tf.sections[3][1],/data-target-evidence/);
+for(const id of ['x07','a01','l01','w09']){
  const chapter=chapters.find(c=>c.id===id),intro=(chapter.intuition||ctx.window.BIOCS_INTUITION[id])[1];
  const original=chapter.sections[0][1],result=omitRepeatedOpening(original,intro);
  assert.notEqual(result,original,id);assert.ok(result.includes('<strong>object / 对象</strong>'),id);
@@ -59,6 +68,12 @@ for(const [id,anchor] of [['om10','gsea'],['sc09','spatial'],['sc06','pseudobulk
 assert.equal(omicsHref('b01',''),'');
 assert.equal(regulationHref('x06','TF',true),'regulation-lab.html?from=x06&q=TF&focus=parameters#motif');
 assert.equal(regulationHref('x06','TF'),'regulation-lab.html?from=x06&q=TF#motif');
+for(const q of ['增强子','Enhancer','cis-regulatory element','顺式调控元件']){
+  const dest=new URL(regulationHref('x06',q,true),'https://example.test/');
+  assert.equal(dest.hash,'#enhancer');
+  assert.equal(dest.searchParams.get('q'),q);
+  assert.equal(dest.searchParams.get('focus'),'parameters');
+}
 assert.equal(regulationHref('constructor','TF'),'');
 
 vm.runInContext(read('assets/js/biology-search.js'),ctx);

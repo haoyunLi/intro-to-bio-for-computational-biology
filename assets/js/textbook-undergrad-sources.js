@@ -1,5 +1,8 @@
 /* Breadth sources for the undergraduate biology expansion. */
 Object.assign(window.BIOCS_SOURCES, {
+  tfOccupancy:['Predicting transcription factor site occupancy using DNA sequence intrinsic and cell-type specific chromatin features','https://pubmed.ncbi.nlm.nih.gov/26818008/'],
+  reporterContext:['Inoue et al. · A systematic comparison reveals substantial differences in chromosomal versus episomal encoding of enhancer activity','https://pubmed.ncbi.nlm.nih.gov/27831498/'],
+  singleCellAccessibility:['Best practices for differential accessibility analysis in single-cell epigenomics','https://pmc.ncbi.nlm.nih.gov/articles/PMC11470024/'],
   ncbiDnaToRna:['NCBI Bookshelf · Molecular Biology of the Cell · From DNA to RNA','https://www.ncbi.nlm.nih.gov/books/NBK26887/'],
   velocityLimits:['Bergen et al. · RNA velocity—current challenges and future perspectives','https://pmc.ncbi.nlm.nih.gov/articles/PMC8388041/'],
   polPause:['Getting up to speed with transcription elongation by RNA polymerase II','https://pmc.ncbi.nlm.nih.gov/articles/PMC4782187/'],

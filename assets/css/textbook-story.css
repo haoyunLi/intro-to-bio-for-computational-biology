@@ -490,3 +490,19 @@
   #transcript-direction .rna-arrow {stroke-dasharray:1;animation:rna-grow .32s ease-out}
   #rna-balance .rna-point {animation:fork-show .18s ease-out}
 }
+
+.evidence-demo :is(.tf-level,.target-level,.target-choice) {grid-template-columns:repeat(3,minmax(0,1fr))}
+.evidence-demo .tf-reading,.evidence-demo .tf-result,.evidence-demo .target-prompt {margin:8px 0 12px;min-height:3.2em;line-height:1.6}
+.evidence-demo .tf-result {margin-bottom:0}
+.evidence-demo .target-data[hidden],.evidence-demo .target-guess[hidden] {display:none}
+.evidence-demo .target-bars {max-width:360px}
+.evidence-demo .water-legend span+span:before {border-top-style:solid}
+.evidence-demo table {margin:10px 0}
+.evidence-demo :is(th,td) {height:30px;padding:2px 0}
+.evidence-demo .target-equation {line-height:1.6}
+@media(prefers-reduced-motion:no-preference) {
+  .evidence-demo .evidence-mark {animation:fork-show .22s ease-out}
+  .evidence-demo .evidence-arc {stroke-dasharray:1;animation:rna-grow .4s ease-out}
+  .evidence-demo .target-bars rect {transform-origin:38px 0;animation:evidence-bar .25s ease-out}
+}
+@keyframes evidence-bar {from {transform:scaleX(0)} to {transform:scaleX(1)}}

@@ -123,6 +123,8 @@
           const step=last.section.match(/^step-[a-z0-9]+-(\d+)$/);
           if (step) suffix=' · 第 '+step[1]+' 节';
           else if (last.section==='observation-scales') suffix=' · 四个尺度';
+          else if (last.section==='tf-evidence') suffix=' · 比较 TF 证据';
+          else if (last.section==='target-evidence') suffix=' · 比较候选基因';
           else if (last.section==='transcript-direction') suffix=' · 判断模板链';
           else if (last.section==='rna-balance') suffix=' · 比较 RNA 数量';
           else if (last.section==='fork-choice') suffix=' · 比较左右复制叉';
