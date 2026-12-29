@@ -1,5 +1,11 @@
 /* Breadth sources for the undergraduate biology expansion. */
 Object.assign(window.BIOCS_SOURCES, {
+  redoxNucleotides:['The “great” controlling nucleotide coenzymes','https://pmc.ncbi.nlm.nih.gov/articles/PMC6850382/'],
+  redoxCouples:['NAD(H) and NADP(H) Redox Couples and Cellular Energy Metabolism','https://pmc.ncbi.nlm.nih.gov/articles/PMC5737637/'],
+  nadphRoles:['NADPH—The Forgotten Reducing Equivalent','https://pmc.ncbi.nlm.nih.gov/articles/PMC8168431/'],
+  flavinElectrons:['Riboflavin · Flavin coenzymes and electron transfer','https://pmc.ncbi.nlm.nih.gov/articles/PMC10770701/'],
+  tracingFlux:['Jang et al. · Metabolomics and isotope tracing','https://pmc.ncbi.nlm.nih.gov/articles/PMC6034115/'],
+  acidSources:['Mookerjee & Brand · Sources of extracellular acid production','https://pmc.ncbi.nlm.nih.gov/articles/PMC4692795/'],
   cellCatalysis:['Molecular Biology of the Cell · Catalysis and the Use of Energy by Cells','https://www.ncbi.nlm.nih.gov/books/NBK26838/'],
   membraneEnergy:['Molecular Biology of the Cell · The Mitochondrion','https://www.ncbi.nlm.nih.gov/books/NBK26894/'],
   parkFlux:['Park et al. · Metabolite concentrations, fluxes, and free energies imply efficient enzyme usage','https://pmc.ncbi.nlm.nih.gov/articles/PMC4912430/'],

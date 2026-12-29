@@ -3,9 +3,9 @@
   const details = {
     'Gibbs free energy':['合成的 ΔG 为 +12，和一次 −30 的 ATP 水解耦联后，总 ΔG 为 −18 kJ/mol。','ΔG 的符号告诉我们哪一方向更有利，不能直接给出反应速度。'],
     'Activation energy':['酶提供能垒更低的反应路径，能让正、逆反应都加快。','同样的浓度和温度下，酶不会改变反应前后的 ΔG 或平衡常数。'],
-    'Oxidation':['NADH 把 electron 交给呼吸链时，NADH 被氧化。','氧化指失去 electron，不要求反应里一定出现 oxygen 原子。'],
-    'Reduction':['NAD⁺ 接受 electron 成为 NADH，是还原。','还原与氧化总是配对发生，不能只追一半电子去向。'],
-    'NADPH':['脂肪酸合成可使用 NADPH 提供 reducing power。','NADPH 与 NADH 角色常不同，不能只因名字相似就互换。'],
+    'Oxidation':['NADH 把两个电子交给呼吸链时，自身被氧化。','即使没有氧气参与，也可以发生氧化。'],
+    'Reduction':['NAD⁺ 接收一个氢负离子，得到两个电子，被还原成 NADH。','还原与氧化配对发生，还要找出谁失去了电子。'],
+    'NADPH':['合成脂肪酸时，NADPH 提供电子，自身变回 NADP⁺。','许多酶能区分 NADPH 与 NADH，两者不能随意互换。'],
     'Substrate-level phosphorylation':['glycolysis 某一步直接把 substrate 上的 phosphate 转给 ADP。','它不同于利用 proton gradient 的 oxidative phosphorylation。'],
     'Gluconeogenesis':['肝脏可利用 lactate 等前体重新形成 glucose。','它不是 glycolysis 简单倒放；若干步骤需要不同 enzyme。'],
     'Cori cycle':['肌肉产生的 lactate 运到肝脏，可用于再造 glucose。','只测血中 lactate 高，不能证明整条 Cori cycle 流量增加。'],

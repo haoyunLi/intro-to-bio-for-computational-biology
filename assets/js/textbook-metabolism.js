@@ -56,19 +56,53 @@
         ],
         check:['编码酶的 RNA 增至两倍，能否断言反应的净通量也增至两倍？','不能。还要看有活性的酶、底物与产物的浓度、辅助因子、调控和所在区室。']
       },
-      chapter({
-        id:'a02', title:'Redox、electron carrier 与 metabolic flux', subtitle:'碳原子流动时，electron 也必须有去处；NADH 与 NADPH 服务于不同的 redox 任务。',
-        intuition:'把 electron 想成必须记账的货物。Fuel 被 oxidation 时卸下 electron，NAD⁺/FAD 接走；biosynthesis 和 antioxidant defense 则常从 NADPH 领取 reducing power。',
-        mental:'画两本账：carbon ledger 追踪原子去了哪里，electron ledger 追踪谁被 oxidized、谁被 reduced。再画 carrier 的 oxidized/reduced 两种状态，检查每一步是否守恒。',
-        mechanism:'Oxidation 是失去 electron，reduction 是获得 electron。NAD⁺ 接受 hydride 形成 NADH，常把 catabolic electron 送往 electron transport chain；NADPH pool 主要支持 reductive biosynthesis 与 glutathione/thioredoxin defense。FAD 常紧密结合 enzyme 并可一次传递一个或两个 electron。Cell 通过 compartment、enzyme specificity 和不同 ratio 维持 NADH/NAD⁺ 与 NADPH/NADP⁺ 的功能分工。Metabolic flux 是单位时间穿过 reaction 的量，不等于某 metabolite 的 pool size。',
-        evidence:'Redox sensor、cofactor assay、oxygen consumption、extracellular acidification 与 stable-isotope tracing 从不同角度测状态或通量。一个 metabolite 增多可能因为 production 加快，也可能因为 consumption 变慢；single endpoint 无法区分。',
-        project:'代谢组结果出现 lactate 或 glutathione 改变时，先列 production 与 consumption 两端的候选解释。若要回答 flux，设计 labeled substrate 和时间序列，并把 label enrichment、pool size 与 absolute amount 分开报告。',
-        pitfall:'NADH 与 NADPH 化学上相近，却不是可随意交换的“同一种电子”。它们由不同 enzyme network 与 cellular ratio 维持，承担的系统角色不同。',
-        terms:[term('Oxidation','失去 electron 的过程。','uiucMcb354'),term('Reduction','获得 electron 的过程。','uiucMcb354'),term('NADH','常把 catabolic reaction 的 electron 运往再氧化过程的 carrier。','uiucMcb354'),term('NADPH','常为 biosynthesis 与 antioxidant system 提供 reducing power 的 carrier。','uiucMcb354'),term('Metabolic flux','单位时间通过某 reaction 或 pathway 的物质量。','ebiMetabolomics')],
-        check:['某细胞的 citrate pool 变大，能否说明 TCA-cycle flux 一定变快？','不能。Pool size 是库存；生成增加、下游消耗降低、transport 改变都可让它变大。'],
-        sources:['uiucMcb354','ebiMetabolomics'], prereq:['a01','b03'], core:'Energy & Matter / 能量与物质',
-        flow:[['Fuel oxidation','释放 electron'],['Carrier reduction','NADH/FADH₂'],['Electron use','ETC 或 biosynthesis'],['Regeneration','恢复 carrier pool']]
-      }),
+      {
+        id:'a02', title:'Redox、electron carrier 与 metabolic flux', subtitle:'NADH 多了，说明细胞传递电子更快了吗？',
+        intuition:[
+          '一个分子交出两个电子，另一个分子就得接走两个。先找电子从哪里来、去了哪里，就能判断谁被氧化、谁被还原。',
+          '再看一分钟内交接了多少次。NADH 数量不变时，它可能一直没有参与反应，也可能每分钟生成很多、同时用掉同样多。'
+        ],
+        intro:'A01 里，合并两个反应时可以消去共享的中间产物。这里也要合并两步，看一个载体如何先接收电子，再把电子交出去，最后回到原来的状态。',
+        prereq:['a01','b03'], core:'Energy & Matter / 能量与物质',
+        goals:['指出两步反应里各自被氧化和被还原的分子','说明 NADH 和 NADPH 的常见分工','用两组不同的流入、流出值解释同一个库存变化'],
+        flow:[['Donor','供体交出电子'],['Carrier','NAD⁺ 接收电子'],['Transfer','NADH 交出电子'],['Regeneration','重新得到 NAD⁺']],
+        sections:[
+          ['同一个载体，为什么先被还原、又被氧化？',`<p>失去电子叫<strong>氧化（Oxidation）</strong>，得到电子叫<strong>还原（Reduction）</strong>。两者配对发生，合称氧化还原（Redox）。交出电子的分子叫供体（Donor），接受电子的分子叫受体（Acceptor）。即使没有氧气参与，也可以发生氧化。</p>
+          <p>先看一对可以互相转化的分子。<strong>NAD⁺</strong> 是这个电子载体（Electron carrier）的氧化态。它在酶的帮助下接收一个氢负离子（Hydride，H⁻），成为还原态 <strong>NADH</strong>。H⁻ 含一个质子和两个电子，所以只追踪电子时，我们数两个。</p>
+          <p>图中 D 是最初的供体，A 是这两步中的最终受体。用 e⁻ 表示一个电子。先分两步看，再合起来看。箭头只表示电子的去向，圆点标出交接的两个电子。这里省略了质子和其他原子，也没有让电子在水中自由漂移。</p>
+          <div data-electron-transfer></div>
+          <p>把两步相加，第一步生成的 NADH 在第二步被用掉，第一步消耗的 NAD⁺ 在第二步重新出现。载体可以再用。净结果是 D 失去两个电子，A 得到两个电子。即使 D 的碳原子都留在原分子上，电子仍能转移。</p>`,['cellCatalysis','membraneEnergy','redoxNucleotides']],
+          ['NADH 和 NADPH 为什么常用在不同地方？',`<p>它们都能把电子交给别的分子。这种能力叫还原力（Reducing power）。NADPH 比 NADH 多一个磷酸基团，许多酶能区分两者。不同细胞区室也可以分别维持不同的 NADH/NAD⁺ 和 NADPH/NADP⁺ 比值。</p>
+          <ul><li><strong>NAD⁺ / NADH</strong>。分解营养物质时，NAD⁺ 常接收电子。在线粒体中，NADH 可把电子交给电子传递链（Electron transport chain），电子最终传给氧气。这一过程能帮助细胞合成 ATP。若接收电子的环节变慢，NADH 也可能积累。</li>
+          <li><strong>NADP⁺ / NADPH</strong>。合成脂肪酸时常由 NADPH 提供电子。它也帮助谷胱甘肽（Glutathione）和硫氧还蛋白（Thioredoxin）系统恢复还原能力，参与抗氧化防御。</li>
+          <li><strong>FAD / FADH₂</strong>。这类载体常与酶紧密结合。FAD 完全还原时共接受两个电子，也可以经过中间态一次转移一个电子。</li></ul>
+          <p>读具体反应时，先看酶识别哪个载体，再看它的哪种形式被消耗。比如 NADPH 转为 NADP⁺，说明 NADPH 被氧化，它提供的电子用来还原另一个分子。</p>`,['redoxCouples','nadphRoles','flavinElectrons','membraneEnergy']],
+          ['库存相同，一分钟里通过的量也相同吗？',`<p>某个区室内，一种代谢物在某时刻的总量叫<strong>库存（Pool size）</strong>。<strong>代谢通量（Metabolic flux）</strong>看每单位时间通过某个反应的物质量。假设库存是 12 纳摩尔（nmol），每分钟生成 2 nmol，又消耗 2 nmol。一分钟后仍是 12 nmol。</p>
+          <p>下面只保留一个来源和一个去路，假设一分钟内生成和消耗的速率各自恒定。先比较两种稳态，再比较两种积累。哪两组的曲线重合，实际通过的量却不同？</p>
+          <div data-pool-balance></div>
+          <p>库存不变只要求总流入与总流出相等，这叫<strong>稳态（Steady state）</strong>。多步系统可以持续消耗原料、排出产物，各步仍有净通量。回想 A01，单个反应处于平衡时，它的正逆通量相等，这一步的净通量是零。</p>
+          <p>即使知道整个库存曲线，也只能从斜率读出流入与流出的差。真实细胞还可把分子运进或运出这个区室，计算时要把这些路径也算上。</p>`,['tracingFlux','parkFlux','ebiMetabolomics']],
+          ['论文里的哪个读数能回答你的问题？',`<p>柠檬酸（Citrate）是三羧酸循环（TCA cycle）里的一种中间物。读到 citrate pool 时，把它理解为某一刻有多少柠檬酸。读到 TCA-cycle flux 时，先找作者用循环中的哪一步来代表整个循环，再看单位里有没有时间。</p>
+          <p>换一个例子。假设某个组织区域的乳酸（Lactate）增加。它可能生成得快，可能消耗得慢，也可能从邻近区域运进来。谷胱甘肽的总量变化同样有多种解释，还要分清氧化态和还原态。</p>
+          <ul><li><strong>看状态。</strong>氧化还原传感器（Redox sensor）和辅因子测定（Cofactor assay）可反映特定分子或比值。先看测的是哪个区室。组织总量会混合不同细胞的信号。</li>
+          <li><strong>看整体速率。</strong>耗氧速率（Oxygen consumption rate）记录氧的消耗。细胞外酸化速率（Extracellular acidification rate）记录环境酸化。两种读数都可能有多个来源，不能直接当成某一步反应的通量。</li>
+          <li><strong>追踪来源。</strong>稳定同位素示踪（Stable-isotope tracing）用可辨认的原子标记追踪物质去向。若 12 nmol 中有 25% 的分子带标记，则带标记的是 3 nmol。这个量没有时间单位。要估计通量，还得考虑标记随时间的变化、来源、库存和模型假设。</li></ul>
+          <p>如果只有 Single-cell 或 Spatial 的 RNA 数据，可以报告同一细胞类型中相关基因的表达差异。仅凭表达，还不能判定该区域中每分钟有多少电子经过呼吸链。下一章看 Glycolysis，亲自数一遍每分解一个葡萄糖要用多少 NAD⁺，又怎样把它补回来。</p>`,['redoxCouples','tracingFlux','acidSources','metabolomicsNumbers','uiucMcb354']]
+        ],
+        terms:[
+          term('Oxidation','氧化是失去电子的过程。','cellCatalysis'),
+          term('Reduction','还原是得到电子的过程。','cellCatalysis'),
+          term('NADH','NAD⁺ 接受一个氢负离子后形成的还原态载体。','redoxNucleotides'),
+          term('NADPH','由 NADP⁺ 还原形成的载体，常为分子合成和抗氧化防御提供电子。','nadphRoles'),
+          term('Metabolic flux','单位时间内通过某个反应或通路的物质量。','tracingFlux')
+        ],
+        worked:['NADH 的量不变，载体还在工作吗？',[
+          '在一个假想区室，开始时有 12 nmol NADH 和 8 nmol NAD⁺，总共 20 nmol。只允许两种形式互相转化。',
+          '一分钟内，6 nmol NAD⁺ 变成 NADH，另有 6 nmol NADH 变回 NAD⁺。两种形式的库存都不变。',
+          '每个 NADH 转移一个氢负离子，相当于交出两个电子。这一分钟内，NADH 共交出 6 × 2 = 12 nmol 电子。',
+          '如果两边每分钟都只转化 2 nmol，最终的 NADH/NAD⁺ 仍为 12 ÷ 8 = 1.5，交出的电子却只有 4 nmol。单看这个比值分不出两种情况。']],
+        check:['某细胞的 citrate pool 变大，能否说明 TCA-cycle flux 一定变快？','不能。假设柠檬酸每分钟生成 6 nmol、消耗 4 nmol，或生成 2 nmol、消耗 0 nmol，库存每分钟都增加 2 nmol。还可能有跨区室运输。单凭库存增加，无法判断整个循环的通量。']
+      },
       chapter({
         id:'a03', title:'Glycolysis、fermentation 与 gluconeogenesis', subtitle:'同一 glucose 可被拆解供 ATP、转成 lactate 再生 NAD⁺，也可被保留为 biosynthetic intermediate。',
         intuition:'Glycolysis 像十站生产线：先投资 ATP 把 glucose 留在 cell 并重新排列，后半段回收更多 ATP 与 NADH。出口不是固定的；pyruvate 去向取决于 oxygen、mitochondria、cell type 与需求。',

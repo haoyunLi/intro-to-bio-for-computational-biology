@@ -456,7 +456,8 @@
 .fork-demo .fork-key {font-size:14px;line-height:1.55;color:#405871;text-align:center;margin:4px 0 12px}
 .fork-demo [role=group] {display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:8px 0}
 .fork-demo button {margin:0;padding:5px 4px;background:white;color:#153c60;border:1px solid #839fba;font-size:14px;line-height:1.45}
-.fork-demo button[aria-pressed=true],.fork-demo button:hover {color:white;background:#164770}
+.fork-demo button[aria-pressed=true] {color:white;background:#164770}
+.fork-demo button[aria-pressed=false]:hover {color:#153c60;background:#eaf2f8}
 .fork-new {stroke:#0c715f;stroke-width:3.6;stroke-linecap:round;stroke-linejoin:round;fill:none}
 .fork-half:not(.is-revealed) .fork-reveal,.is-revealed .fork-guess {display:none}
 .fork-demo .fork-retry {display:block;margin:auto;border:0;color:#164770;background:transparent;text-decoration:underline;text-underline-offset:4px}
@@ -554,4 +555,24 @@
 @media(prefers-reduced-motion:no-preference){
   .energy-demo svg rect {transition:width .2s ease-out}
   .energy-demo svg circle {transition:cx .16s ease-out}
+}
+
+.redox-demo :is(.redox-phase,.redox-vote) {grid-template-columns:repeat(3,minmax(0,1fr))}
+.redox-demo .redox-summary {margin:8px 0 12px;text-align:center;color:#066857;font-weight:600}
+.redox-feedback,.flux-explain {min-height:4.95em}
+.redox-demo .flux-control {display:grid;grid-template-columns:auto minmax(0,1fr) 2ch;gap:12px;align-items:center}
+.flux-control label {margin:0;font-size:15px}
+.flux-control input {width:100%;min-width:0}
+.flux-control b {text-align:right}
+.redox-demo .flux-result {text-align:center;margin:4px 0 10px}
+.flux-result b {color:#066857}
+@media(max-width:380px){
+  .redox-demo,.redox-demo .fork-key {font-size:14px}
+  .redox-demo button {padding-inline:1px}
+}
+@media(prefers-reduced-motion:no-preference){
+  .redox-electrons {animation:redox-transfer .95s ease-in-out 1}
+  @keyframes redox-transfer {0% {transform:translateX(-54px)} 85% {transform:translateX(54px)} 90% {opacity:0} 100% {opacity:0}}
+  #pool-balance svg line {transition:y2 .18s}
+  #pool-balance svg circle {transition:cy .18s}
 }

@@ -1873,7 +1873,135 @@
       window.removeEventListener('popstate',afterHistory);
     };
   }
-  const api={types,render,mountEnergy,mountSplicing,mountRegulation,mountTranscription,mountFork,mountPacking,mountMethylation,mountFrame,mountIsoforms,mountTemplate,mountLayers,mountLengths,mountStrands,mountWater,mountMembrane,mountScales,mountEnzymes,mountTransport};
+  function mountRedox(remember){
+    const carrier=document.querySelector('[data-electron-transfer]');
+    const pool=document.querySelector('[data-pool-balance]');
+    if(!carrier||!pool)return;
+    const key='biocs-a02-redox-v1';
+    const state={phase:0,vote:-1,inflow:2,outflow:2};
+    const phases=[
+      {from:'D',to:'NAD⁺',answer:2,question:'谁在这一步被还原？',summary:'NAD⁺ 收到一个氢负离子，变成 NADH。',why:'D 交出两个电子，被氧化。接收电子的 NAD⁺ 被还原。'},
+      {from:'NADH',to:'A',answer:1,question:'谁在这一步被还原？',summary:'NADH 交出一个氢负离子，变回 NAD⁺。',why:'NADH 交出两个电子，被氧化。接收电子的 A 被还原。'},
+      {from:'D',to:'A',answer:0,question:'合看两步，谁净失去两个电子？',summary:'载体一收一放，回到 NAD⁺。',why:'两步相加，D 净失去两个电子，A 净得到两个。载体没有净得失。'}
+    ];
+    const presets=[[2,2],[6,6],[6,4],[2,0]];
+    function restore(){
+      try{
+        const stored=JSON.parse(sessionStorage.getItem(key));
+        for(const [prop,min,max] of [['phase',0,2],['vote',-1,2],['inflow',0,8],['outflow',0,8]]){
+          const v=stored?.[prop];
+          if(Number.isInteger(v)&&v>=min&&v<=max)state[prop]=v;
+        }
+      }catch(_){}
+    }
+    function change(host,patch){
+      Object.assign(state,patch);
+      if(host===carrier)drawTransfer();else drawPool();
+      try{sessionStorage.setItem(key,JSON.stringify(state));}catch(_){}
+      remember(host.querySelector('figure').id);
+    }
+    const group=(name,label,items)=>`<div class="${name}" role="group" aria-label="${label}">${items.map(t=>`<button type="button">${t}</button>`).join('')}</div>`;
+    const buttons=(host,name)=>host.querySelectorAll('.'+name+' button');
+    const mark=(host,name,index)=>buttons(host,name).forEach((b,i)=>b.setAttribute('aria-pressed',String(i===index)));
+    carrier.innerHTML=`<figure id="electron-transfer" class="water-demo fork-demo redox-demo" tabindex="-1">
+      <figcaption>跟着两个电子走完两步</figcaption>
+      ${group('redox-phase','查看哪一次交接',['1 · 接收','2 · 交出','合看两步'])}
+      <svg viewBox="0 0 300 82" role="img" fill="#173e60" font-size="16" text-anchor="middle"></svg>
+      <div class="redox-summary" aria-live="polite"></div>
+      <strong class="redox-question"></strong>
+      ${group('redox-vote','选出一个分子',['D','A','NAD⁺'])}
+      <div class="redox-feedback" role="status"></div>
+      <button type="button" class="fork-retry redox-reset">从第一步重试</button>
+    </figure>`;
+    function drawTransfer(){
+      const {phase,vote}=state;
+      const {from,to,question,summary,answer,why}=phases[phase];
+      mark(carrier,'redox-phase',phase);
+      mark(carrier,'redox-vote',vote);
+      const svg=carrier.querySelector('svg');
+      if(svg.dataset.phase!==String(phase)){
+        svg.dataset.phase=String(phase);
+        svg.setAttribute('aria-label',from+' 将两个电子'+(phase===2?'经载体':'')+'交给 '+to+'。');
+        svg.innerHTML=`
+          <text x="39" y="46" font-weight="700">${from}</text>
+          <text x="261" y="46" font-weight="700">${to}</text>
+          <path d="M77 40H221M212 33L221 40L212 47" fill="none" stroke="#165389" stroke-width="2.5"/>
+          <text x="150" y="20">${phase===2?'经载体转交':'转交'} 2 e⁻</text>
+          <g fill="#077261" stroke="white" stroke-width="1.5" class="redox-electrons">
+            <circle cx="143" cy="40" r="6"/><circle cx="157" cy="40" r="6"/>
+          </g>
+          <text x="39" y="74" font-size="14">交出</text><text x="261" y="74" font-size="14">接收</text>`;
+      }
+      carrier.querySelector('.redox-summary').textContent=summary;
+      carrier.querySelector('.redox-question').textContent=question;
+      buttons(carrier,'redox-vote')[2].textContent=['NAD⁺','NADH','载体'][phase];
+      carrier.querySelector('.redox-feedback').textContent=vote<0?'先看箭头从谁出发，又指向谁。':
+        vote===answer?'判断正确。'+why:phase===2?'再看两步相加后的箭头。找出最初交出电子的分子。':'再看箭头指向谁。接收电子的分子被还原。';
+    }
+    buttons(carrier,'redox-phase').forEach((b,phase)=>b.onclick=()=>change(carrier,{phase,vote:-1}));
+    buttons(carrier,'redox-vote').forEach((b,vote)=>b.onclick=()=>change(carrier,{vote}));
+    carrier.querySelector('.redox-reset').onclick=()=>change(carrier,{phase:0,vote:-1});
+
+    pool.innerHTML=`<figure id="pool-balance" class="water-demo fork-demo redox-demo" tabindex="-1">
+      <figcaption>从 12 nmol 开始，过一分钟还剩多少？</figcaption>
+      ${group('flux-presets','比较两种稳态和两种积累',['稳态 · 低通量','稳态 · 高通量','积累 · 6 进 4 出','积累 · 2 进 0 出'])}
+      <div class="flux-control"><label for="flux-in">流入</label><input type="range" id="flux-in" min="0" max="8" step="1" autocomplete="off" aria-describedby="flux-units"><b></b></div>
+      <div class="flux-control"><label for="flux-out">流出</label><input type="range" id="flux-out" min="0" max="8" step="1" autocomplete="off" aria-describedby="flux-units"><b></b></div>
+      <div id="flux-units" class="fork-key">两条滑块都以 nmol/min 计。虚线表示初始库存。</div>
+      <svg viewBox="0 0 300 148" role="img" fill="#173e60" font-size="14">
+        <text x="8" y="16">库存 (nmol)</text>
+        ${[4,8,12,16,20].map(n=>`<text x="25" y="${134-5*n}" text-anchor="end">${n}</text><path d="M35 ${129-5*n}H264" stroke="${n===12?'#4e6983':'#d2dde5'}" stroke-dasharray="${n===12?'4 3':'none'}"/>`).join('')}
+        ${[0,30,60].map(t=>`<path d="M${35+t*3.8} 29V115" stroke="#bfcfda"/><text x="${35+t*3.8}" y="138" text-anchor="middle">${t} 秒</text>`).join('')}
+        <line x1="35" y1="69" x2="263" stroke="#087261" stroke-width="3"/>
+        <circle cx="35" cy="69" r="4" fill="#087261"/>
+        <circle cx="263" r="5" fill="#087261"/>
+        <text x="298" text-anchor="end" font-weight="700" fill="#066857"></text>
+      </svg>
+      <div class="flux-result" role="status"></div>
+      <div class="flux-explain"></div>
+      <button type="button" class="fork-retry flux-reset">恢复初始示例</button>
+    </figure>`;
+    const incoming=pool.querySelector('#flux-in'),outgoing=pool.querySelector('#flux-out');
+    function drawPool(){
+      const {inflow,outflow}=state;
+      const net=inflow-outflow,end=12+net,sign=net>0?'+':'';
+      const index=presets.findIndex(([a,b])=>a===inflow&&b===outflow);
+      mark(pool,'flux-presets',index);
+      for(const [input,n] of [[incoming,inflow],[outgoing,outflow]]){
+        input.value=n;
+        input.nextElementSibling.textContent=n;
+        input.setAttribute('aria-valuetext',n+' nmol/min');
+      }
+      const svg=pool.querySelector('svg');
+      const y=129-5*end;
+      svg.setAttribute('aria-label',`0 秒库存 12，30 秒 ${12+net/2}，60 秒 ${end} nmol。`);
+      svg.querySelector('line').setAttribute('y2',y);
+      svg.querySelector('circle:last-of-type').setAttribute('cy',y);
+      svg.lastElementChild.setAttribute('y',y+5);
+      svg.lastElementChild.textContent=end;
+      pool.querySelector('.flux-result').innerHTML=`净变化率 = ${inflow} − ${outflow} = <b>${sign}${net}</b> nmol/min<br>一分钟后，12 + ${inflow} − ${outflow} = <b>${end}</b> nmol`;
+      pool.querySelector('.flux-explain').textContent=index===0||index===1?
+        '两组稳态的线都停在 12。高通量组每分钟流出 6 nmol，是低通量组的 3 倍。':
+        index===2||index===3?'两组积累都从 12 升到 14。只看曲线，分不出每分钟流入了 6 还是 2 nmol。':
+        !net?(inflow?'流入和流出相等。两条通路都有分子通过，库存却没有变化。':'这次两个通量都为零。换到高通量稳态，看看库存曲线有什么区别。'):
+        net>0?'流入多于流出，库存上升。试着同时改变两条滑块，让差值保持不变。':
+        '流出多于流入，库存下降。这里只看一分钟，库存用完后就不能维持这样的消耗。';
+    }
+    buttons(pool,'flux-presets').forEach((b,i)=>b.onclick=()=>change(pool,{inflow:presets[i][0],outflow:presets[i][1]}));
+    incoming.oninput=()=>change(pool,{inflow:Number(incoming.value)});
+    outgoing.oninput=()=>change(pool,{outflow:Number(outgoing.value)});
+    pool.querySelector('.flux-reset').onclick=()=>change(pool,{inflow:2,outflow:2});
+    function sync(){restore();drawTransfer();drawPool();}
+    sync();
+    const afterHistory=()=>requestAnimationFrame(sync);
+    window.addEventListener('pageshow',afterHistory);
+    window.addEventListener('popstate',afterHistory);
+    return ()=>{
+      window.removeEventListener('pageshow',afterHistory);
+      window.removeEventListener('popstate',afterHistory);
+    };
+  }
+  const api={types,render,mountRedox,mountEnergy,mountSplicing,mountRegulation,mountTranscription,mountFork,mountPacking,mountMethylation,mountFrame,mountIsoforms,mountTemplate,mountLayers,mountLengths,mountStrands,mountWater,mountMembrane,mountScales,mountEnzymes,mountTransport};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
   if(typeof window!=='undefined')window.BIOCS_FLOWS=api;
 })();

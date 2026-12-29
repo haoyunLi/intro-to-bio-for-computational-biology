@@ -48,7 +48,13 @@ assert.match(energyBody,/Gibbs free energy/);
 assert.match(energy.sections[1][1],/data-reaction-direction/);
 assert.equal(resolve('a01',core,catalogue).previousId,'x08');
 assert.equal(resolve('a01',core,catalogue).nextId,'a02');
-for(const id of ['x07','a02','l01','w09']){
+const redox=chapters.find(c=>c.id==='a02');
+assert.equal(omitRepeatedOpening(redox.sections[0][1],redox.intuition[1]),redox.sections[0][1]);
+assert.match(redox.sections[0][1],/data-electron-transfer/);
+assert.match(redox.sections[2][1],/data-pool-balance/);
+assert.equal(resolve('a02',core,catalogue).previousId,'a01');
+assert.equal(resolve('a02',core,catalogue).nextId,'a03');
+for(const id of ['x07','a03','l01','w09']){
  const chapter=chapters.find(c=>c.id===id),intro=(chapter.intuition||ctx.window.BIOCS_INTUITION[id])[1];
  const original=chapter.sections[0][1],result=omitRepeatedOpening(original,intro);
  assert.notEqual(result,original,id);assert.ok(result.includes('<strong>object / 对象</strong>'),id);
