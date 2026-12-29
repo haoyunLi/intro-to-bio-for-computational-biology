@@ -953,7 +953,77 @@
     restart.addEventListener('click',()=>{count=0;guess='';update();buttons[0].focus({preventScroll:true});});
     draw();
   }
-  const api={types,render,mountTemplate,mountLayers,mountLengths,mountStrands,mountWater,mountMembrane,mountScales,mountEnzymes,mountTransport};
+  function mountIsoforms(remember) {
+    const host=document.querySelector('[data-isoform-mix]');
+    if(!host)return;
+    const key='biocs-m04-isoforms-v1';
+    let a=80,fragment=0;
+    const evidence=[
+      ['E1 内部','A 和 B 都有 E1。只读到 E1 内部，无法判断这条读段来自哪个版本。'],
+      ['E1 → E2','只有 A 把 E1 直接接到 E2。这个连接支持保留 E2，但单条读段无法告诉你 A 所占的比例。'],
+      ['E1 → E3','只有 B 把 E1 直接接到 E3。这个连接支持跳过 E2，不能单凭它确定其他位置的结构。']
+    ];
+    try {
+      const saved=JSON.parse(sessionStorage.getItem(key));
+      if(Number.isInteger(saved?.a)&&saved.a>=0&&saved.a<=100&&saved.a%5===0) a=saved.a;
+      if(Number.isInteger(saved?.fragment)&&evidence[saved.fragment]) fragment=saved.fragment;
+    } catch (_) {}
+    host.innerHTML=`<figure class="water-demo isoform-demo" id="isoform-mix" tabindex="-1">
+      <figcaption>每个样本 100 条 RNA，组成能差多少？</figcaption>
+      <label for="isoform-a">样本 2 中的 A <b></b></label>
+      <input type="range" min="0" max="100" step="5" autocomplete="off" id="isoform-a">
+      <div class="isoform-sample"><span>样本 1</span><b>A 80</b><b>B 20</b><span>共 100</span></div>
+      <div class="isoform-bar" aria-hidden="true"><i style="width:80%"></i></div>
+      <div class="isoform-sample"><span>样本 2</span><b></b><b></b><span>共 100</span></div>
+      <div class="isoform-bar" aria-hidden="true"><i></i></div>
+      <output for="isoform-a"></output>
+      <strong>橙线标出的读段能对上哪种结构？</strong>
+      <div role="group" aria-label="选择一段假想的短读段">${evidence.map(([name])=>`<button type="button">${name}</button>`).join('')}</div>
+      <div class="isoform-row" aria-label="A 保留 E2"><b>A</b><span>E1</span><span>E2</span><span>E3</span></div>
+      <div class="isoform-row" aria-label="B 跳过 E2"><b>B</b><span>E1</span><span>E3</span></div>
+      <div role="status" aria-atomic="true"></div>
+    </figure>`;
+    const one=q=>host.querySelector(q);
+    const slider=one('input'), counts=host.querySelectorAll('.isoform-sample b');
+    const buttons=host.querySelectorAll('button'), rows=host.querySelectorAll('.isoform-row');
+    function paint(){
+      slider.value=String(a);
+      slider.setAttribute('aria-valuetext',`A 有 ${a} 条，B 有 ${100-a} 条`);
+      one('label b').textContent=a+' 条';
+      counts[2].textContent='A '+a;
+      counts[3].textContent='B '+(100-a);
+      host.querySelectorAll('.isoform-bar i')[1].style.width=a+'%';
+      const diff=Math.abs(a-80);
+      const summary=diff?`A ${a<80?'少':'多'} ${diff}，B ${a<80?'多':'少'} ${diff}，总数变化为 0。`:'两个样本都是 80 + 20 = 100。向左调到 20，看看哪一部分增加。';
+      one('output').textContent=summary+(diff?(a===0||a===100?'样本 2 只剩一个版本。':'两种版本都还在。'):'');
+      buttons.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===fragment)));
+      rows.forEach((row,i)=>{
+        const match=fragment===0||fragment===i+1;
+        row.classList.toggle('matches',match);
+        row.dataset.part=match?(fragment?'junction':'shared'):'';
+      });
+      const absent=(fragment===1&&a===0)||(fragment===2&&a===100);
+      one('[role=status]').textContent=absent
+        ? `只有 ${fragment===1?'A':'B'} 符合这段连接。样本 2 里这个版本有 0 条。这里比较的是候选结构，没有从样本 2 读到这段连接。`
+        : evidence[fragment][1];
+    }
+    function save(){
+      paint();
+      try{sessionStorage.setItem(key,JSON.stringify({a,fragment}));}catch(_){}
+      remember('isoform-mix');
+    }
+    buttons.forEach((b,i)=>b.addEventListener('click',()=>{fragment=i;save();}));
+    slider.addEventListener('input',()=>{a=Number(slider.value); save();});
+    paint();
+    const sync=()=>requestAnimationFrame(paint);
+    window.addEventListener('pageshow',sync);
+    window.addEventListener('popstate',sync);
+    return ()=>{
+      window.removeEventListener('pageshow',sync);
+      window.removeEventListener('popstate',sync);
+    };
+  }
+  const api={types,render,mountIsoforms,mountTemplate,mountLayers,mountLengths,mountStrands,mountWater,mountMembrane,mountScales,mountEnzymes,mountTransport};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
   if(typeof window!=='undefined')window.BIOCS_FLOWS=api;
 })();
