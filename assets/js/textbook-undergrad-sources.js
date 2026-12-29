@@ -1,5 +1,9 @@
 /* Breadth sources for the undergraduate biology expansion. */
 Object.assign(window.BIOCS_SOURCES, {
+  ncbiDnaToRna:['NCBI Bookshelf · Molecular Biology of the Cell · From DNA to RNA','https://www.ncbi.nlm.nih.gov/books/NBK26887/'],
+  velocityLimits:['Bergen et al. · RNA velocity—current challenges and future perspectives','https://pmc.ncbi.nlm.nih.gov/articles/PMC8388041/'],
+  polPause:['Getting up to speed with transcription elongation by RNA polymerase II','https://pmc.ncbi.nlm.nih.gov/articles/PMC4782187/'],
+  rnaKinetics:['Major role for mRNA stability in shaping the kinetics of gene induction','https://pmc.ncbi.nlm.nih.gov/articles/PMC2864252/'],
   forkMechanism:['NCBI Bookshelf · DNA Replication Mechanisms','https://www.ncbi.nlm.nih.gov/books/NBK26850/'],
   phaseCopies:['Genome-wide copy number profiling of single cells in S-phase reveals DNA-replication domains','https://pmc.ncbi.nlm.nih.gov/articles/PMC3616740/'],
   originActivity:['Regulating DNA replication origin activity in eukaryotic genomes','https://pmc.ncbi.nlm.nih.gov/articles/PMC10361152/'],

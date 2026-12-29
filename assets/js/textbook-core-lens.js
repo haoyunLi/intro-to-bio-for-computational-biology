@@ -4,7 +4,7 @@
     x01:['ATAC-seq 观察一段 DNA 的可及性，组蛋白修饰和 DNA 缠绕状态各有不同的测量方式。','对齐同一参考基因组上的区间，按独立样本和细胞类型比较信号。','平均信号升高也可能来自细胞比例改变，不能单凭峰高判断附近基因的转录。'],
     x02:['复制叉的速度看单位时间内前进的距离。区间覆盖量则会随 DNA 副本数变化。','先区分每个细胞的 DNA 份数、样本合计份数和测序读段数，再核对细胞周期组成。','早复制区间的信号偏高，既不能直接证明复制叉更快，也不能单独证明存在稳定扩增。'],
     x04:['DNA damage marker、修复产物和测序 variant 分别对应不同阶段。','把损伤发生、修复、保留下来的 mutation 与采样时间分开。','看到 mutation 不足以判定是哪条 repair pathway 失败。'],
-    x05:['nascent RNA、成熟 RNA 和 polymerase 结合是不同 transcription 读数。','按 gene、transcript、方向和时间整理，而不是只看 gene 总量。','RNA abundance 也受降解影响，不是 transcription rate 的直接测量。'],
+    x05:['先看读数来自结合在 DNA 上的聚合酶、正在合成的 RNA，还是取样时积累的 RNA。','对齐基因、转录方向、转录本和取样时间。每个细胞有多少条 RNA，与每个细胞每分钟新合成多少条，单位不同。','跨过 A–B 接头的读段支持这处剪接。它无法告诉你整条 RNA 何时完成，也不能单独给出合成速率。'],
     x06:['TF binding、ATAC peak 与 RNA readout 提供调控的不同证据。','peak 是坐标区间；target gene 连接是候选边，不是直接观测。','最近 gene 与 TF binding signal 都不能单独证明 enhancer 的功能。'],
     x08:['junction read、transcript estimate 和 gene count 观察不同 RNA 层级。','同一 gene 的不同 isoform 要保留 transcript ID 和注释版本。','gene 总量不变时，splicing 或 regulatory RNA 仍可改变功能。'],
     x09:['Pedigree 记录家庭关系、genotype 和 phenotype。','计算 Bayes 概率前写清先验频率、检测准确度和纳入方式。','一户家系的观察比例不是一般人群 penetrance；概率也非确定诊断。'],
@@ -41,6 +41,7 @@
     if (window.BIOCS_DATA_LENS[id]) throw new Error(`Duplicate data lens: ${id}`);
     const keys = id === 'x01' ? ['encodeATAC','accessReview']
       : id === 'x02' ? ['forkMechanism','phaseCopies']
+      : id === 'x05' ? ['ncbiDnaToRna','velocityLimits']
       : [...new Set(chapter.sections.flatMap(section => section[2] || []))].slice(0, 2);
     window.BIOCS_DATA_LENS[id] = [signal, unit, limit, keys, null];
   }

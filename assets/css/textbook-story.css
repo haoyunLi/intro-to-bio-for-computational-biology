@@ -477,3 +477,16 @@
  @keyframes fork-line {from {stroke-dasharray:0 150} to {stroke-dasharray:150 150}}
  @keyframes fork-show {from {opacity:0;transform:translateY(-5px)} to {opacity:1;transform:none}}
 }
+
+#transcript-direction .rna-feedback, #rna-balance .rna-explain {min-height:4.8em;line-height:1.6}
+#rna-balance .water-legend {margin-block:10px}
+#rna-balance .rna-time {grid-template-columns:repeat(5,1fr) 1.45fr;gap:4px}
+#rna-balance .rna-time button {padding-inline:0}
+#rna-balance tbody tr:first-child {color:#174c85}
+#rna-balance tbody tr:last-child {color:#9c4109}
+#rna-balance summary {padding:10px 0;cursor:pointer;font-weight:600}
+@keyframes rna-grow {from {stroke-dashoffset:1} to {stroke-dashoffset:0}}
+@media(prefers-reduced-motion:no-preference) {
+  #transcript-direction .rna-arrow {stroke-dasharray:1;animation:rna-grow .32s ease-out}
+  #rna-balance .rna-point {animation:fork-show .18s ease-out}
+}

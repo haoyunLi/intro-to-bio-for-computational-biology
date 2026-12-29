@@ -123,6 +123,8 @@
           const step=last.section.match(/^step-[a-z0-9]+-(\d+)$/);
           if (step) suffix=' · 第 '+step[1]+' 节';
           else if (last.section==='observation-scales') suffix=' · 四个尺度';
+          else if (last.section==='transcript-direction') suffix=' · 判断模板链';
+          else if (last.section==='rna-balance') suffix=' · 比较 RNA 数量';
           else if (last.section==='fork-choice') suffix=' · 比较左右复制叉';
           else if (last.section==='copy-timing') suffix=' · 数 DNA 份数';
           else if (last.section==='packing-compare') suffix=' · 数核小体与连接区';
@@ -152,6 +154,11 @@
     }
   }
   function firstAction(chapter,query) {
+    if(chapter.id==='x05'){
+      const balance=['新生rna','nascentrna','rna降解','rna稳态','steadystaterna'].includes(window.BIOCS_SEARCH.normalize(query));
+      const focus=balance?'rna-balance':'transcript-direction';
+      return [balance?'比数量':'找模板','textbook.html?'+new URLSearchParams({q:query,focus})+'#x05'];
+    }
     const nav=window.BIOCS_CHAPTER_NAV;
     if (chapter.id === 'sp03' && window.BIOCS_SEARCH.isInstances?.(query))
       return ['切边界','textbook.html?'+new URLSearchParams({q:query,focus:'instances'})+'#sp03'];

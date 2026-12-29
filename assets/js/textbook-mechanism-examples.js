@@ -67,15 +67,21 @@
 
   const transcription = byId('x05');
   transcription.sections.push([
-    '两种过程，为什么得到同样两倍的 RNA',
-    `<p>课堂中只考虑一个固定细胞中的 RNA 合成和一阶降解，忽略 export、processing、cell division 与体积变化。设 <code>dR/dt=s−kR</code>：R 是模型 RNA molecules/cell，s 是 molecules/cell/min，k 是 min⁻¹。稳态时 <code>R*=s/k</code>。</p><div class="lesson-table-wrap"><table class="lesson-table"><thead><tr><th>课堂条件</th><th>s</th><th>k</th><th>稳态 R*</th></tr></thead><tbody><tr><td>基线</td><td>10</td><td>0.1</td><td>100</td></tr><tr><td>合成加倍</td><td>20</td><td>0.1</td><td>200</td></tr><tr><td>降解常数减半</td><td>10</td><td>0.05</td><td>200</td></tr></tbody></table></div><p>后两行的终点丰度相同，生成机制却不同。Nascent RNA 标记和 decay time course 有望区分它们；取样时刻、标记时长、细胞分裂与处理步骤仍需纳入。此表是原创模型中的分子数，不是把 raw RNA-seq counts 直接解释为每个 cell 的绝对分子数。真实系统不一定符合一阶稳态假设。</p>`,
-    ['ncbiGeneExpression'],
+    'RNA 从 100 条增加到 200 条，有几种解释？',
+    `<p>假想一个细胞里有 <strong>R = 100</strong> 条 Gene X 的 RNA。每分钟新合成 <strong>s = 10</strong> 条。已有的每条 RNA 都可能降解，设降解常数 <strong>k = 0.1</strong> 每分钟。此刻降解速率是 0.1 × 100 = 10 条/分钟，刚好抵消新合成的 10 条。数量稳定，分子仍在更替。这就是<strong>稳态（Steady state）</strong>。</p>
+       <p>若现有数量增加到 150 条，同样的 k 会让降解速率变成每分钟 15 条。数量越多，单位时间内降解的也越多，这叫一阶降解。把合成速率减去降解速率，就得到此刻的净变化率 <code>dR/dt = s − kR</code>。稳态时净变化率为 0，所以 <code>R* = s ÷ k</code>。</p>
+       <p>从 100 条出发，只改变一项。试着预测，合成加倍和降解常数减半，哪一种会更快接近 200 条？</p>
+       <div data-rna-balance></div>
+       <div class="lesson-table-wrap"><table class="lesson-table"><thead><tr><th>条件</th><th>s（条/分钟）</th><th>k（分钟⁻¹）</th><th>稳态 R*（条）</th></tr></thead><tbody><tr><td>基线</td><td>10</td><td>0.1</td><td>100</td></tr><tr><td>合成加倍</td><td>20</td><td>0.1</td><td>200</td></tr><tr><td>降解常数减半</td><td>10</td><td>0.05</td><td>200</td></tr></tbody></table></div>
+       <p>只看到稳态的 200 条，无法判定转录起始是否更频繁。新生 RNA 和不同时间的降解数据可以帮助区分两种解释。还得检查取样时刻、标记时长和细胞分裂等因素。</p>
+       <p>这里用的是单个细胞中 RNA 分子数的模型平均值，所以会出现小数。合成和降解常数在改变后保持固定，省略了加工、输出、细胞分裂和体积变化。真实细胞未必达到稳态，RNA-seq 的原始计数也不能直接当作每个细胞的绝对分子数。</p>`,
+    ['rnaKinetics','ncbiGeneExpression'],
   ]);
-  transcription.worked = ['用合成与降解平衡算 RNA 丰度',[
-    '写出模型 dR/dt=s−kR；在稳态把变化率设为 0，得 R*=s/k。',
-    '基线 s=10、k=0.1，R*=100；合成改为 20、k 不变，R*=200。',
-    '保持 s=10、只把 k 改为 0.05，也得到 R*=200。相同终点不能唯一反推 initiation。',
-    '比较 nascent synthesis 与 decay time course，并检查模型的稳态、时间和计量单位；丰度与速率是不同量。',
+  transcription.worked = ['怎样用合成和降解速率核对稳态？',[
+    '先写出平衡条件。此时每分钟合成 s 条，降解 kR* 条，两者相等。',
+    '基线时 10 ÷ 0.1 = 100 条。只把合成加倍，20 ÷ 0.1 = 200 条，每分钟合成和降解各 20 条。',
+    '只把降解常数减半，10 ÷ 0.05 = 200 条，每分钟合成和降解各 10 条。',
+    '两种情况下存量相同，分子更替的速度却相差一倍。下一章再向前追一步，哪些 DNA 区域和蛋白会影响转录？',
   ]];
   transcription.check = ['沿用本章一阶稳态模型，s=10 molecules/cell/min，k 从 0.1 改为 0.2 min⁻¹。稳态 RNA 数是多少，合成是否下降？',
     'R*=10/0.2=50 molecules/cell，只有基线的一半。模型中的合成 s 仍是 10；下降来自降解常数增加，不能由较低丰度直接判定 transcription 降低。'];

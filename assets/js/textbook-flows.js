@@ -1356,7 +1356,117 @@
     mix.querySelectorAll('.fork-phase button').forEach((b,i)=>b.addEventListener('click',()=>{completed=i===1;sync();}));
     drawCopies();
   }
-  const api={types,render,mountFork,mountPacking,mountMethylation,mountFrame,mountIsoforms,mountTemplate,mountLayers,mountLengths,mountStrands,mountWater,mountMembrane,mountScales,mountEnzymes,mountTransport};
+  function mountTranscription(remember) {
+    const host=document.querySelector('[data-transcript-direction]');
+    const plot=document.querySelector('[data-rna-balance]');
+    if(!host||!plot)return;
+    const key='biocs-x05-transcription-v1',times=[0,5,10,20,40,Infinity];
+    let way=0,answers=[-1,-1],index=2;
+    try{
+      const saved=JSON.parse(sessionStorage.getItem(key));
+      if(saved?.way===1)way=1;
+      answers=answers.map((_,i)=>[0,1].includes(saved?.answers?.[i])?saved.answers[i]:-1);
+      if(Number.isInteger(saved?.index)&&times[saved.index]!==undefined)index=saved.index;
+    }catch(_){}
+    function save(id){
+      try{sessionStorage.setItem(key,JSON.stringify({way,answers,index}));}catch(_){}
+      remember(id);
+    }
+    const buttons=(name,label,labels)=>`<div class="rna-${name}" role="group" aria-label="${label}">${labels.map(text=>`<button type="button">${text}</button>`).join('')}</div>`;
+    const group=(container,name)=>container.querySelectorAll('.rna-'+name+' button');
+    const select=(container,name,current)=>group(container,name).forEach((b,i)=>b.setAttribute('aria-pressed',String(i===current)));
+
+    host.innerHTML=`<figure class="water-demo fork-demo" id="transcript-direction" tabindex="-1">
+      <figcaption>沿着转录方向，找出模板链</figcaption>
+      ${buttons('way','切换转录方向',['向右转录 →','← 向左转录'])}
+      <svg viewBox="0 0 280 152" role="img" fill="#183954" font-size="14" text-anchor="middle"></svg>
+      <strong>聚合酶读哪一条 DNA 链？</strong>
+      ${buttons('options','选择模板链',['上链','下链'])}
+      <div class="rna-feedback" role="status"></div>
+      <button class="rna-retry fork-retry" type="button">遮住两种答案</button>
+    </figure>`;
+    function drawStrands(){
+      const answer=answers[way],reveal=answer>=0,template=1-way;
+      const dir=way?'左':'右',which=way?'上':'下',side=way?'左端':'右端';
+      select(host,'way',way);
+      select(host,'options',answer);
+      const arrow=(y,color)=>`<g stroke="${color}" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round" transform="translate(${way?312:0} ${y}) scale(${way?-1:1} 1)">
+        <path class="rna-arrow" d="M74 0H238" pathLength="1"/><path d="M229 -6L238 0L229 6"/></g>`;
+      const svg=host.querySelector('svg');
+      svg.innerHTML=`<text x="22" y="18">转录</text>${arrow(13,'#174c85')}
+        ${[0,1].map(i=>{
+          const y=49+i*38,match=reveal&&template===i;
+          return `<g fill="${match?'#006452':'#294966'}">
+            <text x="22" y="${y+5}">${i?'下':'上'}链</text>
+            <text x="56" y="${y+5}">${i?'3':'5'}′</text>
+            <text x="256" y="${y+5}">${i?'5':'3'}′</text>
+            <path d="M74 ${y}H238" stroke="${match?'#00715e':'#59718a'}" stroke-width="${match?5:2.5}"/>
+            ${reveal?`<rect x="123" y="${y-12}" width="66" height="24" fill="#fff"/>
+              <text x="156" y="${y+5}" font-weight="600">${match?'模板链':'非模板链'}</text>`:''}</g>`;
+        }).join('')}
+        <text x="22" y="133">RNA</text>
+        ${reveal?`<text x="56" y="133">${way?'3':'5'}′</text>${arrow(128,'#ae450a')}<text x="256" y="133">${way?'5':'3'}′</text>`:
+        '<text x="156" y="133" fill="#8a3c12">3′ 端往哪边长？</text>'}`;
+      svg.setAttribute('aria-label','上链从左到右是 5′ 至 3′，下链为 3′ 至 5′。转录向'+dir+'。'+(reveal?which+'链为模板，RNA 的 3′ 端在'+side+'。':''));
+      host.querySelector('.rna-feedback').textContent=!reveal?'先选一条链。顺着箭头，从哪条链的 3′ 端能走到 5′ 端？':
+        (answer===template?'判断正确。':'再看两个端点。')+'向'+dir+'走时，聚合酶沿'+which+'链从 3′ 读到 5′。新 RNA 在'+side+'的 3′ 端延长。';
+      host.querySelector('.rna-retry').disabled=answers.every(n=>n===-1);
+    }
+    const refresh=()=>{drawStrands();save('transcript-direction');};
+    group(host,'way').forEach((b,i)=>b.onclick=()=>{way=i;refresh();});
+    group(host,'options').forEach((b,i)=>b.onclick=()=>{answers[way]=i;refresh();});
+    host.querySelector('.rna-retry').onclick=()=>{
+      answers=[-1,-1];refresh();host.querySelector('.rna-options button').focus({preventScroll:true});
+    };
+    drawStrands();
+
+    const amount=(t,k)=>200-100*Math.exp(-k*t);
+    const rates=[0.1,0.05],colors=['#174c85','#b54b11'];
+    const x=t=>40+5.5*t,y=r=>240-1.1*r;
+    const line=k=>Array.from({length:81},(_,i)=>[x(i/2),y(amount(i/2,k)).toFixed(3)].join(',')).join(' ');
+    plot.innerHTML=`<figure class="water-demo fork-demo" id="rna-balance" tabindex="-1">
+      <figcaption>两条曲线都从 100 条 RNA 开始</figcaption>
+      <div class="water-legend"><span>合成加倍</span><span>降解常数减半</span></div>
+      <svg viewBox="0 0 280 166" fill="#193957" role="img" font-size="13">
+        ${[100,150,200].map(r=>`<text x="33" y="${y(r)+4}" text-anchor="end">${r}</text>
+          <path stroke="${r===100?'#59718a':'#c7d2d8'}" d="M40 ${y(r)}H260"/>`).join('')}
+        <path stroke="#59718a" d="M40 20V130"/>
+        ${[0,10,20,30,40].map(t=>`<text x="${x(t)}" y="148" text-anchor="middle">${t}</text>`).join('')}
+        <text x="150" y="164" text-anchor="middle">时间（分钟）</text>
+        ${rates.map((k,i)=>`<polyline points="${line(k)}" fill="none" stroke="${colors[i]}" stroke-width="2.5" stroke-dasharray="${i?'6 3':'none'}"/>`).join('')}
+        <g class="rna-point"></g>
+      </svg>
+      ${buttons('time','选择时间（分钟）或稳态极限',['0','5','10','20','40','稳态'])}
+      <table aria-label="两种情况下每个细胞的分子数和净变化率"><thead><tr><th scope="col">条件</th><th scope="col">RNA 条数</th><th scope="col">净增/分钟</th></tr></thead>
+        <tbody><tr><th scope="row">合成加倍</th><td></td><td></td></tr><tr><th scope="row">k 减半</th><td></td><td></td></tr></tbody></table>
+      <div role="status" class="rna-explain"></div>
+      <details><summary>每个点怎么算？</summary><p>从 100 条到稳态 200 条，起初还差 100 条。经过 t 分钟，差距缩到原来的 e<sup>−kt</sup> 倍。因此 R(t) = 200 − 100 × e<sup>−kt</sup>。把 t 代成 10，合成加倍时 k 为 0.1，剩余差距约 36.8 条。用 200 减去它，就得到约 163.2 条。</p></details>
+    </figure>`;
+    function drawBalance(){
+      const t=times[index],steady=!Number.isFinite(t),results=rates.map(k=>amount(t,k));
+      select(plot,'time',index);
+      const svg=plot.querySelector('svg');
+      svg.querySelector('.rna-point').innerHTML=steady?
+        '<path d="M40 20H260" stroke="#006452" stroke-width="2" stroke-dasharray="4 3"/><text x="42" y="14" fill="#006452">稳态极限</text>':
+        `<path d="M${x(t)} 19V130" stroke="#60758a" stroke-dasharray="2 2"/>
+          <circle cx="${x(t)}" cy="${y(results[0])}" r="4" fill="${colors[0]}"/>
+          <rect x="${x(t)-6}" y="${y(results[1])-6}" width="12" height="12" stroke="${colors[1]}" fill="none" stroke-width="2"/>`;
+      const time=steady?'稳态':'第 '+t+' 分钟';
+      svg.setAttribute('aria-label','横轴为时间，纵轴为每个细胞的 RNA 条数。'+time+'，合成加倍时为 '+results[0].toFixed(1)+' 条，降解常数减半时为 '+results[1].toFixed(1)+' 条。');
+      plot.querySelectorAll('tbody tr').forEach((row,i)=>{
+        const cells=row.querySelectorAll('td');
+        cells[0].textContent=results[i].toFixed(1);
+        cells[1].textContent=(rates[i]*(200-results[i])).toFixed(1);
+      });
+      plot.querySelector('.rna-explain').textContent=steady?'稳态是两条曲线的极限。图只画到 40 分钟，此时两组都还没到 200 条。稳态下每分钟仍会分别合成 20 条和 10 条。':
+        !t?'刚改变条件时，两组都有 100 条。合成加倍，每分钟净增 20 − 10 = 10 条。降解常数减半，每分钟净增 10 − 5 = 5 条。':
+        time+'，合成加倍的一组多了约 '+(results[0]-results[1]).toFixed(1)+' 条。'+
+        (t>=20?'它已经更接近稳态，当前净增速反而更慢。试试再看第 5 分钟。':'两组的 RNA 都还在增加。试试看，哪一组在第 20 分钟增加得更快？');
+    }
+    group(plot,'time').forEach((b,i)=>b.onclick=()=>{index=i;drawBalance();save('rna-balance');});
+    drawBalance();
+  }
+  const api={types,render,mountTranscription,mountFork,mountPacking,mountMethylation,mountFrame,mountIsoforms,mountTemplate,mountLayers,mountLengths,mountStrands,mountWater,mountMembrane,mountScales,mountEnzymes,mountTransport};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
   if(typeof window!=='undefined')window.BIOCS_FLOWS=api;
 })();

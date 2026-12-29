@@ -30,7 +30,7 @@
   },true);
   const match = window.BIOCS_SEARCH.matches;
   function priority(label,q) {
-    const names={'前导链':'Leading strand','领先链':'Leading strand','后随链':'Lagging strand','滞后链':'Lagging strand','冈崎片段':'Okazaki fragment','复制叉':'Replication fork','染色质':'Chromatin','核小体':'Nucleosome','连接dna':'Linker DNA','连接区':'Linker DNA','超螺旋':'Supercoiling','转录因子':'Transcription factor', tf:'Transcription factor', '增强子':'Enhancer','去卷积':'Deconvolution', '单细胞':'Single-cell RNA sequencing'};
+    const names={'模板链':'Template strand','编码链':'Coding strand','新生rna':'Nascent RNA','操纵子':'Operon','启动子':'Promoter','前导链':'Leading strand','领先链':'Leading strand','后随链':'Lagging strand','滞后链':'Lagging strand','冈崎片段':'Okazaki fragment','复制叉':'Replication fork','染色质':'Chromatin','核小体':'Nucleosome','连接dna':'Linker DNA','连接区':'Linker DNA','超螺旋':'Supercoiling','转录因子':'Transcription factor', tf:'Transcription factor', '增强子':'Enhancer','去卷积':'Deconvolution', '单细胞':'Single-cell RNA sequencing'};
     if (names[window.BIOCS_SEARCH.normalize(q)]===label) return 4;
     if (window.BIOCS_SEARCH.normalize(label)===window.BIOCS_SEARCH.normalize(q)) return 3;
     if (window.BIOCS_SEARCH.normalize(label).startsWith(window.BIOCS_SEARCH.normalize(q))) return 2;
