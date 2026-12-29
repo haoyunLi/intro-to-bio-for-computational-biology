@@ -11,7 +11,7 @@
       explore:['h02','y01'], practice:['foundations-lab.html','用可操作模型巩固对象与尺度']
     },
     {
-      id:'information', title:'DNA 如何变成 protein', question:'信息怎样被复制、读成 RNA，再做成 protein？',
+      id:'information', title:'从 DNA 读到蛋白质', question:'细胞怎样复制 DNA，又怎样读取其中的信息来合成蛋白质？',
       outcome:'能把 replication、transcription 与 translation 画成三种不同过程。',
       transfer:['把你项目里的一项结果放回 DNA、RNA 或 protein 层；其他层真的测了吗？','project-lab.html#transfer-measurement'],
       bridge:'有了主干流程，再解释为什么同一套 DNA 在不同细胞里会有不同输出。',

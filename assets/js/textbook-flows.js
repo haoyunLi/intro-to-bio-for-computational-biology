@@ -831,7 +831,62 @@
     }));
     draw();
   }
-  const api={types,render,mountLengths,mountStrands,mountWater,mountMembrane,mountScales,mountEnzymes,mountTransport};
+  function mountLayers(remember) {
+    const host=document.querySelector('[data-layer-practice]');
+    if(!host) return;
+    const key='biocs-m02-layers-v1';
+    const samples=[
+      {id:'B',count:30,protein:'未检出',match:1,why:'有 RNA 读数，仍可能测不到蛋白。未检出只说明这次没有达到检测标准，不能断定蛋白不存在。'},
+      {id:'A',count:0,protein:'检测到',match:0,why:'这次没计到 RNA，仍可能检测到先前合成的蛋白。检出蛋白也不能说明活性高。'}
+    ];
+    const answers=['一定检出','一定未检出','无法确定'];
+    let sample=0;
+    const guesses=[null,null];
+    try {
+      const saved=JSON.parse(sessionStorage.getItem(key));
+      if(saved?.sample===1) sample=1;
+      guesses.forEach((_,i)=>{
+        const v=saved?.guesses?.[i];
+        if(Number.isInteger(v)&&v>=0&&v<answers.length) guesses[i]=v;
+      });
+    } catch (_) {}
+    host.innerHTML=`<figure class="water-demo layer-practice" id="read-layers" tabindex="-1">
+      <figcaption>只看 DNA 和 RNA，蛋白一定能检出吗？</figcaption>
+      <div role="group" aria-label="选择模拟样本">${samples.map(s=>`<button type="button">样本 ${s.id}</button>`).join('')}</div>
+      <dl><div><dt>DNA 位点</dt><dd>存在</dd></div>
+          <div><dt>RNA count</dt><dd data-count></dd></div>
+          <div><dt>蛋白信号</dt><dd data-signal></dd></div></dl>
+      <div role="group" aria-label="根据前两项预测蛋白检测结果">${answers.map(a=>`<button type="button">${a}</button>`).join('')}</div>
+      <div role="status" aria-atomic="true"></div>
+    </figure>`;
+    const one=q=>host.querySelector(q);
+    const groups=host.querySelectorAll('[role=group]');
+    const status=one('[role=status]');
+    function draw(){
+      const current=samples[sample],answer=guesses[sample];
+      groups.forEach((group,i)=>group.querySelectorAll('button').forEach((b,k)=>{
+        b.setAttribute('aria-pressed',String(k===(i?answer:sample)));
+      }));
+      one('[data-count]').textContent=current.count;
+      one('[data-signal]').textContent=answer===null?'待揭晓':current.protein;
+      const label='样本 '+current.id+' 的 RNA count 为 '+current.count+'。';
+      if(answer===null) {
+        status.textContent=label+'先选一个判断，再看蛋白检测结果。';
+        return;
+      }
+      const feedback=answer===2?'判断正确。':answer===current.match?'这次碰巧猜中了结果，但前两项不能保证这个结果。':'预测与实测不同。';
+      status.textContent=feedback+'样本 '+current.id+' 的蛋白信号为“'+current.protein+'”。'+current.why;
+    }
+    groups.forEach((group,i)=>group.querySelectorAll('button').forEach((b,k)=>b.addEventListener('click',()=>{
+      if(i===0) sample=k;
+      else guesses[sample]=k;
+      draw();
+      try {sessionStorage.setItem(key,JSON.stringify({sample,guesses}));} catch (_) {}
+      remember('read-layers');
+    })));
+    draw();
+  }
+  const api={types,render,mountLayers,mountLengths,mountStrands,mountWater,mountMembrane,mountScales,mountEnzymes,mountTransport};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
   if(typeof window!=='undefined')window.BIOCS_FLOWS=api;
 })();

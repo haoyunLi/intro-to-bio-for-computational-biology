@@ -123,6 +123,7 @@
           const step=last.section.match(/^step-[a-z0-9]+-(\d+)$/);
           if (step) suffix=' · 第 '+step[1]+' 节';
           else if (last.section==='observation-scales') suffix=' · 四个尺度';
+          else if (last.section==='read-layers') suffix=' · 判断蛋白信号';
           else if (last.section==='gene-length') suffix=' · 三种长度';
           else if (last.section==='strand-reading') suffix=' · 双链方向';
           else if (last.section==='net-flow') suffix=' · 净移动';
