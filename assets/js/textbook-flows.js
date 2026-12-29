@@ -886,7 +886,74 @@
     })));
     draw();
   }
-  const api={types,render,mountLayers,mountLengths,mountStrands,mountWater,mountMembrane,mountScales,mountEnzymes,mountTransport};
+  // This exercise uses the one fixed fragment in M03, with its orientation shown.
+  function mountTemplate(remember) {
+    const host=document.querySelector('[data-template-practice]');
+    if(!host) return;
+    const key='biocs-m03-template-v1';
+    const coding='ATGGCTTAA', template='TACCGAATT', expected='AUGGCUUAA';
+    const letters=['A','U','G','C'];
+    const size=expected.length;
+    let count=0,guess='';
+    try {
+      const saved=JSON.parse(sessionStorage.getItem(key));
+      if(Number.isInteger(saved?.count)&&saved.count>=0&&saved.count<=size){
+        count=saved.count;
+        if(count<size&&letters.includes(saved.guess)&&saved.guess!==expected[count]) guess=saved.guess;
+      }
+    } catch (_) {}
+    const row=(name,left,right,line)=>`<div class="template-row"><b>${name}</b>
+      <div><span>${left}′</span>${[...line].map(base=>`<i>${base}</i>`).join('')}<span>${right}′</span></div></div>`;
+    host.innerHTML=`<figure id="read-template" class="water-demo template-practice" tabindex="-1">
+      <figcaption>读模板，给 RNA 添一个字母</figcaption>
+      <div role="img" class="template-sequence">
+        ${row('Coding · 编码链',5,3,coding)}
+        ${row('Template · 模板链　读 →',3,5,template)}
+        ${row('RNA · 新片段　写 →',5,3,'·········')}
+      </div>
+      <div role="group" aria-label="给 RNA 选择下一个字母">${letters.map(base=>`<button type="button">${base}</button>`).join('')}</div>
+      <div role="status" aria-atomic="true"></div>
+      <div class="template-nav"><button type="button">退一列</button><span></span><button type="button">从头写</button></div>
+    </figure>`;
+    const one=q=>host.querySelector(q);
+    const rows=host.querySelectorAll('.template-row');
+    const buttons=host.querySelectorAll('[role=group] button');
+    const [back,restart]=host.querySelectorAll('.template-nav button');
+    function draw(){
+      const done=count===size, active=expected.slice(0,count);
+      rows.forEach((row,j)=>row.querySelectorAll('i').forEach((el,k)=>{
+        el.classList.toggle('current',count===k);
+        if(j===2) el.textContent=active[k]||(count===k?'?':'·');
+      }));
+      one('[role=img]').setAttribute('aria-label',`编码链 5′ ${coding} 3′，模板链 3′ ${template} 5′。RNA 从 5′ 向 3′ 写，已写 ${active||'0 个字母'}。`);
+      one('.template-nav span').textContent=`已写 ${count} / ${size}`;
+      back.disabled=count===0;
+      restart.disabled=!count&&!guess;
+      buttons.forEach(b=>b.setAttribute('aria-disabled',String(done)));
+      const prompt=`第 ${count+1} 列，模板是 ${template[count]}。RNA 应该写什么？`;
+      const previous=count?`第 ${count} 列，${template[count-1]} 配 ${expected[count-1]}。`:'';
+      one('[role=status]').textContent=done
+        ? `完成了。5′–AUG GCU UAA–3′。对照最上排，只有第 2、6、7 列的 T 换成了 U。`
+        : guess
+          ? `第 ${count+1} 列选了 ${guess}。模板是 ${template[count]}，应配 ${expected[count]}。${template[count]==='T'?'只有对照编码链时，才直接把 T 换成 U。':'试着从中间一排重新配对。'}`
+          : previous+prompt;
+    }
+    function update(){
+      draw();
+      try{sessionStorage.setItem(key,JSON.stringify({count,guess}));}catch(_){}
+      remember('read-template');
+    }
+    buttons.forEach(b=>b.addEventListener('click',()=>{
+      if(count===size)return;
+      guess=b.textContent;
+      if(guess===expected[count]){count++;guess='';}
+      update();
+    }));
+    back.addEventListener('click',()=>{count=Math.max(0,count-1);guess='';update();if(!count) buttons[0].focus({preventScroll:true});});
+    restart.addEventListener('click',()=>{count=0;guess='';update();buttons[0].focus({preventScroll:true});});
+    draw();
+  }
+  const api={types,render,mountTemplate,mountLayers,mountLengths,mountStrands,mountWater,mountMembrane,mountScales,mountEnzymes,mountTransport};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
   if(typeof window!=='undefined')window.BIOCS_FLOWS=api;
 })();

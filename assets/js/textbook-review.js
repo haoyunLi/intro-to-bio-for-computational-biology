@@ -50,6 +50,7 @@
 
   // Anchor a reading prompt to the actual worked section, not a keyword score.
   const cues = {
+    m03: [2,'先指出模板的 3′ 端。你是按互补关系写 RNA，还是把模板里的 T 直接换成 U 了？'],
     m02: [5,'看样本 B 的三项读数。哪一项能告诉你蛋白有没有活性？'],
     m01: [1,'先看复制叉往哪边走，再看两个绿色箭头。哪条新链能一直跟上它？'],
     g02: [2,'找出例子中的 G。从 0 和从 1 开始编号，各自得到哪个数字？'],
