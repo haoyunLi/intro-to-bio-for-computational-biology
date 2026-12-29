@@ -123,6 +123,8 @@
           const step=last.section.match(/^step-[a-z0-9]+-(\d+)$/);
           if (step) suffix=' · 第 '+step[1]+' 节';
           else if (last.section==='observation-scales') suffix=' · 四个尺度';
+          else if (last.section==='reaction-direction') suffix=' · 判断反应方向';
+          else if (last.section==='energy-coupling') suffix=' · 计算耦合';
           else if (last.section==='exon-path') suffix=' · 判断剪接路径';
           else if (last.section==='psi-counts') suffix=' · 计算 PSI';
           else if (last.section==='tf-evidence') suffix=' · 比较 TF 证据';

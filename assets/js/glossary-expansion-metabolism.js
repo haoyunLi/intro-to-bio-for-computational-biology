@@ -1,8 +1,8 @@
 /* Metabolism terms: distinguish pools, rates, energy, and measured signals. */
 (() => {
   const details = {
-    'Gibbs free energy':['ATP hydrolysis 与某不利反应耦联后，整体 ΔG 可变为负。','ΔG 告诉方向倾向，不告诉反应在 cell 里实际有多快。'],
-    'Activation energy':['enzyme 降低到达 transition state 的能垒，让反应更快。','降低能垒不等于改变反应物与产物之间的平衡 ΔG。'],
+    'Gibbs free energy':['合成的 ΔG 为 +12，和一次 −30 的 ATP 水解耦联后，总 ΔG 为 −18 kJ/mol。','ΔG 的符号告诉我们哪一方向更有利，不能直接给出反应速度。'],
+    'Activation energy':['酶提供能垒更低的反应路径，能让正、逆反应都加快。','同样的浓度和温度下，酶不会改变反应前后的 ΔG 或平衡常数。'],
     'Oxidation':['NADH 把 electron 交给呼吸链时，NADH 被氧化。','氧化指失去 electron，不要求反应里一定出现 oxygen 原子。'],
     'Reduction':['NAD⁺ 接受 electron 成为 NADH，是还原。','还原与氧化总是配对发生，不能只追一半电子去向。'],
     'NADPH':['脂肪酸合成可使用 NADPH 提供 reducing power。','NADPH 与 NADH 角色常不同，不能只因名字相似就互换。'],

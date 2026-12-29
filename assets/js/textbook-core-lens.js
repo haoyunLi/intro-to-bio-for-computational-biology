@@ -21,7 +21,7 @@
     i03:['HLA peptide、TCR 结合与 T-cell killing 分别处于证据链三段。','匹配 antigen、HLA allele、cell type 和实验时间。','预测 peptide–HLA 结合不等于实际呈递，更不等于杀伤。'],
     i04:['B-cell receptor sequence、antibody titer 与中和试验测不同能力。','按 donor、clone、antigen 与采样时间对齐。','antibody 能结合 antigen 不等于它能中和感染或保护患者。'],
     i05:['耐受、记忆和肿瘤免疫需不同时间点和功能读数。','把 antigen、反复暴露、T/B-cell clone 和临床状态分列。','观察到记忆 cell 不自动说明有保护；免疫活跃也可伴组织损伤。'],
-    a01:['反应的底物/产物与 ATP 变化可测能量转换。','浓度、ΔG 与单位时间的反应速率是不同量。','反应热力学上可行不表示它会在 cell 中足够快地发生。'],
+    a01:['同一个 X ⇌ Y 反应中，换一组浓度可能让净方向反过来。只降低能垒会让两个方向都加速。','对齐条件和区室。浓度按单位体积计，ΔG 按每摩尔反应计，通量则要看单位时间内通过多少物质。','即使 RNA 增多，仍然不能据此判断净方向、反应速度或 ATP 消耗量。'],
     a02:['NADH/NAD⁺ 比值、氧耗和 isotope label 各显示 redox 与 flux 的不同侧面。','把分子库存、电子载体状态和时间序列分开。','NADH 高不等于 electron transport 或 ATP 产量一定高。'],
     a03:['glucose、lactate 与 tracer 记录 glycolysis 和后续碳流。','按 cell/tissue、培养条件与时间存浓度和 label 比例。','lactate 增多不意味着 cell 完全不用 mitochondrion。'],
     a05:['氧耗、ATP 和 TCA metabolite assay 测呼吸的不同环节。','OCR 是速率，代谢物 abundance 是库存，不能互换。','氧耗高不保证所有 ATP 都来自 oxidative phosphorylation。'],
@@ -43,6 +43,7 @@
       : id === 'x02' ? ['forkMechanism','phaseCopies']
       : id === 'x05' ? ['ncbiDnaToRna','velocityLimits']
       : id === 'x06' ? ['tfOccupancy','rbABC']
+      : id === 'a01' ? ['parkFlux','cellCatalysis']
       : id === 'x08' ? ['rmatsOfficial','singleCellIsoforms']
       : [...new Set(chapter.sections.flatMap(section => section[2] || []))].slice(0, 2);
     window.BIOCS_DATA_LENS[id] = [signal, unit, limit, keys, null];

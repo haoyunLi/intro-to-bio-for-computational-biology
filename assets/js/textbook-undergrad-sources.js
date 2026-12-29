@@ -1,5 +1,9 @@
 /* Breadth sources for the undergraduate biology expansion. */
 Object.assign(window.BIOCS_SOURCES, {
+  cellCatalysis:['Molecular Biology of the Cell · Catalysis and the Use of Energy by Cells','https://www.ncbi.nlm.nih.gov/books/NBK26838/'],
+  membraneEnergy:['Molecular Biology of the Cell · The Mitochondrion','https://www.ncbi.nlm.nih.gov/books/NBK26894/'],
+  parkFlux:['Park et al. · Metabolite concentrations, fluxes, and free energies imply efficient enzyme usage','https://pmc.ncbi.nlm.nih.gov/articles/PMC4912430/'],
+  metabolomicsNumbers:['Presenting metabolomics analyses: what’s in a number?','https://pmc.ncbi.nlm.nih.gov/articles/PMC11480362/'],
   rmatsLevel:['rMATS-turbo · Inclusion level and missing counts','https://github.com/Xinglab/rmats-turbo/blob/master/rMATS_P/inclusion_level.py'],
   spliceMechanisms:['Mechanism of alternative splicing and its regulation','https://pmc.ncbi.nlm.nih.gov/articles/PMC4360811/'],
   singleCellIsoforms:['Single-cell RNAseq for the study of isoforms—how is that possible?','https://pmc.ncbi.nlm.nih.gov/articles/PMC6085759/'],

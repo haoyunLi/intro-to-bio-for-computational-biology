@@ -9,19 +9,53 @@
     title:'Metabolism & Metabolomics',
     description:'从 energy coupling、redox 与 pathway regulation 走到糖、脂质、氨基酸的整合代谢，再学习 LC–MS/NMR 与 isotope tracing 怎样把代谢状态变成数据。',
     chapters:[
-      chapter({
-        id:'a01', title:'Bioenergetics：为什么反应会向前走', subtitle:'细胞不“制造能量”；它把有利过程与不利过程耦合，使总自由能变化可行。',
-        intuition:'把代谢想成带高度差的水路。某些反应像水往低处流，会释放可用自由能；细胞用 enzyme 与共享中间体把这股“下坡力”接到需要“上坡”的合成、运输或运动上。',
-        mental:'先画两个反应盒：一个 thermodynamically favorable，一个 unfavorable。用 ATP hydrolysis 或 ion gradient 作为接头，并始终计算整个 coupled system，而不是只看其中一步。',
-        mechanism:'Gibbs free energy change ΔG 同时受标准状态与细胞内 reactant/product ratio 影响，因此课本的 ΔG°′ 不是细胞里的固定方向。ATP 常通过 phosphoryl transfer 改变 substrate 或 enzyme state；它是高周转的 coupling currency，不是“装着能量的电池”。Enzyme 降低 activation energy、加快正反向到达平衡，却不改变 equilibrium 本身。Pathway 方向常由远离平衡的步骤、substrate supply、product removal 与 compartment 共同建立。',
-        evidence:'Calorimetry、equilibrium measurement、ATP/ADP ratio 与 time-resolved metabolite data 回答不同问题。看到 enzyme abundance 升高只说明潜在 capacity 改变；若 substrate 缺失或 reaction 接近平衡，net flux 可以几乎不变。',
-        project:'解释 pathway score 时先把 “gene expression”“enzyme abundance”“metabolite pool” 与 “reaction flux” 分成四列。若主张 energy stress，应至少检查 ATP/ADP 或 AMP-related readout、oxygen/nutrient context 与采样速度，因为 extraction 后代谢仍可继续。',
-        pitfall:'“释放能量”不代表分子内部没有能量；它指给定条件下产物相对反应物具有更低可用 free energy。ATP 也不是所有反应唯一使用的 energy carrier。',
-        terms:[term('Gibbs free energy','在给定温度和压力下判断反应方向与可用功的热力学量。','uiucMcb354'),term('Reaction coupling','把总体有利反应与不利反应连接，使合并过程可进行。','uiucMcb354'),term('Activation energy','反应到达 transition state 所需跨越的能垒。','os6'),term('ATP','常用于 phosphoryl transfer 与过程耦合的 nucleotide。','uiucMcb354'),term('Equilibrium','正反反应速率相等、net change 为零的状态。','uiucMcb354')],
-        check:['一个 enzyme 的 RNA 增加两倍，能否断言该反应释放了更多 energy、flux 也增加两倍？','不能。RNA 不等于 active enzyme；flux 还受 substrate、product、cofactor、allostery、compartment 和 ΔG 影响。'],
-        sources:['uiucMcb354','os6'], prereq:['b02','b04'], core:'Energy & Matter / 能量与物质',
-        flow:[['Reaction state','反应物与产物比例'],['ΔG','判断 net direction'],['Coupling','ATP/gradient 接力'],['Cell work','合成/运输/运动']]
-      }),
+      {
+        id:'a01', title:'Bioenergetics：为什么反应会向前走', subtitle:'同一种酶，换一组浓度，反应的净方向会变吗？',
+        intro:'X08 讲了同一个基因可以产生不同版本的 RNA。假如其中一个版本编码的酶已经在细胞里工作，我们能据此判断它会把哪种分子变多吗？',
+        intuition:[
+          '把反应写成 X ⇌ Y。向右一次，消耗一个 X，生成一个 Y。向左一次，刚好反过来。假如某段时间向右 4 次、向左 1 次，Y 净增加 3 个。',
+          '要预测净方向，先比较此刻两边的浓度与平衡时的浓度。要知道变化有多快，还要看分子跨过反应能垒有多容易。'
+        ],
+        prereq:['b02','b04'], core:'Energy & Matter / 能量与物质',
+        goals:['给定 X 和 Y 的浓度，判断示例反应的净方向','区分酶促加速与平衡位置改变','判断什么时候能把 ATP 水解的 ΔG 算进合成反应'],
+        flow:[['Reaction state','比较 X 和 Y 浓度'],['ΔG','判断净方向'],['Catalysis','比较反应速度'],['Coupling','重新看总反应']],
+        sections:[
+          ['怎样判断哪边更有利？',`<p>先把 X → Y 定为正向。回想 B04 的图，在温度和压力固定时，把两端的高度用<strong>吉布斯自由能（Gibbs free energy，G）</strong>表示。沿正向走一小步，系统的自由能会上升还是下降？按每摩尔反应来表示这个变化，记作 <strong>ΔG</strong>，常用单位是 kJ/mol。</p>
+          <ul><li><strong>ΔG &lt; 0</strong>。向右走能降低系统的自由能，正向在热力学上有利。</li>
+          <li><strong>ΔG &gt; 0</strong>。向左走更有利。把反应倒过来写，ΔG 的符号也会反过来。</li>
+          <li><strong>ΔG = 0</strong>。这个反应处于平衡（Equilibrium）。两个方向仍可以都有分子通过，速率相等，净变化为零。</li></ul>
+          <p>这里只看没有与其他过程耦合的一步。即使正向有利，反向转化也可以同时发生。说它能释放自由能，指的是反应前后的差值，产物本身仍然有能量。</p>`,['cellCatalysis','os6']],
+          ['调换两边的浓度，箭头会反过来吗？',`<p>用方括号表示浓度。想象在同一温度下比较三份独立的稀溶液。假设这个虚构反应在 X 和 Y 浓度相等时平衡。现在第一份里 [X] = 4，[Y] = 1，单位相同。用产物浓度除以反应物浓度，得到 1 ÷ 4 = 0.25，比平衡时的 1 小，净反应会朝生成 Y 的方向走。</p>
+          <p>用 k 表示速率常数，本例正、逆两个方向的 k 取相同值，单位是每分钟。选一组浓度，先比较两个方向的速率，再改变 k。哪一次改变了 ΔG 的符号？</p>
+          <div data-reaction-direction></div>
+          <p>看两个方向的<strong>瞬时速率</strong>。图中用最简单的模型，各方向的速率等于这一侧的浓度乘以速率常数 k。第一份溶液中，k 从 1 变成 3，正反两边的速率就从 4 和 1 变为 12 和 3，净速率从 3 变成 9。酶提供了能垒更低的路径，正反两个方向都加速。它没有改变同一组浓度下的 ΔG，也没有移动平衡位置。</p>
+          <p>这里只比较各自的起始时刻。反应继续进行，X 和 Y 的浓度会变，速率也跟着变。真实酶还可能出现 B04 讲的饱和现象。</p>
+          <details><summary>图里的 −3.44 是怎样算出来的？</summary>
+          <p>写成 <code>ΔG = ΔG°′ + RT ln Q</code>。ΔG°′ 表示约定的生化标准条件下的自由能变化。反应商（Reaction quotient，Q）按各物质的有效浓度，也就是活度来算。在这里的稀溶液和一比一反应中，可近似取 Q = [Y]/[X]。</p>
+          <p>R 是气体常数，T 是以开尔文表示的温度。在 25 °C，RT 约为 2.48 kJ/mol。ln 是自然对数。这里特意设 ΔG°′ = 0，所以 Q = 1/4 时，ΔG ≈ 2.48 × (−1.386) ≈ −3.44 kJ/mol。Q 变成 1 和 4 时，结果分别为 0 和约 +3.44 kJ/mol。</p>
+          <p>平衡时的 Q 叫作平衡常数（Equilibrium constant，K）。本例特意设 K = 1。换成别的反应，K 可以不同。判断时把 Q 和该反应的 K 比较，Q 小于 K 时正向有利，大于 K 时逆向有利。</p></details>`,['parkFlux','cellCatalysis','osEnzyme']],
+          ['RNA 更多，代谢通量就更大吗？',`<p>假如某组细胞里，编码这条酶的 RNA 增至原来的两倍，先分清四个读数。</p>
+          <ol><li><strong>Gene expression</strong> 描述基因表达。基于 RNA 的通路评分（Pathway score）反映一组基因的表达特征。</li>
+          <li><strong>Enzyme abundance</strong> 描述酶有多少。能参与反应的部分还受调控、辅助因子和所在细胞区室影响。</li>
+          <li><strong>Metabolite pool</strong> 描述某一刻有多少代谢物。浓度还要考虑它们分布在多大的体积里。</li>
+          <li><strong>Metabolic flux</strong> 描述单位时间有多少物质通过这一步。净通量要从正向通量中减去反向通量。</li></ol>
+          <p>假设 Y 另有下游去路。一组细胞每分钟生成和消耗 Y 各 2 个单位，另一组各 10 个单位。两组的 Y 总量都保持不变，流过的量却相差 5 倍。这样的稳态（Steady state）允许持续流动，和第一节的单步平衡有区别。</p>
+          <p><strong>回到 Spatial 的例子。</strong>假设切片上区域 A 的代谢通路 RNA 评分比区域 B 高。可能是同类细胞的表达改变，也可能只是区域 A 中本来就高表达的细胞更多。先在同一细胞类型内比较，再看独立供体中是否一致。即使重复看到了差异，也只能直接说明 RNA 层的变化。</p>
+          <details><summary>读论文时，哪些证据能回答哪个问题？</summary><p>量热（Calorimetry）记录热量变化。平衡组成可以帮助估计平衡常数。代谢物随时间的变化可提示生成和消耗是否失衡，区分不同来源的通量还需要其他信息，例如同位素示踪（Isotope tracing）和相应模型。</p><p>若作者讨论能量压力，先核对 ATP、ADP 或 AMP 等读数、氧和营养供应、细胞区室与采样时间。样本离开原环境后，代谢变化仍可能继续。只有一张 RNA 表时，结论应限于表达层面。</p></details>`,['parkFlux','metabolomicsNumbers','spReplicate','uiucMcb354']],
+          ['单独向前不利，怎样把两步连起来？',`<p>先想一种办法。下游反应持续消耗 Y，可以让 [Y]/[X] 保持较低，使上游 X → Y 在当前条件下有利。再想另一种情况。若所需的合成反应在当前条件下仍然不利，细胞还可以借助<strong>反应耦联（Reaction coupling）</strong>。</p>
+          <p>三磷酸腺苷（ATP）水解可生成二磷酸腺苷（ADP）和无机磷酸（Pᵢ）。在细胞常见的浓度条件下，这步的 ΔG 为负。具体数值还取决于 ATP、ADP 和 Pᵢ 的实际浓度等条件。</p>
+          <p>例如，酶把 ATP 的一个磷酸基团转移到底物上（Phosphoryl transfer），形成暂时的中间产物。下一步又要用掉这个中间产物。把两步按实际发生的份数合起来，中间产物一边生成、一边消耗，能从总反应里消掉。此时要判断的是整个过程的 ΔG。</p>
+          <p>ATP 会不断消耗和再生。跨膜离子梯度也能驱动其他过程。下一节先算一次真正耦联的总反应，再到 A02 看代谢反应里电子从哪里来、又去了哪里。</p>`,['cellCatalysis','osAtpCoupling','membraneEnergy']]
+        ],
+        terms:[
+          term('Gibbs free energy','在恒温恒压下，反应使系统自由能降低的方向在热力学上有利。','cellCatalysis'),
+          term('Reaction coupling','通过共享中间产物或酶状态的改变，把不同过程按一定比例连接起来。','osAtpCoupling'),
+          term('Activation energy','反应物到达过渡态（Transition state）时需要跨越的能垒。','osEnzyme'),
+          term('ATP','可转移磷酸基团并参与反应耦联的核苷酸，细胞需要不断再生它。','osAtpCoupling'),
+          term('Equilibrium','正反反应速率相等，净变化为零。','cellCatalysis')
+        ],
+        check:['编码酶的 RNA 增至两倍，能否断言反应的净通量也增至两倍？','不能。还要看有活性的酶、底物与产物的浓度、辅助因子、调控和所在区室。']
+      },
       chapter({
         id:'a02', title:'Redox、electron carrier 与 metabolic flux', subtitle:'碳原子流动时，electron 也必须有去处；NADH 与 NADPH 服务于不同的 redox 任务。',
         intuition:'把 electron 想成必须记账的货物。Fuel 被 oxidation 时卸下 electron，NAD⁺/FAD 接走；biosynthesis 和 antioxidant defense 则常从 NADPH 领取 reducing power。',

@@ -169,15 +169,19 @@
   cancerImmunity.check = ['本例 target 的 HLA I 展示丢失，但可结合的 surface CD19 保留。能否因此断定常规 peptide–HLA I TCR 与 CD19 CAR 都必然无法结合目标？',
     '不能。本例常规 TCR 需要匹配的 peptide–HLA I，展示丢失会损害这一识别；常见 CD19 CAR 直接结合 surface CD19，不经过同一呈递关口。CAR 能结合仍不保证 killing 或临床疗效，其他链路也可能失败；若 CD19 丢失，则其目标识别同样受损。'];
   const bioenergetics = byId('a01');
-  bioenergetics.sections.push(['算整个 coupled system 的 ΔG',
-    `<p>以下是原创虚构教学账，所有数值均指<strong>同一给定条件</strong>、按每 mol 合并反应的计量系数计算，不能当作细胞中固定的 ATP 水解值。假设合成 A+B→AB 的 ΔG 为 +12 kJ/mol，ATP+H₂O→ADP+Pi 为 −30 kJ/mol；enzyme 通过共享的 activated intermediate 把两步机制上连接。</p><div class="lesson-table-wrap"><table class="lesson-table"><thead><tr><th>过程</th><th>ΔG (kJ/mol)</th><th>判断</th></tr></thead><tbody><tr><td>仅 A+B→AB</td><td>+12</td><td>给定条件下 forward 不利</td></tr><tr><td>ATP hydrolysis</td><td>−30</td><td>给定条件下 forward 有利</td></tr><tr><td>计量匹配且机制耦合的总过程</td><td>+12−30=−18</td><td>总 forward 在热力学上有利</td></tr></tbody></table></div><p>关键是 shared intermediate / enzyme-state change 的连接；在旁边独立水解 ATP、只把数字相加，不会自动驱动 A+B 合成。ΔG&lt;0 也不保证快：activation barrier、substrate supply 和 enzyme activity 仍决定可观察的速度。酶单纯加速一个未耦合反应，不改变其 equilibrium；耦合则改变正在比较的总反应。</p>`, ['osAtpCoupling']]);
-  bioenergetics.worked = ['+12 的反应怎样通过耦合成为 −18？',[
+  bioenergetics.sections.push(['同样水解一个 ATP，合成反应就会向前走吗？',
+    `<p>假设把 A 和 B 合成 AB。单独写合成时，ΔG 为 +12 kJ/mol。再看另一个反应，ATP 和水反应生成 ADP 和无机磷酸，在这里 ΔG 为 −30 kJ/mol。两项都是<strong>同一组假设条件下的示例值</strong>，按每摩尔合成配一次 ATP 水解来计算。</p>
+    <p>如果 ATP 在别处水解，单独的合成仍是 +12。若存在真正的耦联机制，两步通过共享中间产物连接起来，按计量相加就得到总 ΔG = +12 − 30 = −18 kJ/mol。图中用 A* 表示暂时形成的中间产物。为配平示意，单独的合成写作 A + B → AB + 水。和 ATP 水解相加后，水也正好抵消。</p>
+    <div data-energy-coupling></div>
+    <div class="lesson-table-wrap"><table class="lesson-table"><caption>初始示例中，合成的 ΔG 为 +12 kJ/mol</caption><thead><tr><th>过程</th><th>ΔG (kJ/mol)</th><th>正向趋势</th></tr></thead><tbody><tr><td>A + B → AB + 水</td><td>+12</td><td>不利</td></tr><tr><td>ATP 水解</td><td>−30</td><td>有利</td></tr><tr><td>机制耦联的总过程</td><td>+12 − 30 = −18</td><td>有利</td></tr></tbody></table></div>
+    <p>这里改变了要判断的总反应。即使总 ΔG 为负，速度仍受能垒、底物供应和酶活性影响。下一章换个角度，看看这些转化中电子从哪里来，又去了哪里。</p>`, ['osAtpCoupling','cellCatalysis']]);
+  bioenergetics.worked = ['+12 的反应怎样通过耦联成为 −18？',[
     '固定条件和计量单位，先写合成 +12 kJ/mol、ATP 水解 −30 kJ/mol。',
-    '确认共享 activated intermediate 将两步连接；合并消去中间体后 ΔGtotal=+12−30=−18 kJ/mol。',
-    '若 ATP 只在旁边独立水解，数字相加不能替代实际机制耦合。',
-    '负 ΔG 是热力学方向判断；仍需动力学证据，不能由此算出 flux。']];
+    '确认两步以同样的份数生成和消耗 A*。合并时消去 A*，总 ΔG = +12 − 30 = −18 kJ/mol。',
+    'ATP 若只在旁边独立水解，合成的 ΔG 仍为 +12 kJ/mol。两件事同时发生还不足以证明耦联。',
+    '负 ΔG 表示正向在热力学上有利。还需要动力学证据才能估计净通量。']];
   bioenergetics.check = ['沿本章虚构条件，另一合成反应 ΔG=+35 kJ/mol，耦合一个 −30 kJ/mol 的 ATP hydrolysis，总 ΔG 是多少？仅加速这条链能让 forward 在此条件下有利吗？',
-    '总 ΔG=+35−30=+5 kJ/mol，给定条件下 forward 仍不利。单纯催化加速不改变这个总 ΔG；需改变条件或耦合计量/机制，并重新计算。不能只因用了 ATP 就认为必定可行。'];
+    '总 ΔG = +35 − 30 = +5 kJ/mol，正向仍然不利。单纯催化加速不改变这个总 ΔG。若浓度条件或实际耦联机制发生变化，需按新条件重算。'];
 
   const glycolysis = byId('a03');
   glycolysis.sections.push(['一 glucose 的 carbon、ATP 与 NADH 三本账',

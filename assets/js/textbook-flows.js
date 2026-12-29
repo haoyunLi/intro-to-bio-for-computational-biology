@@ -1733,7 +1733,147 @@
       window.removeEventListener('popstate',afterHistory);
     };
   }
-  const api={types,render,mountSplicing,mountRegulation,mountTranscription,mountFork,mountPacking,mountMethylation,mountFrame,mountIsoforms,mountTemplate,mountLayers,mountLengths,mountStrands,mountWater,mountMembrane,mountScales,mountEnzymes,mountTransport};
+  function mountEnergy(remember) {
+    const reaction=document.querySelector('[data-reaction-direction]');
+    const coupling=document.querySelector('[data-energy-coupling]');
+    if(!reaction||!coupling)return;
+    const key='biocs-a01-energy-v1';
+    const state={ratio:0,rate:0,vote:-1,cost:12,link:0};
+    const concentrations=[[4,1],[2,2],[1,4]];
+    const presets=[12,30,35];
+    function restore(){
+      try{
+        const stored=JSON.parse(sessionStorage.getItem(key));
+        for(const [prop,min,max] of [['ratio',0,2],['rate',0,1],['vote',-1,2],['cost',5,45],['link',0,1]]){
+          const v=stored?.[prop];
+          if(Number.isInteger(v)&&v>=min&&v<=max)state[prop]=v;
+        }
+      }catch(_){}
+    }
+    function change(host,patch){
+      Object.assign(state,patch);
+      if(host===reaction)drawDirection();else drawCoupling();
+      try{sessionStorage.setItem(key,JSON.stringify(state));}catch(_){}
+      remember(host.querySelector('figure').id);
+    }
+    const group=(name,label,choices)=>`<div class="${name}" role="group" aria-label="${label}">${choices.map(t=>`<button type="button">${t}</button>`).join('')}</div>`;
+    const buttons=(host,group)=>host.querySelectorAll('.'+group+' button');
+    const mark=(host,name,index)=>buttons(host,name).forEach((b,i)=>b.setAttribute('aria-pressed',String(i===index)));
+    const signed=n=>n>0?'+'+n:String(n);
+    reaction.innerHTML=`<figure id="reaction-direction" tabindex="-1" class="water-demo fork-demo energy-demo">
+      <figcaption>交换 X 和 Y，再让酶加速</figcaption>
+      ${group('energy-ratio','改变 X 和 Y 的起始浓度',['X 4 · Y 1','X 2 · Y 2','X 1 · Y 4'])}
+      ${group('energy-rate','同时改变正逆方向的速率常数',['原速度 · k = 1','酶加速 · k = 3'])}
+      <div class="fork-key">浓度 × k = 瞬时速率。两根条都以每分钟的相对浓度变化计，刻度从 0 到 12。</div>
+      <svg viewBox="0 0 298 84" role="img" fill="#173e60" font-size="15">
+        <text x="5" y="23">X → Y</text><text x="5" y="51">Y → X</text>
+        ${[0,3,6,9,12].map(n=>`<path d="M${65+n*18} 4V61" stroke="#b8c9d8"/><text x="${65+n*18}" y="78" text-anchor="middle">${n}</text>`).join('')}
+        <rect x="65" y="10" height="15" fill="#195184"/>
+        <rect x="65" y="38" height="15" fill="#077262"/>
+      </svg>
+      <div class="energy-values" role="status"></div>
+      <strong>Y 在此刻净增加、保持不变还是净减少？</strong>
+      ${group('energy-vote','预测 Y 的净变化',['增加','不变','减少'])}
+      <div class="energy-feedback" role="status"></div>
+      <button type="button" class="energy-retry fork-retry">重新判断</button>
+    </figure>`;
+    function drawDirection(){
+      const {ratio,rate,vote}=state;
+      mark(reaction,'energy-ratio',ratio);
+      mark(reaction,'energy-rate',rate);
+      mark(reaction,'energy-vote',vote);
+      const [x,y]=concentrations[ratio];
+      const k=rate?3:1;
+      const forward=k*x,backward=k*y,net=forward-backward;
+      const dg=Number((2.48*Math.log(y/x)).toFixed(2));
+      const svg=reaction.querySelector('svg');
+      svg.setAttribute('aria-label',`正向速率 ${forward}，逆向速率 ${backward}。单位为相对浓度每分钟。`);
+      svg.querySelectorAll('rect').forEach((bar,i)=>bar.setAttribute('width',18*(i?backward:forward)));
+      reaction.querySelector('.energy-values').innerHTML=`<span>正向 ${k} × ${x} = <b>${forward}</b></span><span>逆向 ${k} × ${y} = <b>${backward}</b></span>
+        <span>正向减逆向 = <b>${signed(net)}</b></span><span>ΔG ≈ <b>${signed(dg)}</b> kJ/mol</span>`;
+      const reason=[
+        `每分钟生成 Y 的速率比消耗它的速率大 ${net}。ΔG 为负，正向有利。`,
+        `两边的速率都是 ${forward}，净值为 0。反应在平衡时仍双向进行。`,
+        `消耗 Y 的速率比生成它的速率大 ${-net}。正向 ΔG 为正，逆向有利。`
+      ][ratio];
+      reaction.querySelector('.energy-feedback').textContent=vote===-1?
+        '先选一个答案。蓝条表示生成 Y，绿条表示消耗 Y。':
+        (vote===ratio?'判断正确。':'再看两根条的长度。')+reason+(rate?'加速后，净方向没变。':'切换酶加速再比较。');
+      reaction.querySelector('.energy-retry').disabled=!ratio&&!rate&&vote===-1;
+    }
+    buttons(reaction,'energy-ratio').forEach((b,ratio)=>b.onclick=()=>{
+      if(state.ratio!==ratio)change(reaction,{ratio,vote:-1});
+    });
+    buttons(reaction,'energy-rate').forEach((b,rate)=>b.onclick=()=>change(reaction,{rate}));
+    buttons(reaction,'energy-vote').forEach((b,vote)=>b.onclick=()=>change(reaction,{vote}));
+    reaction.querySelector('.energy-retry').onclick=()=>{
+      change(reaction,{ratio:0,rate:0,vote:-1});
+      buttons(reaction,'energy-ratio')[0].focus({preventScroll:true});
+    };
+
+    coupling.innerHTML=`<figure id="energy-coupling" class="water-demo fork-demo energy-demo" tabindex="-1">
+      <figcaption>从合成到总反应，哪一步能算进去？</figcaption>
+      ${group('energy-link','两件事之间的联系',['独立发生','共享中间产物'])}
+      <div class="energy-path"></div>
+      <label for="energy-cost">合成的 ΔG <span></span></label>
+      <input type="range" id="energy-cost" min="5" max="45" step="1" autocomplete="off">
+      ${group('energy-presets','选择合成反应的 ΔG，单位为 kJ/mol',presets.map(n=>'+'+n))}
+      <div class="energy-result" role="status"></div>
+      <svg viewBox="0 0 300 104" font-size="14" role="img" fill="#173e60" text-anchor="middle">
+        <rect x="18" y="9" width="105.6" height="48" fill="#e1f3ec"/>
+        <rect x="123.6" y="9" width="158.4" height="48" fill="#f9eadf"/>
+        <path d="M18 56H282 M123.6 5V61" stroke="#36597a" stroke-width="1.5"/>
+        ${[-30,-15,0,15,30,45].map(n=>`<text x="${18+3.52*(n+30)}" y="77">${signed(n)}</text>`).join('')}
+        <text x="67" y="100" fill="#065f50">正向有利</text>
+        <text x="211" y="100" fill="#8d3c13">正向不利</text>
+        <line stroke="#225582" stroke-width="3" stroke-dasharray="4 3" y1="30" y2="30"/>
+        <circle cy="30" r="6" stroke="#225582" stroke-width="2" fill="white"/>
+        <circle cy="30" r="5" fill="#225582"/>
+      </svg>
+      <div class="fork-key">○ 单独合成　● 当前判断　单位 kJ/mol</div>
+      <div class="energy-explain"></div>
+      <button type="button" class="energy-reset fork-retry">恢复初始示例</button>
+    </figure>`;
+    const input=coupling.querySelector('input');
+    function drawCoupling(){
+      const {cost,link}=state;
+      mark(coupling,'energy-link',link);
+      mark(coupling,'energy-presets',presets.indexOf(cost));
+      input.value=cost;
+      coupling.querySelector('label span').textContent='+'+cost+' kJ/mol';
+      const result=link?cost-30:cost;
+      coupling.querySelector('.energy-path').innerHTML=link?
+        '<div>A + ATP → <strong>A*</strong> + ADP<br><strong>A*</strong> + B → AB + Pᵢ</div><small>A* 先生成再消耗，两步相连。</small>':
+        '<div>A + B → AB + 水<br>ATP + 水 → ADP + Pᵢ</div><small>两条路径互不相连，各看自己的 ΔG。</small>';
+      coupling.querySelector('.energy-result').innerHTML=`<div>合成 <b>+${cost}</b>　ATP 水解 <b>-30</b></div>
+        <div>${link?'总反应 ΔG = '+cost+' − 30 =':'只看合成 ΔG ='} <b>${signed(result)}</b> kJ/mol</div>`;
+      const svg=coupling.querySelector('svg');
+      const x=n=>18+3.52*(n+30);
+      svg.setAttribute('aria-label',`单独合成 ΔG 为正 ${cost}，${link?'耦联后总反应为':'独立时合成仍为'} ${result} kJ/mol。`);
+      svg.querySelector('line').setAttribute('x1',x(cost));
+      svg.querySelector('line').setAttribute('x2',x(result));
+      svg.querySelectorAll('circle').forEach((el,j)=>el.setAttribute('cx',x(j?result:cost)));
+      coupling.querySelector('.energy-explain').textContent=!link?
+        '两点重合。即使 ATP 在别处水解，单独合成仍然不利。试着让两步共享中间产物。':
+        result<0?'总反应落在零线左侧，正向有利。仅凭这个数还不知道反应有多快。':
+        result===0?'总反应恰好落在零线上。正、逆方向都没有净优势。试着把合成的 ΔG 加 1 或减 1。':
+        '水解一次 ATP 仍不足以让正向有利。酶降低能垒，不能把这个正值改成负值。';
+    }
+    buttons(coupling,'energy-link').forEach((b,link)=>b.onclick=()=>change(coupling,{link}));
+    buttons(coupling,'energy-presets').forEach((b,i)=>b.onclick=()=>change(coupling,{cost:presets[i]}));
+    input.oninput=()=>change(coupling,{cost:Number(input.value)});
+    coupling.querySelector('.energy-reset').onclick=()=>change(coupling,{link:0,cost:12});
+    function sync(){restore();drawDirection();drawCoupling();}
+    sync();
+    const afterHistory=()=>requestAnimationFrame(sync);
+    window.addEventListener('pageshow',afterHistory);
+    window.addEventListener('popstate',afterHistory);
+    return ()=>{
+      window.removeEventListener('pageshow',afterHistory);
+      window.removeEventListener('popstate',afterHistory);
+    };
+  }
+  const api={types,render,mountEnergy,mountSplicing,mountRegulation,mountTranscription,mountFork,mountPacking,mountMethylation,mountFrame,mountIsoforms,mountTemplate,mountLayers,mountLengths,mountStrands,mountWater,mountMembrane,mountScales,mountEnzymes,mountTransport};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
   if(typeof window!=='undefined')window.BIOCS_FLOWS=api;
 })();

@@ -40,7 +40,15 @@ assert.equal(omitRepeatedOpening('<p>'+intro+'</p>'+body,intro),body);
 assert.match(body,/Promoter/);
 assert.match(tf.sections[1][1],/data-tf-evidence/);
 assert.match(tf.sections[3][1],/data-target-evidence/);
-for(const id of ['x07','a01','l01','w09']){
+const energy=chapters.find(c=>c.id==='a01');
+const energyBody=energy.sections[0][1], energyIntro=energy.intuition[1];
+assert.equal(omitRepeatedOpening(energyBody,energyIntro),energyBody);
+assert.equal(omitRepeatedOpening('<p>'+energyIntro+'</p>'+energyBody,energyIntro),energyBody);
+assert.match(energyBody,/Gibbs free energy/);
+assert.match(energy.sections[1][1],/data-reaction-direction/);
+assert.equal(resolve('a01',core,catalogue).previousId,'x08');
+assert.equal(resolve('a01',core,catalogue).nextId,'a02');
+for(const id of ['x07','a02','l01','w09']){
  const chapter=chapters.find(c=>c.id===id),intro=(chapter.intuition||ctx.window.BIOCS_INTUITION[id])[1];
  const original=chapter.sections[0][1],result=omitRepeatedOpening(original,intro);
  assert.notEqual(result,original,id);assert.ok(result.includes('<strong>object / 对象</strong>'),id);

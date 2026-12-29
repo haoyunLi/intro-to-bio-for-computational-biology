@@ -531,3 +531,27 @@
   #exon-path path {stroke-dasharray:1;animation:rna-grow .3s ease-out}
   #psi-counts .psi-results i {transition:width .16s}
 }
+
+.energy-demo :is(.energy-ratio,.energy-vote,.energy-presets) {grid-template-columns:repeat(3,minmax(0,1fr))}
+.energy-demo .fork-key {margin:8px 0;text-align:left}
+.energy-demo .energy-values {display:grid;grid-template-columns:1fr 1.1fr;gap:3px 6px;margin:8px 0 14px;font-size:14px}
+.energy-values span:nth-child(2){color:#066857}
+.energy-feedback,.energy-explain {min-height:4.9em}
+.energy-demo .energy-path {margin:10px 0;min-height:4.9em;text-align:center}
+.energy-path strong {color:#006a58;text-decoration:underline;text-underline-offset:3px}
+.energy-path small {font-size:14px}
+.energy-demo label {display:flex;justify-content:space-between;font-weight:600}
+.energy-demo input {width:100%}
+.energy-result {text-align:center}
+.energy-result div+div {font-weight:600}
+.energy-result b {color:#174c85}
+#energy-coupling .fork-key {text-align:center}
+@media(max-width:390px){
+  .energy-demo .energy-values,.energy-demo .fork-key {font-size:13px}
+  .energy-demo .energy-path {font-size:14px}
+  .energy-demo button {padding-inline:1px}
+}
+@media(prefers-reduced-motion:no-preference){
+  .energy-demo svg rect {transition:width .2s ease-out}
+  .energy-demo svg circle {transition:cx .16s ease-out}
+}

@@ -4,6 +4,15 @@
   const compact = text => text.replace(/[\s\-–—_/]+/g,'');
   const normalize = value => compact(String(value ?? '').normalize('NFKC').toLowerCase());
   const aliases = {
+    '生物能量学':['bioenergetics'],
+    '吉布斯自由能':['gibbs free energy'],
+    '自由能':['gibbs free energy'],
+    'δg':['gibbs free energy'],
+    '活化能':['activation energy'],
+    '反应耦合':['reaction coupling'],
+    '反应耦联':['reaction coupling'],
+    '化学平衡':['equilibrium'],
+    '三磷酸腺苷':['ATP'],
     '剪接体':['spliceosome'],
     '异构体':['isoform'],
     '剪接接头':['splice junction'],
@@ -157,6 +166,7 @@
     rb05:['增强子靶基因','enhancer gene'],
     rb07:['配体','ligand','CellPhoneDB','LR','配体受体','ligand receptor'],
     x05:['模板链','Template strand','操纵子','Operon','新生 RNA','Nascent RNA','RNA 降解','RNA 稳态','Steady-state RNA','转录方向'],
+    a01:['生物能量学','Bioenergetics','ΔG','自由能','吉布斯自由能','Gibbs free energy','反应耦联','反应耦合','Reaction coupling','化学平衡','Equilibrium','ATP 水解','ATP hydrolysis','三磷酸腺苷'],
     x08:['PSI','rMATS','外显子纳入比例','Percent spliced in','可变剪接','选择性剪接','Alternative splicing','剪接体','Spliceosome','剪接接头','Splice junction','异构体','Isoform'],
     x06:['TF','转录因子','enhancer','增强子','基序','序列基序','motif','顺式调控元件','cis-regulatory element','TF motif']
   };
