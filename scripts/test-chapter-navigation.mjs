@@ -54,7 +54,13 @@ assert.match(redox.sections[0][1],/data-electron-transfer/);
 assert.match(redox.sections[2][1],/data-pool-balance/);
 assert.equal(resolve('a02',core,catalogue).previousId,'a01');
 assert.equal(resolve('a02',core,catalogue).nextId,'a03');
-for(const id of ['x07','a03','l01','w09']){
+const glycolysis=chapters.find(c=>c.id==='a03');
+assert.equal(omitRepeatedOpening(glycolysis.sections[0][1],glycolysis.intuition[1]),glycolysis.sections[0][1]);
+assert.match(glycolysis.sections[0][1],/data-glucose-split/);
+assert.match(glycolysis.sections[1][1],/data-lactate-balance/);
+assert.equal(resolve('a03',core,catalogue).previousId,'a02');
+assert.equal(resolve('a03',core,catalogue).nextId,'a05');
+for(const id of ['x07','a04','l01','w09']){
  const chapter=chapters.find(c=>c.id===id),intro=(chapter.intuition||ctx.window.BIOCS_INTUITION[id])[1];
  const original=chapter.sections[0][1],result=omitRepeatedOpening(original,intro);
  assert.notEqual(result,original,id);assert.ok(result.includes('<strong>object / 对象</strong>'),id);

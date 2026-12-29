@@ -2001,7 +2001,108 @@
       window.removeEventListener('popstate',afterHistory);
     };
   }
-  const api={types,render,mountRedox,mountEnergy,mountSplicing,mountRegulation,mountTranscription,mountFork,mountPacking,mountMethylation,mountFrame,mountIsoforms,mountTemplate,mountLayers,mountLengths,mountStrands,mountWater,mountMembrane,mountScales,mountEnzymes,mountTransport};
+  function mountGlycolysis(remember){
+    const split=document.querySelector('[data-glucose-split]');
+    const end=document.querySelector('[data-lactate-balance]');
+    if(!split||!end)return;
+    const key='biocs-a03-glycolysis-v1';
+    const state={phase:0,vote:-1,count:1,lactate:0};
+    function restore(){
+      try{
+        const stored=JSON.parse(sessionStorage.getItem(key));
+        for(const [name,min,max] of [['phase',0,2],['vote',-1,2],['count',1,5],['lactate',0,1]]){
+          if(Number.isInteger(stored?.[name])&&stored[name]>=min&&stored[name]<=max)state[name]=stored[name];
+        }
+      }catch(_){}
+    }
+    const group=(cls,label,buttons)=>`<div role="group" aria-label="${label}" class="${cls}">${buttons.map(t=>`<button type="button">${t}</button>`).join('')}</div>`;
+    split.innerHTML=`<figure id="glucose-split" class="water-demo fork-demo glyco-demo" tabindex="-1">
+      <figcaption>一个圆点代表一个碳原子</figcaption>
+      ${group('glyco-phase','按阶段追踪碳和能量',['1 · 投入','2 · 拆分','3 · 回收'])}
+      <svg viewBox="0 0 300 100" role="img" text-anchor="middle" fill="#173e60" font-size="15">
+        <text x="150" y="18"></text>
+        ${Array.from({length:6},(_,i)=>`<circle cx="${85+26*i}" cy="45" r="10" fill="${i<3?'#175389':'#087261'}"/>`).join('')}
+        <text x="150" y="84"></text>
+      </svg>
+      <div class="glyco-cumulative" role="status"></div>
+      <strong>走完三段后，每个葡萄糖净增多少 ATP？</strong>
+      ${group('glyco-vote','选择 ATP 净增量',['0','2','4'])}
+      <div class="glyco-feedback" role="status"></div>
+      <button type="button" class="glyco-retry fork-retry">从投入重试</button>
+    </figure>`;
+    end.innerHTML=`<figure id="lactate-balance" class="water-demo fork-demo glyco-demo" tabindex="-1">
+      <figcaption>同一起点，算到哪里？</figcaption>
+      ${group('glyco-end','切换计算终点',['到丙酮酸','再到乳酸'])}
+      <label for="glucose-count">葡萄糖分子数 <b></b></label>
+      <input type="range" id="glucose-count" min="1" max="5" step="1" autocomplete="off">
+      <div class="glyco-carbon"></div>
+      <div class="glyco-amounts" role="status">
+        ${['ATP','NADH'].map(item=>`<div><strong>${item}</strong><span>净增 <b></b></span></div>
+          <div class="glyco-bar"><span>形成</span><i></i><b></b></div>
+          <div class="glyco-bar used"><span>消耗</span><i></i><b></b></div>`).join('')}
+      </div>
+      <div class="fork-key">每行满格都是 20 个分子。</div>
+      <div class="glyco-net"></div>
+      <button type="button" class="glyco-reset fork-retry">恢复初始示例</button>
+    </figure>`;
+    const input=end.querySelector('input');
+    const buttons=(host,cls)=>host.querySelectorAll('.'+cls+' button');
+    const mark=(host,cls,n)=>buttons(host,cls).forEach((b,i)=>b.setAttribute('aria-pressed',String(i===n)));
+    function drawSplit(){
+      const {phase,vote}=state;
+      mark(split,'glyco-phase',phase);
+      mark(split,'glyco-vote',vote);
+      const svg=split.querySelector('svg');
+      const [label,action]=svg.querySelectorAll('text');
+      label.textContent=['1 个六碳分子','2 份 G3P，每份 3 个碳','2 个丙酮酸，每个 3 个碳'][phase];
+      action.textContent=['第 1 步和第 3 步各消耗 1 ATP','6 = 3 + 3，拆分时不产生 ATP','每份 G3P 形成 2 ATP 和 1 NADH'][phase];
+      svg.setAttribute('aria-label',label.textContent+'。'+action.textContent);
+      svg.querySelectorAll('circle').forEach((circle,i)=>circle.setAttribute('cx',85+26*i+(phase?(i<3?-35:35):0)));
+      split.querySelector('.glyco-cumulative').textContent=phase===2?'累计净增 2 × 2 − 2 = 2 ATP，形成 2 NADH。':'累计消耗 2 ATP，尚未形成 ATP 或 NADH。';
+      split.querySelector('.glyco-feedback').textContent=vote===-1?(phase===2?'已到回收阶段。对照上面的净增量，选择你的答案。':'先预测，再点「回收」核对。'):
+        vote===1?'判断正确。两份共形成 4 ATP，扣掉先前使用的 2 ATP，净增 2。':
+        vote===0?'再数一次。每份 G3P 都会产生 2 ATP，一共有两份。':'4 是总生成量。净增量还要扣掉投入的 2 ATP。';
+    }
+    function drawEnd(){
+      const {count:n,lactate}=state;
+      mark(end,'glyco-end',lactate);
+      input.value=n;
+      end.querySelector('label b').textContent=n;
+      end.querySelector('.glyco-carbon').textContent=n+' × 6 个碳 → '+(2*n)+' 个'+(lactate?'乳酸':'丙酮酸')+' × 3 个碳';
+      const used=lactate?2*n:0;
+      end.querySelectorAll('.glyco-bar').forEach((row,i)=>{
+        const value=[4*n,2*n,2*n,used][i];
+        row.querySelector('i').style.width=value*5+'%';
+        row.querySelector('b').textContent=value;
+      });
+      end.querySelectorAll('.glyco-amounts span b').forEach((b,i)=>b.textContent=i?2*n-used:2*n);
+      end.querySelector('.glyco-net').textContent=`ATP 净增 ${4*n} − ${2*n} = ${2*n}。`+(lactate?
+        `转成乳酸没有额外形成 ATP。消耗 ${used} NADH，补回 ${used} NAD⁺，NADH 净增 0。`:
+        `糖酵解消耗 ${2*n} NAD⁺，形成 ${2*n} NADH。再转成乳酸，哪些数会改变？`);
+    }
+    function update(host,patch){
+      Object.assign(state,patch);
+      if(host===split)drawSplit();else drawEnd();
+      try{sessionStorage.setItem(key,JSON.stringify(state));}catch(_){}
+      remember(host.querySelector('figure').id);
+    }
+    buttons(split,'glyco-phase').forEach((b,phase)=>b.onclick=()=>update(split,{phase}));
+    buttons(split,'glyco-vote').forEach((b,vote)=>b.onclick=()=>update(split,{vote}));
+    buttons(end,'glyco-end').forEach((b,lactate)=>b.onclick=()=>update(end,{lactate}));
+    input.oninput=()=>update(end,{count:Number(input.value)});
+    split.querySelector('.glyco-retry').onclick=()=>update(split,{phase:0,vote:-1});
+    end.querySelector('.glyco-reset').onclick=()=>update(end,{count:1,lactate:0});
+    function sync(){restore();drawSplit();drawEnd();}
+    sync();
+    const afterHistory=()=>requestAnimationFrame(sync);
+    window.addEventListener('pageshow',afterHistory);
+    window.addEventListener('popstate',afterHistory);
+    return ()=>{
+      window.removeEventListener('pageshow',afterHistory);
+      window.removeEventListener('popstate',afterHistory);
+    };
+  }
+  const api={types,render,mountGlycolysis,mountRedox,mountEnergy,mountSplicing,mountRegulation,mountTranscription,mountFork,mountPacking,mountMethylation,mountFrame,mountIsoforms,mountTemplate,mountLayers,mountLengths,mountStrands,mountWater,mountMembrane,mountScales,mountEnzymes,mountTransport};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
   if(typeof window!=='undefined')window.BIOCS_FLOWS=api;
 })();

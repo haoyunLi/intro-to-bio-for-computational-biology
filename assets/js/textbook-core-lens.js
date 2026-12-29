@@ -23,7 +23,7 @@
     i05:['耐受、记忆和肿瘤免疫需不同时间点和功能读数。','把 antigen、反复暴露、T/B-cell clone 和临床状态分列。','观察到记忆 cell 不自动说明有保护；免疫活跃也可伴组织损伤。'],
     a01:['同一个 X ⇌ Y 反应中，换一组浓度可能让净方向反过来。只降低能垒会让两个方向都加速。','对齐条件和区室。浓度按单位体积计，ΔG 按每摩尔反应计，通量则要看单位时间内通过多少物质。','即使 RNA 增多，仍然不能据此判断净方向、反应速度或 ATP 消耗量。'],
     a02:['同一时刻的 NADH/NAD⁺ 比值反映载体状态。耗氧速率和同位素标记随时间的变化提供另外两种证据。','库存用 nmol，通量用 nmol/min，标记比例用百分数。比较前对齐细胞数量、时间和区室。','NADH 多可能来自生成快，也可能来自使用慢。仅凭它的量不能推算呼吸链传递电子的速度或 ATP 产量。'],
-    a03:['glucose、lactate 与 tracer 记录 glycolysis 和后续碳流。','按 cell/tissue、培养条件与时间存浓度和 label 比例。','lactate 增多不意味着 cell 完全不用 mitochondrion。'],
+    a03:['葡萄糖和乳酸的浓度反映状态，乳酸中带标记的碳帮助追踪碳的来源。','分开记录浓度、标记比例和单位时间内通过的量。注明组织、细胞数量、培养条件与时间。','乳酸增加也可能因为清除变慢。有氧时，细胞同样可以形成乳酸。'],
     a05:['氧耗、ATP 和 TCA metabolite assay 测呼吸的不同环节。','OCR 是速率，代谢物 abundance 是库存，不能互换。','氧耗高不保证所有 ATP 都来自 oxidative phosphorylation。'],
     w01:['balance、pipette 和 standard curve 把材料量转换成记录数字。','每个数要带 unit、dilution factor、instrument 和 calibration。','小数位多不等于准确；technical replicate 也不能代替 biological replicate。'],
     w02:['pH 读数和 positive/negative/vehicle controls 检查实验环境与背景。','对照与 treatment 应来自可比较 sample 和相同流程。','没有合适对照时，signal 变化不一定来自目标处理。'],
@@ -43,6 +43,7 @@
       : id === 'x02' ? ['forkMechanism','phaseCopies']
       : id === 'x05' ? ['ncbiDnaToRna','velocityLimits']
       : id === 'x06' ? ['tfOccupancy','rbABC']
+      : id === 'a03' ? ['lactateShuttle','tracingFlux']
       : id === 'a02' ? ['redoxCouples','tracingFlux']
       : id === 'a01' ? ['parkFlux','cellCatalysis']
       : id === 'x08' ? ['rmatsOfficial','singleCellIsoforms']

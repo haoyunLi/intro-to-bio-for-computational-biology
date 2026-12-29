@@ -77,7 +77,7 @@
     'Reaction coupling': ['两个过程通过共享的中间产物或酶的状态变化联系起来，按实际计量关系共同进行。','ATP 水解可以和离子逆梯度运输耦联。','先看是否存在实际耦联，再算总 ΔG。单独发生的 ATP 水解不会自动推动旁边的反应。','能量与代谢'],
     'Equilibrium': ['正反应和逆反应的速率相同，净速率为零。','同一段时间内，2 个 X 变成 Y，又有 2 个 Y 变成 X，两边的数量都不变。','平衡时分子仍在转化。两种物质的浓度也不一定相等。','能量与代谢'],
     'NADH': ['NAD⁺ 接收一个氢负离子后形成的还原态电子载体。','在线粒体中，NADH 可把电子交给电子传递链，帮助合成 ATP。','NADH 增多也可能因为电子传递变慢。','能量与代谢'],
-    'Glycolysis': ['在 cytosol 中把 glucose 的六碳骨架分成较小分子的反应序列，同时转移部分能量。','一分子 glucose 可形成两分子 pyruvate。','glycolysis 存在不表示 cell 完全不用 mitochondrion。','能量与代谢'],
+    'Glycolysis': ['糖酵解在细胞质基质中把一个葡萄糖转为两个丙酮酸。','开头使用 2 ATP，后半段合计形成 4 ATP，净增 2 ATP。','有氧时糖酵解也能进行。仅凭乳酸升高不能断定线粒体受损。','能量与代谢'],
     'Tricarboxylic acid cycle': ['在线粒体内把进入的碳进一步氧化，并把电子转移给 NADH/FADH₂ 的循环。','acetyl-CoA 的碳进入循环后，部分最终以 CO₂ 离开。','循环图不表示每个中间物只用于燃烧；它们也可供 biosynthesis。','能量与代谢'],
     'Oxidative phosphorylation': ['electron transport 建立跨膜 proton 梯度，ATP synthase 利用这个梯度合成 ATP 的过程。','阻断 electron transport 可削弱这一路 ATP 产生。','oxygen consumption 不等于全部 ATP 都来自此过程。','能量与代谢'],
     'Ligand': ['能与 receptor 或其他目标分子结合的分子；结合后是否产生反应，还看目标状态。','一种 cytokine 可作为 receptor 的 ligand。','结合不一定等于激活；有些 ligand 会阻断或减弱 receptor 的反应。','细胞与疾病'],

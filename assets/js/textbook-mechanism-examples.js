@@ -184,16 +184,13 @@
     '总 ΔG = +35 − 30 = +5 kJ/mol，正向仍然不利。单纯催化加速不改变这个总 ΔG。若浓度条件或实际耦联机制发生变化，需按新条件重算。'];
 
   const glycolysis = byId('a03');
-  glycolysis.sections.push(['一 glucose 的 carbon、ATP 与 NADH 三本账',
-    `<p>限定标准 glucose→2 pyruvate 的完整 glycolysis；不把后续 mitochondrial oxidation 算进来。前半段使用2 ATP，后半段两个3-carbon分支合计产生4 ATP，所以净增 <strong>4−2=2 ATP</strong>，不是4；同时形成2 NADH，carbon账是6→3+3。</p><div class="lesson-table-wrap"><table class="lesson-table"><thead><tr><th>步骤</th><th>ATP 收支（每 glucose）</th><th>redox / carbon</th></tr></thead><tbody><tr><td>investment</td><td>−2</td><td>6-carbon input 进入后续两个分支</td></tr><tr><td>payoff</td><td>+4</td><td>合计2 NADH、2 pyruvate</td></tr><tr><td>glycolysis net</td><td>+2</td><td>2 NADH；2个3-carbon产物</td></tr><tr><td>随后2 pyruvate→2 lactate</td><td>此步不额外生成 ATP</td><td>消耗2 NADH、再生2 NAD⁺</td></tr></tbody></table></div><p>Lactate 分支让 NAD⁺ 回到 glycolysis，而不是再发一轮额外 ATP；将两段合并时 NADH 是被再利用的中间载体。这个账不表示真实 cell 只有此出口，也不意味着必须无氧才产 lactate。</p>`, ['osGlycolysis']]);
-  glycolysis.worked = ['为什么产4 ATP，却只能报净2 ATP？',[
-    '按每个 glucose 固定分母：investment支出2，payoff两个分支合计收入4。',
-    '净ATP=4−2=2，碳从6变成3+3；不能把每分支的产物再重复计算。',
-    '2 pyruvate 转成2 lactate 消耗2 NADH再生2 NAD⁺，这一步不额外产 ATP。',
-    '区分gross ATP形成、net ATP收益与redox carrier再生；有氧cell也可能有lactate出口。']];
-  glycolysis.check = ['按上述完整路径，3 glucose 全经 glycolysis 后都转为 lactate。glycolysis 共形成多少 ATP、净增多少？lactate step 额外生成多少 ATP？',
-    'gross形成3×4=12 ATP，同时investment使用3×2=6，净增6 ATP。lactate step本身额外生成0 ATP；它消耗6 NADH并再生6 NAD⁺。这是限定路径的计量账，不是cell全部能量产量。'];
-
+  glycolysis.sections.push(['一个葡萄糖的碳、ATP 和 NADH 收支',
+    `<p>回到一个葡萄糖的初始示例。下表只算糖酵解和随后的乳酸发酵，不计线粒体进一步氧化的收益。</p><div class="lesson-table-wrap"><table class="lesson-table"><thead><tr><th>阶段</th><th>ATP 变化</th><th>碳和电子载体</th></tr></thead><tbody><tr><td>投入</td><td>−2</td><td>一个六碳分子</td></tr><tr><td>拆分</td><td>0</td><td>形成两份三碳分子</td></tr><tr><td>回收</td><td>+4</td><td>形成 2 NADH、2 丙酮酸</td></tr><tr><td>糖酵解合计</td><td>+2</td><td>消耗 2 NAD⁺，形成 2 NADH</td></tr><tr><td>随后转成乳酸</td><td>0</td><td>形成 2 乳酸，消耗 2 NADH，补回 2 NAD⁺</td></tr></tbody></table></div><p>表中合计行是前面三行的和。把糖酵解与乳酸生成合并计算，NADH 的生成和消耗恰好抵消。真实细胞还可以有其他出口。</p>`, ['osGlycolysis','lactateShuttle']]);
+  glycolysis.worked = ['从一个葡萄糖到两个乳酸，为什么净增 2 ATP？',[
+    '六碳骨架拆分之前，先用掉 2 ATP。这个投入只扣一次。',
+    '拆分后有两份 G3P。每份产生 2 ATP 和 1 NADH，所以共形成 4 ATP 和 2 NADH。',
+    '从总生成量（Gross）扣除消耗量，得到净增量（Net）。4 − 2 = 2 ATP。',
+    '两个丙酮酸转为两个乳酸时，消耗 2 NADH 再生 2 NAD⁺，额外形成 0 ATP。六个碳仍在两个三碳分子里。']];
   const measurement = byId('w01');
   measurement.worked = ['两轮1:10 dilution 后怎样回算？',[
     '虚构有色溶液100 μM；每轮体积可加、无损失且充分混合。100 μL stock +900 μL diluent，总体积1000 μL，所以第一轮100×100/1000=10 μM。',

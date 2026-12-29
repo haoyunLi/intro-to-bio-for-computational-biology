@@ -576,3 +576,21 @@
   #pool-balance svg line {transition:y2 .18s}
   #pool-balance svg circle {transition:cy .18s}
 }
+
+.glyco-demo :is(.glyco-phase,.glyco-vote) {grid-template-columns:repeat(3,minmax(0,1fr))}
+.glyco-demo .glyco-cumulative,.glyco-carbon {margin:6px 0 12px;text-align:center;color:#066857;font-weight:600}
+.glyco-cumulative {min-height:3.3em}
+.glyco-feedback,.glyco-net {min-height:4.95em}
+.glyco-demo label {display:flex;justify-content:space-between}
+.glyco-demo input {width:100%}
+.glyco-amounts>div {display:flex;justify-content:space-between;font-variant-numeric:tabular-nums}
+.glyco-amounts>div:not(.glyco-bar) {margin-top:10px}
+.glyco-amounts .glyco-bar {display:grid;align-items:center;grid-template-columns:3em 1fr 2em;gap:5px}
+.glyco-bar i {height:12px;background:#175389}
+.glyco-bar.used i {background:repeating-linear-gradient(135deg,#974808 0 3px,#ffdcc1 3px 5px)}
+.glyco-bar b {text-align:right}
+@media(max-width:380px){.glyco-demo {font-size:14px}}
+@media(prefers-reduced-motion:no-preference){
+  .glyco-demo svg circle {transition:cx .3s}
+  .glyco-bar i {transition:width .2s}
+}

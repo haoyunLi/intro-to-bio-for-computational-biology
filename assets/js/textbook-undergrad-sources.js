@@ -1,5 +1,9 @@
 /* Breadth sources for the undergraduate biology expansion. */
 Object.assign(window.BIOCS_SOURCES, {
+  energyFood:['Molecular Biology of the Cell · How Cells Obtain Energy from Food','https://www.ncbi.nlm.nih.gov/sites/books/NBK26882/'],
+  lactateShuttle:['Brooks · The Science and Translation of Lactate Shuttle Theory','https://pubmed.ncbi.nlm.nih.gov/29617642/'],
+  coriMetabolism:['Metabolism · Gluconeogenesis and the Cori cycle','https://pmc.ncbi.nlm.nih.gov/articles/PMC7545035/'],
+  glucoseCost:['Boston University · Gluconeogenesis, pp. 2–3, 7','https://www.bu.edu/aldolase/biochemistry2/29_Gluconeogensis.pdf#page=7'],
   redoxNucleotides:['The “great” controlling nucleotide coenzymes','https://pmc.ncbi.nlm.nih.gov/articles/PMC6850382/'],
   redoxCouples:['NAD(H) and NADP(H) Redox Couples and Cellular Energy Metabolism','https://pmc.ncbi.nlm.nih.gov/articles/PMC5737637/'],
   nadphRoles:['NADPH—The Forgotten Reducing Equivalent','https://pmc.ncbi.nlm.nih.gov/articles/PMC8168431/'],

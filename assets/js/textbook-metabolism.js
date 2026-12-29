@@ -103,19 +103,48 @@
           '如果两边每分钟都只转化 2 nmol，最终的 NADH/NAD⁺ 仍为 12 ÷ 8 = 1.5，交出的电子却只有 4 nmol。单看这个比值分不出两种情况。']],
         check:['某细胞的 citrate pool 变大，能否说明 TCA-cycle flux 一定变快？','不能。假设柠檬酸每分钟生成 6 nmol、消耗 4 nmol，或生成 2 nmol、消耗 0 nmol，库存每分钟都增加 2 nmol。还可能有跨区室运输。单凭库存增加，无法判断整个循环的通量。']
       },
-      chapter({
-        id:'a03', title:'Glycolysis、fermentation 与 gluconeogenesis', subtitle:'同一 glucose 可被拆解供 ATP、转成 lactate 再生 NAD⁺，也可被保留为 biosynthetic intermediate。',
-        intuition:'Glycolysis 像十站生产线：先投资 ATP 把 glucose 留在 cell 并重新排列，后半段回收更多 ATP 与 NADH。出口不是固定的；pyruvate 去向取决于 oxygen、mitochondria、cell type 与需求。',
-        mental:'把 pathway 分为 investment、cleavage、payoff 三段。每次只追踪三件事：carbon number、ATP 收支、NAD⁺/NADH 收支；最后再决定 pyruvate 的出口。',
-        mechanism:'Glucose 经 hexokinase/glucokinase 等步骤进入 glycolysis；phosphofructokinase-1 是重要 regulation point，感受 energy 与 metabolite signal。每个 glucose 产生两个 pyruvate、net ATP 与 NADH。若 mitochondrial oxidation 受限或 glycolytic demand 很高，lactate dehydrogenase 把 pyruvate 还原为 lactate，同时再生 NAD⁺。Gluconeogenesis 不只是逆放 glycolysis；它用不同 enzyme 绕过强烈不可逆步骤，并主要在 liver 等组织维持 blood glucose。Cori cycle 在 tissue 间转运 lactate 与 glucose，但有全身 energy cost。',
-        evidence:'Extracellular glucose/lactate、enzyme activity、13C-glucose isotopologue 与 oxygen consumption 可共同定位碳流。仅用 extracellular acidification 当 glycolysis proxy 要考虑 CO₂ hydration 与 buffer；只看 lactate abundance 也无法分辨生产和清除。',
-        project:'Cancer 或 immune-cell 项目常把 lactate 高写成 “glycolysis activated”。更稳妥的证据链是 glucose uptake、labeled carbon into lactate、ATP/redox state、oxygen context 与 perturbation。比较 media 与 tissue 时要记录 glucose、glutamine、serum 和 cell density。',
-        pitfall:'Fermentation 并不是“没有 oxygen 时才会发生”的绝对开关；有氧环境下，高 glycolytic flux 的 cell 也可产生大量 lactate。',
-        terms:[term('Glycolysis','把 glucose 转为 pyruvate 并产生 ATP/NADH 的 reaction sequence。','uiucMcb354'),term('Substrate-level phosphorylation','直接从高能 substrate 把 phosphate 转给 ADP 生成 ATP。','uiucMcb354'),term('Fermentation','通过 organic product 再氧化 NADH、维持 glycolysis 的过程。','uiucMcb354'),term('Gluconeogenesis','从 lactate、glycerol 等 precursor 合成 glucose 的 pathway。','uiucMcb354'),term('Cori cycle','lactate 与 glucose 在 peripheral tissue 和 liver 间循环的系统。','uiucMcb354')],
-        check:['观察到 lactate 上升，能否断言 mitochondria “坏了”？','不能。Lactate 可来自高 glycolytic rate、NAD⁺ regeneration、transport 或 clearance 改变；需 mitochondrial function 与 isotope evidence。'],
-        sources:['uiucMcb354','os6'], prereq:['a01','a02'], core:'Energy & Matter / 能量与物质',
-        flow:[['Glucose','6-carbon input'],['Investment','消耗 ATP'],['Payoff','ATP + NADH'],['Pyruvate fate','lactate/mitochondria/合成']]
-      }),
+      {
+        id:'a03', title:'Glycolysis、fermentation 与 gluconeogenesis', subtitle:'一个葡萄糖能生成 4 个 ATP，为什么最后只多出 2 个？',
+        intuition:[
+          '一个葡萄糖分子带有 6 个碳原子。把它拆成两个三碳分子之前，细胞先用了 2 个 ATP。两个三碳分子随后各带来 2 个 ATP。',
+          '先算总共形成多少，再减去开头用掉的。接着回到上一章的电子载体，看看 NAD⁺ 在哪里消耗，又在哪里补回来。'
+        ],
+        intro:'先追踪碳原子，再数 ATP 和 NADH。每次先说明起点和终点，避免把终点以后的反应也算进来。',
+        prereq:['a01','a02'], core:'Energy & Matter / 能量与物质',
+        goals:['把十步反应分成投入、拆分和回收三段','区分 ATP 总生成量、净增量和 NAD⁺ 再生量','解释为什么乳酸升高可以有多种原因'],
+        flow:[['Glucose','6 个碳'],['Investment','消耗 2 ATP'],['Payoff','形成 4 ATP 和 2 NADH'],['Pyruvate','两个三碳分子']],
+        sections:[
+          ['为什么后半段要算两次？',`<p><strong>糖酵解（Glycolysis）</strong>发生在细胞质基质（Cytosol）中。这里从一个游离的葡萄糖（Glucose）开始，走完十步，得到两个丙酮酸（Pyruvate）。假设没有分子在中途转去合成其他物质。</p>
+          <ol><li><strong>投入（Investment），第 1–3 步。</strong>己糖激酶（Hexokinase，在肝脏也有 Glucokinase）把 ATP 的磷酸基团转到葡萄糖上，使它更容易留在细胞内。六碳分子重排后，磷酸果糖激酶（PFK-1）再用一个 ATP 加上第二个磷酸基团。PFK-1 能响应能量状态，调节进入后续步骤的流量。</li>
+          <li><strong>拆分（Cleavage），第 4–5 步。</strong>一个六碳分子分成两种三碳分子。其中一种转化成另一种，得到两份甘油醛-3-磷酸（G3P）。</li>
+          <li><strong>回收（Payoff），第 6–10 步。</strong>每份 G3P 氧化时将电子交给一个 NAD⁺，形成一个 NADH。第 7 步和第 10 步各把一个磷酸基团直接从底物转给 ADP，形成 ATP。这叫底物水平磷酸化（Substrate-level phosphorylation）。两份 G3P 都走完这一段。</li></ol>
+          <div data-glucose-split></div>
+          <p>按每个葡萄糖计算，碳从 6 变成 3 + 3，仍是 6。这段路径没有释放 CO₂。后半段每份产出 2 ATP，两份合计 4。前半段只走了一次，扣掉 2，净增 2 ATP。</p>`,['osGlycolysis','energyFood','uiucMcb354']],
+          ['丙酮酸变成乳酸，细胞拿回了什么？',`<p>第 6 步需要氧化态的 NAD⁺ 接收电子。如果细胞里的 NAD⁺ 都变成了 NADH，又没有办法转回来，即使还有葡萄糖，这一步也无法持续。</p>
+          <p>看乳酸发酵（Lactic acid fermentation）。乳酸脱氢酶（Lactate dehydrogenase，LDH）让 NADH 把电子交给丙酮酸。丙酮酸被还原成乳酸（Lactate），NADH 被氧化，重新形成 NAD⁺。</p>
+          <p><strong>每次转化</strong>消耗一个丙酮酸、一个 NADH 和一个 H⁺，生成一个乳酸和一个 NAD⁺。这里没有 ADP 变成 ATP 的步骤。选定同样多的葡萄糖，只切换终点，看看哪项净值改变。</p>
+          <div data-lactate-balance></div>
+          <p>线粒体氧化受限时，这条路径能帮助补充 NAD⁺。有氧时，细胞也能产生乳酸，尤其当糖酵解很快时。其他出口还包括丙酮酸进入线粒体后进一步氧化，或参与合成。具体去向取决于细胞类型、供氧、线粒体功能和原料需求。</p>`,['energyFood','lactateShuttle']],
+          ['一份乳酸还能变回葡萄糖吗？',`<p>单个乳酸只有 3 个碳，要凑够一个六碳葡萄糖，需要两份这样的碳骨架。肝脏等组织可以用乳酸、甘油（Glycerol）等原料合成葡萄糖，帮助维持血糖。这叫<strong>糖异生（Gluconeogenesis）</strong>。</p>
+          <p>回想 A01。某些反应在细胞内的正向很有利，直接逆行就很不利。糖异生利用另一些酶绕过糖酵解中三个远离平衡的步骤。例如，PFK-1 在糖酵解中用 ATP 加上磷酸基团，对应的回程则由果糖-1,6-二磷酸酶（Fructose-1,6-bisphosphatase）水解去掉它，不会收回那一个 ATP。</p>
+          <p>肌肉形成的乳酸可经血液到肝脏，肝脏重新合成葡萄糖，葡萄糖又可回到肌肉。这条跨组织的路线叫 <strong>Cori cycle</strong>。</p>
+          <p>用同一个葡萄糖算一次往返。肌肉净得 2 ATP。肝脏把两个乳酸转为两个丙酮酸，得到 2 NADH，正好供后面的糖异生使用。由两个丙酮酸合成一个葡萄糖还需要 4 ATP 和 2 GTP。GTP 是另一种能提供能量的分子，这里把每个 GTP 按一个 ATP 当量计。只算这两段，合计净消耗 4 + 2 − 2 = <strong>4 个 ATP 当量</strong>。六个碳回到了葡萄糖里，能量却要另外补充。</p>`,['coriMetabolism','lactateShuttle','glucoseCost']],
+          ['乳酸升高，能判断线粒体受损吗？',`<p>不能。沿用 A02 的库存例子。某区域每分钟生成 6 nmol 乳酸、移走 4 nmol，和每分钟生成 2 nmol、没有移走，都会让库存每分钟增加 2 nmol。实际还可能有别处运来的乳酸。</p>
+          <ul><li><strong>看测了什么。</strong>细胞外葡萄糖和乳酸浓度描述某一时刻的状态。摄取、释放或耗氧速率都有时间单位。细胞外酸化还受 CO₂ 水合和缓冲条件影响。酶活性、ATP 和氧化还原状态可补充背景。</li>
+          <li><strong>看碳从哪里来。</strong>若一个葡萄糖的六个碳全是 ¹³C，在上述直接路径中，两个乳酸各有三个 ¹³C。这样的同位素形式（Isotopologue）称为 M+3。带标记的比例能提示来源，单个时点的比例不能直接换算成通量。</li>
+          <li><strong>看比较是否公平。</strong>读肿瘤或免疫细胞研究时，核对组织和培养体系的差异，尤其是葡萄糖、谷氨酰胺、血清、细胞密度及供氧背景。对照或扰动结果能否排除运输和清除的变化？</li></ul>
+          <p>Single-cell 或 Spatial 的糖酵解基因评分升高，只能直接说明相关 RNA 的表达特征改变。要讨论线粒体功能，还得看呼吸等独立读数。下一章从丙酮酸进入线粒体开始，跟踪碳和电子的去向。</p>`,['tracingFlux','acidSources','lactateShuttle','os6']]
+        ],
+        terms:[
+          term('Glycolysis','在细胞质基质中把一个葡萄糖转成两个丙酮酸的十步反应。','osGlycolysis'),
+          term('Substrate-level phosphorylation','底物把磷酸基团直接转给 ADP 形成 ATP。','energyFood'),
+          term('Fermentation','发酵可用有机分子接收电子，再生 NAD⁺，使糖酵解得以继续。','energyFood'),
+          term('Gluconeogenesis','利用乳酸、甘油等前体合成葡萄糖。','coriMetabolism'),
+          term('Cori cycle','乳酸和葡萄糖在外周组织与肝脏之间循环的过程。','coriMetabolism')
+        ],
+        check:['按上述完整路径，3 glucose 全经 glycolysis 后都转为 lactate。glycolysis 共形成多少 ATP、净增多少？lactate step 额外生成多少 ATP？',
+    '共形成 3 × 4 = 12 ATP，先用掉 3 × 2 = 6 ATP，净增 12 − 6 = 6 ATP。转成乳酸这一步额外形成 0 ATP，消耗 6 NADH，再生 6 NAD⁺。这里只算指定路径。']
+      },
       chapter({
         id:'a04', title:'Pentose phosphate pathway、NADPH 与 biosynthesis', subtitle:'Glucose 的价值不只在 ATP；它也能提供 nucleotide 原料和 antioxidant reducing power。',
         intuition:'Pentose phosphate pathway 是 glucose 交通环岛：oxidative branch 产生 NADPH，non-oxidative branch 调整不同 carbon-number 的 sugar，并把它们接回 glycolysis。',
