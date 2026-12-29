@@ -2102,7 +2102,58 @@
       window.removeEventListener('popstate',afterHistory);
     };
   }
-  const api={types,render,mountGlycolysis,mountRedox,mountEnergy,mountSplicing,mountRegulation,mountTranscription,mountFork,mountPacking,mountMethylation,mountFrame,mountIsoforms,mountTemplate,mountLayers,mountLengths,mountStrands,mountWater,mountMembrane,mountScales,mountEnzymes,mountTransport};
+  function mountTca(remember){
+    const host=document.querySelector('[data-tca-balance]');
+    if(!host)return;
+    const key='biocs-a05-balance-v1';
+    const state={unit:0,stage:0};
+    host.innerHTML=`<figure id="tca-balance" class="water-demo fork-demo tca-demo" tabindex="-1">
+      <figcaption>比较两种起点，先把糖酵解放在图外</figcaption>
+      <div class="tca-unit" role="group" aria-label="选择起点"><button type="button">1 个丙酮酸</button><button type="button">1 个葡萄糖</button></div>
+      <div class="tca-stage" role="group" aria-label="选择计算范围"><button type="button">只算入口</button><button type="button">再算循环</button></div>
+      <div class="tca-input"></div>
+      <div class="fork-key">蓝色是入口，斜线是循环。满格为 8 个分子。</div>
+      <div class="tca-results" role="status"></div>
+      <div class="tca-note"></div>
+      <button type="button" class="fork-retry tca-reset">恢复初始示例</button>
+    </figure>`;
+    const buttons=field=>host.querySelectorAll('.tca-'+field+' button');
+    function draw(){
+      for(const field of ['unit','stage'])buttons(field).forEach((button,i)=>button.setAttribute('aria-pressed',String(state[field]===i)));
+      const n=state.unit+1;
+      host.querySelector('.tca-input').textContent=(n===2?'1 个葡萄糖提供 2 个丙酮酸。':'1 个丙酮酸进入。')+(state.stage?'计入 '+n+' 圈。':'暂不计入循环。');
+      host.querySelector('.tca-results').innerHTML=['CO₂','NADH','FADH₂','GTP 或 ATP'].map((label,i)=>{
+        const entry=[1,1,0,0][i]*n,cycle=[2,3,1,1][i]*n*state.stage;
+        return `<div><span>${label}</span><span>${entry} + ${cycle} = <b>${entry+cycle}</b></span>
+          <div class="tca-track" aria-hidden="true"><i style="width:${entry*12.5}%"></i><i style="width:${cycle*12.5}%"></i></div></div>`;
+      }).join('');
+      host.querySelector('.tca-note').textContent=state.stage?
+        `入口产生 ${n} NADH，循环产生 ${n} × 3 NADH，共 ${4*n} NADH。这里还没有计算氧化磷酸化产生的 ATP。`:
+        `入口放出 ${n} CO₂，还剩 ${2*n} 个碳在乙酰基里。点「再算循环」看看还会产生多少载体。`;
+    }
+    function change(patch){
+      Object.assign(state,patch);draw();
+      try{sessionStorage.setItem(key,JSON.stringify(state));}catch(_){}
+      remember('tca-balance');
+    }
+    for(const field of ['unit','stage'])buttons(field).forEach((button,i)=>button.onclick=()=>change({[field]:i}));
+    host.querySelector('.tca-reset').onclick=()=>change({unit:0,stage:0});
+    function sync(){
+      try{
+        const stored=JSON.parse(sessionStorage.getItem(key));
+        for(const field of ['unit','stage'])if([0,1].includes(stored?.[field]))state[field]=stored[field];
+      }catch(_){}
+      draw();
+    }
+    sync();
+    window.addEventListener('pageshow',sync);
+    window.addEventListener('popstate',sync);
+    return ()=>{
+      window.removeEventListener('pageshow',sync);
+      window.removeEventListener('popstate',sync);
+    };
+  }
+  const api={types,render,mountTca,mountGlycolysis,mountRedox,mountEnergy,mountSplicing,mountRegulation,mountTranscription,mountFork,mountPacking,mountMethylation,mountFrame,mountIsoforms,mountTemplate,mountLayers,mountLengths,mountStrands,mountWater,mountMembrane,mountScales,mountEnzymes,mountTransport};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
   if(typeof window!=='undefined')window.BIOCS_FLOWS=api;
 })();

@@ -33,10 +33,6 @@
     '该 peptide 的常规 MHC I 展示预计减少，因为进入 ER 的运输被阻断。不能断言全部 CD4 response 消失：MHC II 的 endosomal 路线不同，且呈递、TCR 匹配与功能是不同环节。判断只适用于本例设定，真实系统有其他呈递路线。'];
 
   const respiration = byId('a05');
-  respiration.sections[1][1] = respiration.sections[1][1].replace(
-    'ETC complex I–IV 把 electron 最终交给 O₂，并跨 inner membrane 建 proton-motive force；',
-    'ETC 把 electron 最终交给 O₂。Complex I、III、IV 泵 proton，complex II 传 electron 但不泵 proton；这些过程跨 inner membrane 建 proton-motive force；',
-  );
   respiration.sections.push([
     '先预测：氧耗增加，ATP synthesis 为何反而下降',
     `<p>把 electron flow、proton-motive force 和 mitochondrial ATP synthesis 分成三个 readout。下表是假设底物、O₂ 与 ADP 充足，呼吸尚未到最大容量，且只改变指定环节的短时方向预测；箭头不是实测数据。Proton-motive force 同时含 voltage 与浓度差。</p><div class="lesson-table-wrap"><table class="lesson-table"><thead><tr><th>单独改变的环节</th><th>O₂ consumption</th><th>Proton-motive force</th><th>Mitochondrial ATP synthesis</th></tr></thead><tbody><tr><td>ETC 被抑制</td><td>下降</td><td>随后因泄漏耗散而下降</td><td>下降</td></tr><tr><td>ATP synthase 被抑制</td><td>通常下降：回压增大</td><td>早期通常升高</td><td>下降</td></tr><tr><td>Uncoupling：增加绕过 ATP synthase 的 H⁺ 回流</td><td>可上升：回压减小</td><td>下降</td><td>下降</td></tr></tbody></table></div><p>Uncoupling 消耗梯度，却没有把这部分回流耦合到 ATP synthesis；更多 electron 最终交给 O₂ 也不表示更多 mitochondrial ATP。完整细胞可用 glycolysis 补偿 ATP，过强扰动也可能损伤呼吸，所以这些方向不能无条件外推到所有 assay。</p>`,
@@ -48,8 +44,6 @@
     '在上述底物和容量条件下，ETC 的回压降低，electron flow/O₂ consumption 可上升，同时 mitochondrial ATP synthesis 下降。',
     '若看到 O₂ consumption 上升，另测 gradient 与 ATP synthesis，才能区分耦合供能和 uncoupling；不要用单个 OCR 代替三个量。',
   ]];
-  respiration.check = ['沿用表中的短时模型，ETC inhibition 与 uncoupling 都使 mitochondrial ATP synthesis 下降。哪项 readout 有望区分两者，方向是什么？',
-    'O₂ consumption：ETC inhibition 使它下降；在底物/O₂/ADP 充足、呼吸未达上限且未损伤系统的 uncoupling 情况，它可上升。两者的 gradient 都可降低。完整细胞的总 ATP 还受 glycolysis 补偿，需单独测量。'];
   const repair = byId('x04');
   repair.sections.push([
     '断裂修好了，序列为何仍可能改变',

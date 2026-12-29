@@ -158,19 +158,32 @@
         sources:['uiucMcb354','reactome'], prereq:['a02','a03'], core:'Energy & Matter / 能量与物质',
         flow:[['Glucose-6-P','共同入口'],['Oxidative branch','NADPH'],['Sugar rearrangement','不同碳数'],['Cell need','redox 或 nucleotide']]
       }),
-      chapter({
-        id:'a05', title:'TCA cycle 与 oxidative phosphorylation', subtitle:'Mitochondrion 把 carbon oxidation、electron transfer 和 proton gradient 串成一套可调系统。',
-        intuition:'TCA cycle 像圆形分拣中心：acetyl-CoA 进入后 carbon 最终释放为 CO₂，同时把 electron 装进 NADH/FADH₂；electron transport chain 再用 electron flow 把 proton 泵到 membrane 另一侧。',
-        mental:'分三层画图：matrix 中 carbon cycle，inner membrane 上 electron chain，membrane 两侧 proton gradient。ATP synthase 连接 gradient 回流与 ATP production。',
-        mechanism:'Pyruvate dehydrogenase 把 pyruvate 转为 acetyl-CoA。TCA cycle 经 citrate、α-ketoglutarate、succinyl-CoA、succinate、fumarate、malate 回到 oxaloacetate，并产生 reduced carrier 与 GTP/ATP equivalent。Intermediates 也流向 amino acid、lipid 与 heme synthesis，必须由 anaplerotic reaction 补充。ETC complex I–IV 把 electron 最终交给 O₂，并跨 inner membrane 建 proton-motive force；ATP synthase 利用回流。Uncoupling 让 oxidation 与 ATP synthesis 分离并可产生 heat。',
-        evidence:'Oxygen-consumption rate 可分 basal、ATP-linked、maximal 与 non-mitochondrial components，但依 inhibitor 与 normalization。Membrane potential dye、ATP assay、metabolomics、isotope tracing 和 respirometry 不能互相替代。Mitochondrial number 增多不保证 function 更强。',
-        project:'读 Seahorse 或 respirometry 数据时先确认每个 perturbation、cell number/protein normalization、media substrate 与时间。若看到 TCA intermediate 改变，检查它是 energy oxidation 还是 biosynthetic withdrawal/anaplerosis。',
-        pitfall:'TCA cycle 不是只为“烧糖”；fatty acid、amino acid 也能进入，intermediate 又可离开做合成，因此它是 hub 而不是封闭圆环。',
-        terms:[term('Tricarboxylic acid cycle','oxidize acetyl-CoA 并连接多种 biosynthetic intermediate 的 central cycle。','uiucMcb354'),term('Electron transport chain','把 electron transfer 与 proton pumping 耦合的 membrane complexes。','uiucMcb354'),term('Proton-motive force','由 membrane voltage 与 proton concentration difference 组成的势能。','uiucMcb354'),term('Oxidative phosphorylation','利用 respiratory electron transfer 建立的 gradient 合成 ATP。','uiucMcb354'),term('Anaplerosis','补充被抽走 TCA intermediate 的 reaction。','uiucMcb354')],
-        check:['Oxygen consumption 下降能否直接说明 ATP 下降且 cell 正在死亡？','不能。ATP 可由 glycolysis 补偿，呼吸下降也可来自 substrate、cell number、state 或 assay condition；需多层 readout。'],
-        sources:['uiucMcb354','os6'], prereq:['a02','a03'], core:'Energy & Matter / 能量与物质',
-        flow:[['Acetyl-CoA','carbon 输入'],['TCA cycle','NADH/FADH₂'],['ETC','pump proton'],['ATP synthase','gradient → ATP']]
-      }),
+      {
+        id:'a05', title:'TCA cycle 与 oxidative phosphorylation', subtitle:'一个葡萄糖拆成两个丙酮酸。它们进入线粒体后，碳和电子各去哪里？',
+        intuition:['碳可以作为 CO₂ 离开，电子先交给载体，再经一系列蛋白传给氧。两条路线相连，去向不同。','传电子释放的能量把质子推到线粒体内膜的另一侧。质子沿梯度通过 ATP 合酶回流时，才把这部分能量用于合成 ATP。'],
+        intro:'沿用 A03 的六个碳。这次让两个丙酮酸都进入线粒体，先只看入口和循环，再到内膜上追踪电子。',
+        prereq:['a02','a03'], core:'Energy & Matter / 能量与物质',
+        goals:['分别按一个丙酮酸和一个葡萄糖计算产物','指出电子、质子与氧各自的去向','解释氧耗上升时 ATP 合成为何可能下降'],
+        flow:[['Pyruvate','三碳原料'],['TCA cycle','电子交给载体'],['ETC','转移电子并泵出质子'],['ATP synthase','利用质子回流']],
+        sections:[
+          ['入口和循环各放出几个碳？',`<p>先看线粒体内膜包围的空间，叫基质（Matrix）。一个三碳的丙酮酸（Pyruvate）经丙酮酸脱氢酶复合体（Pyruvate dehydrogenase complex）转化，放出 1 个 CO₂，形成 1 个 NADH。剩下两个碳作为乙酰基，连到辅酶 A 上，成为乙酰辅酶 A（Acetyl-CoA）。<strong>这一步在循环之前。</strong></p>
+          <p>三羧酸循环（Tricarboxylic acid cycle，TCA cycle）从两个碳的乙酰基与四碳的草酰乙酸（Oxaloacetate）结合开始。六碳的柠檬酸（Citrate）经过异柠檬酸变成五碳的 α-Ketoglutarate，再变成四碳的 Succinyl-CoA。两次各放出 1 个 CO₂。四碳骨架经过 Succinate、Fumarate、Malate，重新得到草酰乙酸。</p>
+          <p>每转一圈，净产生 2 CO₂、3 NADH、1 FADH₂ 和 1 GTP 或 ATP。GTP 和 ATP 在此各按一个能量单位计。FADH₂ 表示酶上 FAD 接到的一对电子。下图只计入口与循环，按每个丙酮酸进入一次、对应一圈来算。</p>
+          <div data-tca-balance></div>
+          <p>注意，碳的数量守恒不代表你知道每一个碳的身份。第一圈释放的两个 CO₂ 来自原有的四碳骨架。刚进入的乙酰基碳会留到后续循环。</p>`,['osTca','energyFood']],
+          ['除了葡萄糖，还有哪些物质进出循环？',`<p>脂肪酸分解也能提供乙酰基，部分氨基酸可以转为循环的中间物。反过来，细胞可以取出柠檬酸用于脂质合成，取出 α-Ketoglutarate 用于氨基酸合成，或利用 Succinyl-CoA 合成血红素（Heme）。</p>
+          <p>如果四碳中间物一直被取走，下一圈就可能缺少接收乙酰基的草酰乙酸。补充这些中间物的反应叫<strong>回补反应（Anaplerosis）</strong>。例如，丙酮酸可以通过加入一个碳直接补成草酰乙酸。此时不能再把这份丙酮酸同时算作入口的乙酰基来源。</p>`,['energyFood','osTca']],
+          ['内膜两侧，什么在移动？',`<p>先看<strong>电子</strong>。电子传递链（Electron transport chain，ETC）位于线粒体内膜。NADH 把电子交给 Complex I，Succinate 氧化时的电子经 Complex II 上的 FAD 进入。两路汇入辅酶 Q，再经 Complex III、细胞色素 c 和 Complex IV，最终交给氧，生成水。氧在这里接收电子，循环中释放 CO₂ 的步骤并不直接消耗氧气。</p>
+          <p>再看<strong>质子（H⁺）</strong>。Complex I、III、IV 利用电子传递释放的能量把质子从基质泵到膜间隙。Complex II 传电子但不泵质子。膜两侧的电压差和质子浓度差共同形成质子驱动力（Proton-motive force）。</p>
+          <p>质子经过 ATP 合酶（ATP synthase）回到基质，驱动 ADP 与无机磷酸合成 ATP。用氧化释放的能量建立梯度，再利用梯度合成 ATP，这叫氧化磷酸化（Oxidative phosphorylation）。若部分质子绕过 ATP 合酶回流，就会发生解偶联（Uncoupling），部分能量以热的形式散失。</p>`,['osOxPhos','membraneEnergy']],
+          ['氧耗、ATP 与代谢物分别能说明什么？',`<p>读呼吸测量（Respirometry）或 Seahorse 图时，先找耗氧速率（Oxygen consumption rate，OCR）按细胞数还是蛋白量归一化。基础呼吸、与 ATP 合成相关的呼吸、最大呼吸和非线粒体耗氧回答不同的问题。各项估算取决于抑制条件、底物和读数时间。</p>
+          <p>膜电位染料反映电压这一部分。ATP 含量受合成和消耗共同影响。线粒体数量更多，也不保证每个线粒体工作更快。回想 A02，代谢组学（Metabolomics）测到柠檬酸增多，还需考虑合成、消耗与回补。稳定同位素示踪（Isotope tracing）能补充碳来源的信息。</p>
+          <p>若 Single-cell 或 Spatial 数据只显示呼吸链相关基因的 RNA 较多，结论应停在表达层面。需要区分耗氧、梯度和 ATP 合成时，先对照下面三个读数的方向。</p>`,['osOxPhos','tracingFlux','uiucMcb354']]
+        ],
+        terms:[term('Tricarboxylic acid cycle','乙酰基进入循环，草酰乙酸再生，同时形成还原态载体。','osTca'),term('Electron transport chain','传递电子并借部分复合体泵出质子的内膜系统。','osOxPhos'),term('Proton-motive force','膜电压和质子浓度差共同产生的驱动力。','osOxPhos'),term('Oxidative phosphorylation','用电子传递建立质子梯度，再利用质子回流合成 ATP。','osOxPhos'),term('Anaplerosis','补充循环中被取走的中间物。','energyFood')],
+        check:['沿用表中的短时模型，ETC inhibition 与 uncoupling 都使 mitochondrial ATP synthesis 下降。哪项 readout 有望区分两者，方向是什么？',
+          '比较耗氧速率。直接抑制电子传递链使耗氧下降。若底物、氧和 ADP 充足，呼吸未达上限且系统未受损，解偶联时耗氧反而可能上升。两者的质子驱动力都可能降低。总 ATP 还受糖酵解补偿和消耗影响。']
+      },
       chapter({
         id:'a06', title:'Lipid metabolism：storage、β-oxidation 与 synthesis', subtitle:'Fatty acid 同时是高密度 fuel、membrane material 和 signaling precursor。',
         intuition:'脂质系统像仓库与建筑材料供应链。Triacylglycerol 适合长期、无水储存；phospholipid 构成 membrane；cholesterol 调节 membrane 并提供 steroid precursor。',

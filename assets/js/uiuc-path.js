@@ -123,6 +123,7 @@
           const step=last.section.match(/^step-[a-z0-9]+-(\d+)$/);
           if (step) suffix=' · 第 '+step[1]+' 节';
           else if (last.section==='observation-scales') suffix=' · 四个尺度';
+          else if (last.section==='tca-balance') suffix=' · 比较两种起点';
           else if (last.section==='glucose-split') suffix=' · 追踪六个碳';
           else if (last.section==='lactate-balance') suffix=' · 比较两个终点';
           else if (last.section==='electron-transfer') suffix=' · 追踪电子';

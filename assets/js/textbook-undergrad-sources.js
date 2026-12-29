@@ -1,5 +1,6 @@
 /* Breadth sources for the undergraduate biology expansion. */
 Object.assign(window.BIOCS_SOURCES, {
+  osTca:['OpenStax Biology 2e · Oxidation of Pyruvate and the Citric Acid Cycle','https://openstax.org/books/biology-2e/pages/7-3-oxidation-of-pyruvate-and-the-citric-acid-cycle'],
   energyFood:['Molecular Biology of the Cell · How Cells Obtain Energy from Food','https://www.ncbi.nlm.nih.gov/sites/books/NBK26882/'],
   lactateShuttle:['Brooks · The Science and Translation of Lactate Shuttle Theory','https://pubmed.ncbi.nlm.nih.gov/29617642/'],
   coriMetabolism:['Metabolism · Gluconeogenesis and the Cori cycle','https://pmc.ncbi.nlm.nih.gov/articles/PMC7545035/'],

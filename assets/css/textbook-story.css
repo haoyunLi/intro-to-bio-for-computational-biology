@@ -594,3 +594,11 @@
   .glyco-demo svg circle {transition:cx .3s}
   .glyco-bar i {transition:width .2s}
 }
+
+.tca-demo .tca-input {margin:14px 0 6px;font-weight:600;color:#066857}
+.tca-results>div {display:grid;grid-template-columns:1fr auto;gap:3px;font-variant-numeric:tabular-nums;margin:8px 0}
+.tca-track {display:flex;grid-column:1/-1;height:10px;background:#e1e9ee}
+.tca-track i {background:#175389}
+.tca-track i+i {background:repeating-linear-gradient(135deg,#974808 0 3px,#ffdcc1 3px 5px)}
+.tca-note {min-height:5em;margin-top:12px}
+@media(max-width:380px){.tca-demo {font-size:14px}}
