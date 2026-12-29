@@ -10,7 +10,7 @@
     'Population structure':['两个 ancestry 群体的 allele 频率和疾病基线都不同。','不处理结构时，GWAS 关联可能只是群体差异。'],
     'Supercoiling':['像拧紧的电话线，DNA 双螺旋本身还可进一步缠绕。','这是拓扑状态的变化，不是 DNA 字母顺序改变。'],
     'Replication fork':['解链位置呈 Y 形，DNA polymerase 在两侧复制。','fork 是正在推进的局部区域，不是一整条新 chromosome。'],
-    'Leading strand':['随着 fork 前进，一条新链可相对连续地延长。','leading 与 lagging 两条新链仍都按 5′→3′ 合成。'],
+    'Leading strand':['在图中右侧复制叉，上面的前导链向右延伸，与复制叉移动方向相同。','前导链也叫领先链。换到同一起点的左侧复制叉，连续生长的是另一条新链。'],
     'Okazaki fragment':['lagging strand 上先做出多个短片段，之后再连接。','这些正常片段不是 DNA damage 或 mutation。'],
     'Telomere':['线性 chromosome 的末端有重复序列与相关 protein 保护。','单次测得的 telomere 长度不能直接读成一个人的生物年龄。'],
     'Telomerase':['某些干细胞和肿瘤细胞可用 telomerase 补充末端重复序列。','检测到 telomerase 活性不表示 cell 一定无限增殖。'],

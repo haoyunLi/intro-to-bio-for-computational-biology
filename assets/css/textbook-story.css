@@ -450,3 +450,30 @@
   .pack-demo .pack-core,.pack-bars rect,.pack-links rect {transition:transform .22s,width .22s}
   .pack-sample i {transition:width .22s}
 }
+
+.fork-demo {max-width:480px;scroll-margin-top:80px}
+.fork-demo svg {width:min(100%,425px)}
+.fork-demo .fork-key {font-size:14px;line-height:1.55;color:#405871;text-align:center;margin:4px 0 12px}
+.fork-demo [role=group] {display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:8px 0}
+.fork-demo button {margin:0;padding:5px 4px;background:white;color:#153c60;border:1px solid #839fba;font-size:14px;line-height:1.45}
+.fork-demo button[aria-pressed=true],.fork-demo button:hover {color:white;background:#164770}
+.fork-new {stroke:#0c715f;stroke-width:3.6;stroke-linecap:round;stroke-linejoin:round;fill:none}
+.fork-half:not(.is-revealed) .fork-reveal,.is-revealed .fork-guess {display:none}
+.fork-demo .fork-retry {display:block;margin:auto;border:0;color:#164770;background:transparent;text-decoration:underline;text-underline-offset:4px}
+.fork-demo .fork-retry:disabled {cursor:default;color:#5b7085;text-decoration:none;background:none}
+.fork-feedback,.fork-total {min-height:4.8em;line-height:1.6}
+.fork-demo .fork-count {grid-template-columns:repeat(5,1fr)}
+.fork-demo .fork-phase {grid-template-columns:.8fr 1.2fr;margin-bottom:14px}
+.fork-demo table {table-layout:fixed;width:100%;border-collapse:collapse;margin:12px 0;font-size:15px}
+.fork-demo :is(th,td) {padding:5px 0;height:38px;text-align:center;border-bottom:1px solid #c7d2d8}
+.fork-demo td:last-child {font-weight:700}
+.fork-demo td span {display:grid;gap:3px;grid-template-columns:repeat(2,9px);width:21px;margin:auto}
+.fork-demo td i {background:#1b5488;border-radius:50%;width:9px;height:9px}
+.fork-demo td i:nth-child(n+3) {background:#0c715f}
+@media(prefers-reduced-motion:no-preference){
+ .fork-focus {transition:transform .23s}
+ .fork-reveal .fork-new path {animation:fork-line .35s ease-out}
+ .fork-demo td i:nth-child(n+3) {animation:fork-show .22s ease-out}
+ @keyframes fork-line {from {stroke-dasharray:0 150} to {stroke-dasharray:150 150}}
+ @keyframes fork-show {from {opacity:0;transform:translateY(-5px)} to {opacity:1;transform:none}}
+}

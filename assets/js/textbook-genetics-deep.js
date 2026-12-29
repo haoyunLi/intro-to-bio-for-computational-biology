@@ -47,7 +47,53 @@
       ],
       check:['ATAC-seq peak 变高，能直接证明附近 gene 被 enhancer 激活了吗？','不能。例子里两类细胞的比例改变，平均信号就从 4 升到 8。即使排除了细胞组成和测量差异，更高的峰也只支持该区域可及性增加。还要确认目标基因、核对转录读数，并用功能证据检验增强子的作用。']
     },
-    chapter({id:'x02',title:'DNA replication：复制叉的分工',subtitle:'两条模板方向相反，所以两条新链的施工方式不同。',intuition:'DNA polymerase 只能把新 nucleotide 加到 3′ 端；这个单向限制迫使 leading strand 连续、lagging strand 分段复制。',mental:'想象双向拉开的拉链。两侧施工队都只能沿 5′→3′ 建造：一边顺着复制叉连续前进，另一边必须反复铺 primer、建短段，再由 ligase 接起来。',mechanism:'Helicase 解开双链，single-strand binding protein 稳定模板，primase 合成 RNA primer，DNA polymerase 延长。<strong>Leading strand</strong>相对连续；<strong>lagging strand</strong>形成 Okazaki fragment。Primer 被移除并填补，ligase 封口。Eukaryote chromosome 有多个 origin；licensing 保证每个 origin 每个 cell cycle 通常只启动一次。Polymerase proofreading 与 mismatch repair 降低错误，但不能达到零。',evidence:'Pulse-label nucleotide、DNA fiber assay、origin mapping 和 sequencing 可观察复制速度与方向。测到 replication timing 是群体平均；同一细胞类型的单细胞也会有 stochastic origin usage。Replication stress marker 并不单独告诉你是哪一步故障。',project:'分析 copy-number 或 replication timing 时把 cell-cycle composition 当关键混杂。S-phase cell 的局部 DNA dosage 可暂时偏高，肿瘤中的 replication stress 也会造成 coverage wave。把 germline variant、somatic mutation 与 sequencing error 分层。',pitfall:'“Semi-conservative”指每个 daughter DNA molecule 含一条旧链和一条新链，不是每条新链只复制一半。',terms:[term('Replication fork / 复制叉','DNA 解链并合成新链的活动区域。','osReplication'),term('Leading strand / 前导链','与复制叉推进方向匹配、相对连续合成的新链。','osReplication'),term('Okazaki fragment / 冈崎片段','lagging strand 上分段合成的短 DNA。','osFork')],check:['为什么 lagging strand 不能像另一条链一样连续合成？','两条模板反向平行，而 polymerase 只能 5′→3′ 合成，因此相对复制叉方向的一侧必须分段。'],sources:['osReplication','osFork','ncbiRecombination'],prereq:['m01','x01'],core:'Information Flow / 信息流',flow:[['Origin','开始解链'],['Primer','提供 3′ OH'],['Polymerase','5′→3′ 延长'],['Ligase','连接片段']]}),
+    {
+      id:'x02',title:'DNA replication：复制叉的分工',subtitle:'同一条旧链，为什么在起点两侧承担不同的角色？',
+      intro:'M01 画了一个向右推进的复制叉。把视野往左拉，回到复制开始的地方，看看另一侧正在发生什么。',
+      intuition:[
+        '上一章把 DNA 从核小体上展开来看。现在选定一小段双链，从中间打开。开口向左右两边扩大，每一边都有两条新链在长。',
+        '先指向双链正在打开的方向，再找新链正在延长的 3′ 端。这个端能一直跟着开口前进吗？'
+      ],
+      core:'Information Flow / 信息流',prereq:['m01','x01'],
+      goals:['在左右两个复制叉分别找出领先链','用新链的生长方向解释冈崎片段','区分复制中的暂时剂量差异和稳定的拷贝数变化'],
+      flow:[['Origin','双链开始打开'],['Primer','提供可延长的 3′ 端'],['Polymerase','沿 5′→3′ 合成'],['Ligase','封好片段间的缺口']],
+      sections:[
+        ['从一个起点向两边看',`<p>先只看一条染色体上的一个复制起点（<strong>Origin</strong>）。这里的两条旧链逐渐分开，各自作为模板，决定与它配对的新链上该放哪些碱基。每份产物都含一条旧链和一条新链，这就是 M01 讲的半保留复制（Semiconservative replication）。</p>
+          <p>已打开与仍成对的双链之间有一个 Y 形交界，叫<strong>复制叉（Replication fork）</strong>。起点左右各有一个，左侧的向左移，右侧的向右移。两个复制叉之间已经打开的区域逐渐扩大。</p>
+          <p>先认清两个方向。图上的左右取决于你怎样放这条 DNA。5′ 和 3′ 则标出一条链化学结构不同的两端。DNA 聚合酶（DNA polymerase）只能给新链的 3′ 端加上下一颗核苷酸，所以新链都沿 5′→3′ 延长。</p>`,['osReplication','forkMechanism']],
+        ['换到左侧复制叉，哪条新链能跟上？',`<p>两条旧模板反向平行。把图固定住，从左往右读。上方模板是 <strong>3′→5′</strong>，下方模板是 <strong>5′→3′</strong>。每条新链和对应模板方向相反，因此上方新链向右长，下方新链向左长。</p>
+          <p>在任一复制叉，能跟着开口相对连续延长的新链叫<strong>领先链（Leading strand）</strong>。另一条新链的生长端朝向已打开的区域，越长离复制叉越远。每当叉边露出更多模板，就要在靠近叉的位置另起一段。这条分段合成的新链叫<strong>后随链（Lagging strand）</strong>。</p>
+          <p>在图中先看右侧复制叉，再切到左侧。保持上下两条旧模板的位置不动，比较新链生长方向和复制叉移动方向。</p>
+          <div data-fork-example></div>
+          <details><summary>用两边的 3′ 端核对答案</summary><p>右侧复制叉向右，上方新链的 3′ 端向右延长，能跟上。左侧复制叉向左，能跟上的是下方新链。上方模板在右半边指导连续合成，在左半边指导分段合成。只有选定一个复制叉，才能说清这里哪条新链是领先链。</p></details>`,['forkMechanism','osFork']],
+        ['一段段短链怎样连成一条？',`<p>把视线放回右侧的后随链。它刚合成的一段正向左长，右边又露出了一段空模板。要从这里开始下一段，先得有一个可供延长的 3′ 端。</p>
+          <ol><li>解旋酶（Helicase）打开双链，单链结合蛋白（Single-strand binding protein）帮助稳定已经分开的模板。</li>
+          <li>引物酶（Primase）合成一小段 RNA，作为引物（Primer）提供 3′ 端。领先链起步也需要引物，后随链则需要反复起步。</li>
+          <li>DNA 聚合酶从引物末端继续延长。后随链上这样形成的短片段叫冈崎片段（Okazaki fragment）。</li>
+          <li>引物被移除，空出的部分由 DNA 补齐。相邻两段之间还差一个连接，DNA 连接酶（Ligase）把这个缺口封好。</li></ol>
+          <p>分段是正常的复制方式。若加错碱基，聚合酶的校对（Proofreading）和随后进行的错配修复（Mismatch repair）能减少遗留的错误。测序时读错碱基又是另一种来源。</p>`,['forkMechanism','osReplication','ncbiRecombination']],
+        ['一个区域的 DNA 较多，能说明什么？',`<p>真核染色体上有许多潜在起点。复制开始前的许可（Licensing）让起点具备启动条件。到了合成 DNA 的 S 期，只有一部分起点实际启动，邻近复制叉也能复制经过的区域。许可和启动在时间上分开，有助于避免同一区域在一个周期内重复复制。</p>
+          <p>有些区间通常较早完成复制，有些较晚。这种时间安排叫<strong>复制时序（Replication timing）</strong>。在 S 期中途，早复制区间可能已经有了新副本，而晚复制区间还没有。不同细胞使用的起点和具体时刻也会有差异。</p>
+          <ul><li>问<strong>复制叉走得快不快</strong>，要看一段时间内前进了多远。带有时间标记的 DNA 纤维图可以提供线索。</li>
+          <li>问<strong>某处有几份 DNA</strong>，要数这个区间的副本。测序读段覆盖量可以间接反映份数，还会受到测序深度和比对难度影响。</li></ul>
+          <p>肿瘤样本中出现局部覆盖量升高时，先考虑细胞周期组成。要判断是否存在稳定的拷贝数变化，还要看这种差异在未开始复制的同类细胞中是否也存在。仅凭峰高也无法定位复制压力发生在哪一步，或区分生殖系（Germline）和体细胞（Somatic）来源。</p>
+          <p>下一章转向转录。复制时两条旧链都要当模板，转录一个基因时又如何决定读取哪一条？</p>`,['originActivity','phaseCopies','osCycle']]
+      ],
+      worked:['早复制区间有 12 份，晚复制区间有 8 份，多出来的 4 份从哪来？',[
+        '假设有 4 个正常二倍体细胞，观察同一条常染色体上的两个区间。E 较早复制，L 较晚复制。这里直接数 DNA 份数。',
+        '其中 2 个细胞处于复制前的 G1 期。每个细胞在 E 和 L 各有 2 份，两处分别贡献 2 × 2 = 4 份。',
+        '另 2 个处于 S 期中途。假设每个细胞的 E 两份都复制完了，L 两份都还没开始复制。于是每个细胞有 4 份 E 和 2 份 L。',
+        '合在一起，E 有 4 + 2 × 4 = 12 份，L 有 4 + 2 × 2 = 8 份。E/L = 12 ÷ 8 = 1.5。多出来的 4 份都来自正在复制的细胞。',
+        '如果这两个细胞完成复制但尚未分裂，L 也会补到总计 12 份，比值回到 1。刚才的差异无需假设发生了稳定的基因组扩增。'
+      ]],
+      terms:[
+        term('Replication fork','复制叉是旧双链逐渐打开并合成新链的 Y 形交界。','osReplication'),
+        term('Leading strand','领先链的生长端跟随当前复制叉，相对连续地延长。','forkMechanism'),
+        ['Lagging strand','后随链也叫滞后链，在新露出的模板上分段合成，每段的生长端都远离当前复制叉。','forkMechanism','右侧复制叉向右移动，后随链上的各段新 DNA 向左延长。','每段仍然沿 5′→3′ 合成，切换复制叉也不会改变这条规则。'],
+        term('Okazaki fragment','冈崎片段是后随链上逐段合成、随后连接起来的短片段。','osFork')
+      ],
+      check:['为什么 lagging strand 不能像另一条链一样连续合成？','两条模板反向平行，新链只能沿 5′→3′ 合成。看右侧复制叉，开口向右移动，下方新链却只能向左延长。它的 3′ 端够不到右边新露出的模板，因此需要从靠近复制叉的位置反复起步，再把片段连起来。']
+    },
     chapter({id:'x03',title:'Telomere 与 chromosome end problem',subtitle:'线性染色体末端为什么需要专门维护？',intuition:'常规复制机器无法完整复制 lagging strand 的最末端；telomere 提供可损耗的重复缓冲区，telomerase 在特定细胞中补充它。',mental:'把 chromosome end 想成鞋带头：若末端不断磨损，重要序列会受损。Telomere repeat 像可替换保护段，telomerase 带着 RNA template 延长末端。',mechanism:'去除最末端 RNA primer 后缺少上游 3′ OH，产生 end-replication problem。Telomere 由重复序列和 shelterin 等蛋白形成特殊结构，避免末端被误认作 double-strand break。Telomerase 是 reverse transcriptase，利用自身 RNA template 延长 3′ end。多数 somatic cell 活性有限，stem/germ cell 及很多 cancer 重新维持 telomere；少数肿瘤使用 ALT。',evidence:'Southern blot、qPCR、short/long-read sequencing 与 telomere FISH 可估计长度或结构，但不同方法的 absolute value 不可直接混合。平均 telomere length 会掩盖最短的关键 chromosome end 和 cell mixture。',project:'研究 aging 或 cancer 时避免把“平均 telomere 短”写成简单分子时钟。Cell type composition、clonal expansion、inflammation 和 assay batch 都影响测量。Telomerase RNA/TERT expression 与真实 enzymatic activity 也不同。',pitfall:'Telomerase 不是普遍“抗衰老开关”。提高它可能改善某些细胞的复制能力，也可能为异常细胞持续分裂提供条件。',terms:[term('Telomere / 端粒','保护线性染色体末端的重复 DNA–protein 结构。','nhChrom'),term('Telomerase / 端粒酶','利用内置 RNA template 延长 chromosome 3′ end 的逆转录酶。','ncbiRecombination'),term('Replicative senescence / 复制性衰老','细胞在多轮分裂后进入长期停止增殖状态。','osCheckpoint')],check:['TERT RNA 升高，是否等于所有 chromosome telomere 都已经变长？','不等于。还需 enzyme activity、复制历史与直接 telomere 测量；不同末端长度也不一致。'],sources:['ncbiRecombination','osCheckpoint','nciCancer'],prereq:['x02','c05'],core:'Structure & Function / 结构与功能',flow:[['Replication','末端难复制'],['Telomere','重复缓冲'],['Telomerase','延长 3′ end'],['Cell fate','继续/停滞/不稳定']]}),
     chapter({id:'x04',title:'DNA damage、mutation 与 repair pathway',subtitle:'损伤是结构异常，mutation 是已经形成的 DNA 序列改变。',intuition:'DNA 每天会受损；repair 像多套针对不同故障的维修系统。损伤可被准确修好、经复制转成序列改变，也可在错误修复时直接形成 mutation。',mental:'先区分“纸张被弄脏”与“复印件把污点当成字”。Damage 是分子结构异常，mutation 是序列信息已经改变；同一种 damage 可被修复，也可造成不同 mutation。',mechanism:'Base excision repair 处理许多小型 base lesion；nucleotide excision repair 移除造成 helix distortion 的片段；mismatch repair 修正复制后的错配。Double-strand break 可由 <strong>homologous recombination</strong>使用同源模板较精确修复，或由 <strong>non-homologous end joining</strong>直接连接并可能引入 indel；这种修复产生的序列改变不必等到下一次 chromosome replication 才形成。Pathway choice 依赖 cell cycle、end structure 与 protein state。Damage checkpoint 可暂停周期或触发 apoptosis。',evidence:'Comet assay、γH2AX、mutation spectrum、reporter 和 repair-deficient genotype 观察不同层级。γH2AX 表示损伤反应相关 chromatin，不等于精确 double-strand break 数；mutation signature 是历史过程的统计线索，不是单个样本中的确定原因。',project:'肿瘤变异分析要先通过 normal sample 区分 germline/somatic，再考虑 purity、coverage 与 artifact。研究 repair defect 时结合 biallelic status、expression/protein、genomic scar 与 functional assay，不要仅凭一个 heterozygous variant。',pitfall:'Mutation 不必然有害；很多发生在功能影响很小的位置。相反，DNA damage 也可杀死细胞而未留下可测 mutation。',terms:[term('DNA damage / DNA 损伤','DNA 化学结构或完整性的异常。','ncbiRepair'),term('Mismatch repair / 错配修复','修正复制后不匹配碱基和部分小 indel 的系统。','ncbiRepair'),term('Homologous recombination / 同源重组修复','利用同源模板修复断裂的途径。','ncbiRecombination')],check:['样本 γH2AX 很高，能断定 mutation burden 一定很高吗？','不能。它们分别是当前损伤反应和已固定序列改变；repair、死亡与时间会改变两者关系。'],sources:['ncbiRepair','ncbiRecombination','nhMutation'],prereq:['x02','c05'],core:'Information Flow / 信息流',flow:[['Damage','化学/物理异常'],['Sense','检测并暂停'],['Repair','按损伤选路径'],['Outcome','原序列/序列改变/死亡']]}),
     chapter({id:'x05',title:'Transcription：细菌与真核的共同逻辑和关键差异',subtitle:'两者都由 RNA polymerase 读取模板，但调控空间完全不同。',intuition:'Transcription 都要解决“在哪里开始、何时开始、何时停止”；真核额外面对 chromatin、nucleus 和 RNA processing。',mental:'把 bacterial gene 想成紧凑工作台：transcription 和 translation 可以耦合。Eukaryotic gene 则像分层流水线：先在 nucleus 中从 chromatin 转录并加工，再把 mature RNA 输出到 cytoplasm。',mechanism:'Bacteria 常由 sigma factor 帮 RNA polymerase 识别 promoter，一个 operon 可产生含多个 coding region 的 polycistronic RNA。Eukaryotic RNA polymerase II 与 general transcription factor 在 core promoter 建 pre-initiation complex，CTD 协调 capping、splicing 和 3′ processing。Enhancer 与 cofactor 调节 initiation/elongation；nucleosome 是额外障碍。Termination 与 RNA processing 机制也不同。',evidence:'Run-on assay、nascent RNA-seq 观察正在转录；steady-state RNA-seq 同时受 synthesis 和 decay 影响。ChIP/CUT&RUN 可测 factor 或 polymerase occupancy，但“结合”不等于该 factor 对该 gene 的表达变化必要。',project:'做 scRNA-seq 时 unspliced/spliced count 可为 transcription dynamics 提供线索，但 RNA velocity 依赖强模型假设。比较 bacteria/euk expression pipeline 要注意 operon、UTR、intron 与 annotation 结构差异。',pitfall:'RNA abundance 高可能来自 transcription 增加，也可能是 RNA degradation 减慢；steady-state 数据无法自动区分。',terms:[term('Promoter / 启动子','招募转录机器并决定转录起点附近的 DNA 区域。','nhPromoter'),term('Operon / 操纵子','细菌中由共同调控并转录的一组基因。','osTranscription'),term('Nascent RNA / 新生 RNA','仍在合成或刚合成、可反映近期转录活动的 RNA。','ncbiGeneExpression')],check:['总 RNA-seq 中某 gene 增加两倍，能断定 RNA polymerase initiation 加倍吗？','不能。Elongation、processing 与 RNA stability 改变也会提高 steady-state abundance。'],sources:['osTranscription','ncbiGeneExpression','nhTrans'],prereq:['m03','x01'],core:'Information Flow / 信息流',flow:[['Promoter','定位开始'],['Initiation','装配 polymerase'],['Elongation','合成 RNA'],['Termination','结束并加工']]}),

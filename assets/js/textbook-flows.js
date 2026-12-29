@@ -1231,7 +1231,132 @@
     mix.querySelectorAll('.pack-count button').forEach((b,i)=>b.addEventListener('click',()=>{count=i;drawMix();save('peak-mix');}));
     drawMix();
   }
-  const api={types,render,mountPacking,mountMethylation,mountFrame,mountIsoforms,mountTemplate,mountLayers,mountLengths,mountStrands,mountWater,mountMembrane,mountScales,mountEnzymes,mountTransport};
+  function mountFork(remember) {
+    const host=document.querySelector('[data-fork-example]');
+    const worked=document.querySelector('.worked');
+    if(!host||!worked)return;
+    const key='biocs-x02-fork-v1', sides=['左','右'];
+    let side=1,answers=[-1,-1],count=2,completed=false;
+    try{
+      const saved=JSON.parse(sessionStorage.getItem(key));
+      if(saved?.side===0)side=0;
+      answers=answers.map((_,i)=>[0,1].includes(saved?.answers?.[i])?saved.answers[i]:-1);
+      if(Number.isInteger(saved?.count)&&saved.count>=0&&saved.count<=4)count=saved.count;
+      completed=saved?.completed===true;
+    }catch(_){}
+    function save(id){
+      try{sessionStorage.setItem(key,JSON.stringify({side,answers,count,completed}));}catch(_){}
+      remember(id);
+    }
+    const buttons=labels=>labels.map(label=>`<button type="button">${label}</button>`).join('');
+    function select(container,selector,n){
+      container.querySelectorAll(selector+' button').forEach((b,i)=>b.setAttribute('aria-pressed',String(n===i)));
+    }
+    const arrow=(x,y,end)=>{
+      const tail=end+(x<end?-7:7);
+      return `<path d="M${x} ${y}H${end}M${tail} ${y-5}L${end} ${y}L${tail} ${y+5}"/>`;
+    };
+    const halves=[0,1].map(i=>{
+      const left=63+101*i, right=left+93;
+      const chain=(top,leading)=>{
+        const y=top?85:147;
+        const mark=(a,b)=>top?arrow(a,y,b):arrow(b,y,a);
+        return `<g data-strand="${top?'top':'bottom'}">
+          <g class="fork-new">${leading?mark(left,right):mark(left,left+38)+mark(right-38,right)}</g>
+          <text x="${left+46}" y="${top?107:136}">${leading?'连续':'分段'}</text>
+        </g>`;
+      };
+      return `<g class="fork-half">
+        <g class="fork-guess fork-new">${arrow(left+19,85,right-19)}${arrow(right-19,147,left+19)}</g>
+        <g class="fork-reveal">${chain(true,i===1)}${chain(false,i===0)}</g>
+      </g>`;
+    }).join('');
+    host.innerHTML=`<figure id="fork-choice" class="water-demo fork-demo" tabindex="-1">
+      <figcaption>同一个起点，两边的领先链在哪里？</figcaption>
+      <div role="group" class="fork-sides" aria-label="选一侧复制叉">${buttons(['← 左侧复制叉','右侧复制叉 →'])}</div>
+      <svg viewBox="0 0 320 198" role="img" text-anchor="middle">
+        <rect class="fork-focus" x="41" y="52" width="119" height="128" rx="6" fill="#e0effb"/>
+        <g font-size="16" fill="#173e60" font-weight="600">
+          <text x="160" y="23">起点</text>
+          <path d="M160 31V182" stroke="#8294aa" stroke-dasharray="4 4"/>
+          <text x="76" y="43">← 向左开</text><text x="244" y="43">向右开 →</text>
+          <path d="M9 111H36L62 64H258L284 111H311 M9 121H36L62 168H258L284 121H311" fill="none" stroke="#155489" stroke-width="4"/>
+          <text x="17" y="98">3′</text><text x="303" y="98">5′</text>
+          <text x="17" y="148">5′</text><text x="303" y="148">3′</text>
+        </g>
+        <g fill="#0c6154" font-size="16" font-weight="600">${halves}</g>
+      </svg>
+      <div class="fork-key">蓝线是旧模板，绿箭头指向新链的 3′ 端。<br>浅蓝底是当前侧。选出领先链，再看分段位置。</div>
+      <strong class="fork-prompt"></strong>
+      <div role="group" class="fork-options" aria-label="预测领先链的位置">${buttons(['上方新链','下方新链'])}</div>
+      <div class="fork-feedback" role="status"></div>
+      <button type="button" class="fork-retry">遮住两边答案</button>
+    </figure>`;
+    function draw(){
+      const current=answers[side],correct=1-side;
+      const where=side?'上方':'下方', dir=side?'右':'左';
+      select(host,'.fork-sides',side);
+      select(host,'.fork-options',current);
+      host.querySelector('.fork-focus').style.transform='translateX('+side*119+'px)';
+      const description=['上方旧模板从左到右为 3′ 到 5′，下方相反。上方新链向右长，下方新链向左长。'];
+      host.querySelectorAll('.fork-half').forEach((g,i)=>{
+        const reveal=answers[i]>=0;
+        g.classList.toggle('is-revealed',reveal);
+        if(reveal)description.push(sides[i]+'侧'+(i?'上':'下')+'方新链连续，另一条分段。');
+      });
+      host.querySelector('svg').setAttribute('aria-label',description.join(''));
+      host.querySelector('.fork-prompt').textContent=dir+'侧复制叉向'+dir+'移，哪条新链能连续跟上？';
+      host.querySelector('.fork-feedback').textContent=current<0?'比较开口方向与新链箭头，先选一条。':
+        (current===correct?'判断正确。':'再看箭头。')+where+'新链的 3′ 端向'+dir+'延长，与复制叉同向。'+
+        (answers[1-side]<0?'换到另一侧再试。':'换到另一侧，上下两条新链的角色互换，合成方向仍是 5′→3′。');
+      host.querySelector('.fork-retry').disabled=answers.every(n=>n<0);
+    }
+    const change=()=>{draw();save('fork-choice');};
+    host.querySelectorAll('.fork-sides button').forEach((b,i)=>b.addEventListener('click',()=>{side=i;change();}));
+    host.querySelectorAll('.fork-options button').forEach((b,i)=>b.addEventListener('click',()=>{answers[side]=i;change();}));
+    host.querySelector('.fork-retry').addEventListener('click',()=>{
+      answers=[-1,-1];change();host.querySelector('.fork-options button').focus({preventScroll:true});
+    });
+    draw();
+
+    const mix=document.createElement('figure');
+    mix.id='copy-timing';mix.tabIndex=-1;mix.className='water-demo fork-demo';
+    mix.innerHTML=`<figcaption>改变 4 个细胞的状态，比较两处 DNA 份数</figcaption>
+      <div class="fork-key">中间四列各代表一个细胞，每点是一份 DNA。<br>蓝点是原有份数，绿点是新增加的份数。</div>
+      <table><thead><tr><th scope="col">区间</th>${Array.from({length:4},()=>'<th scope="col"></th>').join('')}<th scope="col">总计</th></tr></thead>
+      <tbody>${['E','L'].map(letter=>`<tr><th scope="row">${letter}</th><td></td><td></td><td></td><td></td><td></td></tr>`).join('')}</tbody></table>
+      <strong>最初有几个细胞在 S 期中途？</strong>
+      <div role="group" class="fork-count" aria-label="S 期细胞的起始个数">${buttons([0,1,2,3,4])}</div>
+      <div role="group" class="fork-phase" aria-label="继续观察这几个细胞">${buttons(['S 期中途','完成复制，未分裂'])}</div>
+      <div class="fork-total" role="status"></div>`;
+    worked.after(mix);
+    function drawCopies(){
+      const totalE=8+count*2,totalL=completed?totalE:8;
+      select(mix,'.fork-count',count);
+      select(mix,'.fork-phase',Number(completed));
+      const phase=i=>i<count?(completed?'G2':'S'):'G1';
+      mix.querySelectorAll('thead th').forEach((th,i)=>{
+        if(i>0&&i<5){th.textContent=phase(i-1);th.setAttribute('aria-label','细胞 '+i+'，'+phase(i-1)+' 期');}
+      });
+      mix.querySelectorAll('tbody tr').forEach((tr,row)=>{
+        tr.querySelectorAll('td').forEach((td,i)=>{
+          if(i===4){td.textContent=row===0?totalE:totalL;return;}
+          const n=(i<count&&(row===0||completed))?4:2;
+          td.innerHTML='<span aria-hidden="true">'+'<i></i>'.repeat(n)+'</span>';
+          td.setAttribute('aria-label',n+' 份');
+        });
+      });
+      mix.querySelector('.fork-total').innerHTML=`E/L = ${totalE} ÷ ${totalL} = <b>${totalE/totalL}</b><br>`+
+        (count===0?'全部停在 G1 期。两个区间各有 4 × 2 份。选几个 S 期细胞再比较。':
+         completed?'这 '+count+' 个细胞已完成复制，进入 G2 期。L 也复制完了，两处份数重新相同。':
+         '每个 S 期细胞的 E 比 L 多 2 份。合计多 '+count+' × 2 = '+(count*2)+' 份。让它们完成复制再比较。');
+    }
+    const sync=()=>{drawCopies();save('copy-timing');};
+    mix.querySelectorAll('.fork-count button').forEach((b,i)=>b.addEventListener('click',()=>{count=i;sync();}));
+    mix.querySelectorAll('.fork-phase button').forEach((b,i)=>b.addEventListener('click',()=>{completed=i===1;sync();}));
+    drawCopies();
+  }
+  const api={types,render,mountFork,mountPacking,mountMethylation,mountFrame,mountIsoforms,mountTemplate,mountLayers,mountLengths,mountStrands,mountWater,mountMembrane,mountScales,mountEnzymes,mountTransport};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
   if(typeof window!=='undefined')window.BIOCS_FLOWS=api;
 })();

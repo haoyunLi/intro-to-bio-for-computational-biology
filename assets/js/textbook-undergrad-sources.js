@@ -1,5 +1,8 @@
 /* Breadth sources for the undergraduate biology expansion. */
 Object.assign(window.BIOCS_SOURCES, {
+  forkMechanism:['NCBI Bookshelf · DNA Replication Mechanisms','https://www.ncbi.nlm.nih.gov/books/NBK26850/'],
+  phaseCopies:['Genome-wide copy number profiling of single cells in S-phase reveals DNA-replication domains','https://pmc.ncbi.nlm.nih.gov/articles/PMC3616740/'],
+  originActivity:['Regulating DNA replication origin activity in eukaryotic genomes','https://pmc.ncbi.nlm.nih.gov/articles/PMC10361152/'],
   coreLinker:['Nucleosome distribution and linker DNA','https://pmc.ncbi.nlm.nih.gov/articles/PMC3125042/'],
   twistWrithe:['Single-molecule Measurements of DNA Topology and Topoisomerases','https://pmc.ncbi.nlm.nih.gov/articles/PMC2885172/'],
   accessReview:['Chromatin accessibility: methods, mechanisms, and biological insights','https://pmc.ncbi.nlm.nih.gov/articles/PMC9683059/'],
