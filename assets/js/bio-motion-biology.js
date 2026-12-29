@@ -166,23 +166,24 @@
   }
 
   function enhancerArt(k){
-    let v=cap('Enhancer · 候选调控元件到因果证据');
+    let v=cap('Enhancer · 候选区域与 Gene X');
     const blocked=k===5;
     v+=track('dna-rail',line(49,156,674,156,C.blue,8));
-    v+=track('enhancer',box(93,129,124,53,blocked?C.gray:C.lilac,blocked?C.muted:C.purple,11)+text(155,162,'enhancer',blocked?C.muted:C.purple,18,700,'middle'));
+    v+=track('enhancer',box(93,129,124,53,blocked?C.gray:C.lilac,blocked?C.muted:C.purple,11)+text(155,162,'候选区域',blocked?C.muted:C.purple,18,700,'middle'));
     v+=track('promoter',box(414,129,112,53,C.mint,C.teal,11)+text(470,162,'启动子',C.teal,18,700,'middle'));
-    v+=track('target-gene',box(546,129,116,53,C.pale,C.blue,11)+text(604,162,'gene X',C.blue,19,700,'middle'));
+    v+=track('target-gene',box(546,129,116,53,C.pale,C.blue,11)+text(604,162,'Gene X',C.blue,19,700,'middle'));
     if(k>=1 && !blocked)v+=track('tf',circle(155,91,23,C.purple)+text(155,97,'TF','#fff',18,700,'middle'));
     if(k>=2 && !blocked)v+=`<path d="M 156 126 C 225 68, 400 68, 470 126" fill="none" stroke="${C.purple}" stroke-width="5" stroke-dasharray="8 7"/>`+text(354,76,'可能空间接近',C.purple,18,700,'middle');
     if(k>=3 && !blocked)v+=track('polymerase',box(k===3?399:438,193,92,42,C.teal,'none',20)+text(k===3?445:484,221,'Pol II','#fff',18,700,'middle'));
     if(k>=4){
       const n=blocked?1:3;
       for(let i=0;i<n;i++)v+=track(`rna-${i}`,box(538+i*39,242,31,22,C.mint,C.teal,8));
-      v+=text(538,295,blocked?'较少 RNA':'更多 RNA',C.teal,18,700);
+      v+=text(502,292,'RNA · '+n+' 个相对单位',C.teal,18,700);
+      v+=text(225,281,blocked?'匹配对照为 3，当前为 1':'匹配对照 · 每个方块代表 1 个单位',C.muted,19,600,'middle');
     }
-    if(blocked){v+=line(122,102,189,211,C.pink,6)+line(189,102,122,211,C.pink,6)+text(355,77,'教学干预：抑制候选元件',C.pink,19,700,'middle');}
+    if(blocked)v+=text(360,83,'比较组 · 假设候选区域的作用减弱','#a13e59',19,700,'middle')+text(155,212,'作用减弱 ↓','#a13e59',18,700,'middle');
     if(k===0)v+=text(360,252,'序列上相隔较远；目标基因待验证',C.muted,19,600,'middle');
-    return svg(`增强子第 ${k+1} 步，${['候选区域','转录因子结合','可能的空间接近','聚合酶被招募','观测 RNA 增加','干预后 RNA 下降'][k]}`,v);
+    return svg(`增强子第 ${k+1} 步，${['候选区域','转录因子结合','可能的空间接近','聚合酶被招募','匹配对照 RNA 为 3','比较组 RNA 为 1'][k]}`,v);
   }
 
   const scenes = [
@@ -240,9 +241,9 @@
       step('先标记候选区域','DNA 上的候选 enhancer 与 gene X 在序列上相隔一段距离。ATAC 开放或 cCRE 注释可提供候选线索，却不能单独指定目标基因。',enhancerArt(0)),
       step('调控蛋白结合','教学条件下 TF 与候选区域结合。结合测量比 RNA 表达更接近这个事件，但仍不能单凭它宣布 gene X 必然被激活。',enhancerArt(1)),
       step('可能发生空间接近','染色质折叠可让较远序列在三维空间靠近；虚线不是一条信号分子飞向 gene X。接触数据仍是调控目标的候选证据。',enhancerArt(2)),
-      step('转录机器可能被招募','在本例中，启动子附近聚合酶参与转录。真实调控依赖细胞类型、抑制因子和时间；不要把图中的环当成普遍必要步骤。',enhancerArt(3)),
-      step('观测 RNA 差异','教学对照条件下 gene X 的 RNA 信号较高。ATAC、TF 结合、空间接触与 RNA 同时出现仍主要是关联，需要检查细胞组成和测量差异。',enhancerArt(4)),
-      step('用干预测试功能','虚构匹配实验中抑制候选区域后，gene X 的 RNA 下降；这种对照比只看相关性更支持该区域在此条件下的功能。仍要排查脱靶并验证其他条件。',enhancerArt(5))
+      step('转录机器可能被招募','Pol II 是 RNA 聚合酶 II，在本例中它在启动子附近参与转录。真实调控依赖细胞类型、抑制因子和时间；不要把图中的环当成普遍必要步骤。',enhancerArt(3)),
+      step('先读对照组','这组虚构数据与甲基化练习相互独立。Gene X 的 RNA 相对读数为 3。前几步没有给 RNA 读数，不能说它刚才从 0 升到了 3。蛋白结合、空间接触和 RNA 同时出现仍主要是关联。',enhancerArt(4)),
+      step('再看比较组','这里假设只有候选区域的作用受到干预。比较组 RNA 为 1，比对照少 2 个相对单位，支持该区域在这个背景下有作用。图中省略的蛋白和连线表示没有这些读数，不能推断它们全部消失。真实比较还要排除细胞组成、脱靶与测量差异。',enhancerArt(5))
     ]}
   ];
 

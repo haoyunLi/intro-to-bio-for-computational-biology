@@ -402,3 +402,26 @@
 @media(prefers-reduced-motion:no-preference) {
   .frame-demo button {transition:background-color .14s}
 }
+
+.methyl-demo {max-width:480px;scroll-margin-top:80px}
+.methyl-demo .methyl-key {text-align:center;font-size:14px;color:#52667b;margin:4px 0 14px}
+.methyl-demo .methyl-row,.methyl-rna {display:grid;grid-template-columns:40px 1fr 42px;gap:6px;align-items:center;margin:5px 0}
+.methyl-row div {display:flex;justify-content:space-between;align-items:center}
+.methyl-row i {width:13px;height:13px;border:1.5px solid #385675;border-radius:50%}
+.methyl-row .tagged {background:#154e80}
+.methyl-row b,.methyl-rna b {text-align:right}
+.methyl-demo p {margin:14px 0;font-size:15px;line-height:1.65}
+.methyl-tissue {padding-top:12px;border-top:1px solid #c9d7df}
+.methyl-tissue [role=group] {display:grid;grid-template-columns:1fr 1fr 1.2fr;gap:5px;margin:8px 0}
+.methyl-tissue button {color:#153c60;border:1px solid #839fba;background:white;padding:2px 0;margin:0;font-size:14px}
+.methyl-tissue button[aria-pressed=true],.methyl-tissue button:hover {background:#164770;color:white}
+.methyl-rna i {background:#e3eeef;height:12px}
+.methyl-rna em {display:block;background:#197569;height:100%}
+.methyl-rna.masked i:last-of-type {background:repeating-linear-gradient(125deg,#eef4f5 0 4px,#a8c0c4 4px 6px)}
+.methyl-tissue [role=status] {min-height:3.6em;font-size:14px;line-height:1.6}
+.methyl-summary:not(:empty) {border-top:1px solid #b4c6d4;padding-top:12px;font-weight:600}
+.methyl-demo .methyl-retry {margin:10px auto 0;padding:4px 8px;background:transparent;color:#164770;text-decoration:underline;text-underline-offset:4px}
+.methyl-demo .methyl-retry:disabled {cursor:default;color:#5b7085;text-decoration:none}
+@media(prefers-reduced-motion:no-preference) {
+  .methyl-rna em {transition:width .24s}
+}

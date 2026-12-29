@@ -73,8 +73,14 @@
       cancelVisuals();
       const before=new Map([...canvas.querySelectorAll('[data-motion-key]')].map(el=>[el.getAttribute('data-motion-key'),{bounds:el.getBoundingClientRect(),rects:[...el.querySelectorAll('rect')].map(rect=>({width:rect.getAttribute('width'),height:rect.getAttribute('height')}))}]));
       canvas.innerHTML=scene.steps[step].svg;
-      overview.hidden=scene.id!=='translation';
-      if(!overview.hidden){
+      overview.hidden=!['translation','enhancer'].includes(scene.id);
+      if(scene.id==='enhancer'){
+        const active=[0,0,1,1,2,2][step];
+        const labels=[step===0?'待判断':step===5?'作用减弱':'TF 结合',step===2?'可能接近':step===3||step===4?'Pol II':'·',step<4?'未读数':step===4?'RNA 3':'RNA 1'];
+        overview.innerHTML=['候选区','启动子','Gene X'].map((name,i)=>
+          `<span${active===i?' aria-current="step"':''}><b>${name}</b>${labels[i]}</span>`
+        ).join('')+`<strong>${['候选目标还有待确认','TF 是蛋白，候选区是 DNA','空间接近只提供线索','Pol II 参与转录','对照组 · RNA 相对读数 3','比较组 · 比对照少 2 个单位'][step]}</strong>`;
+      }else if(!overview.hidden){
         const active=[-1,0,0,1,2][step];
         const labels=[step<2?'起始':'Met',step<3?'·':'Ala',step<4?'·':'释放'];
         overview.innerHTML=['AUG','GCU','UAA'].map((codon,i)=>

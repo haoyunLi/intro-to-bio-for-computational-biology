@@ -77,6 +77,7 @@ window.BIOCS_SOURCES = {
   nhCell:['NHGRI · Cell','https://www.genome.gov/genetics-glossary/Cell'],
   nhCycle:['NHGRI · Cell Cycle','https://www.genome.gov/genetics-glossary/Cell-Cycle'],
   nhPath:['NHGRI · Biological Pathways','https://www.genome.gov/about-genomics/fact-sheets/Biological-Pathways-Fact-Sheet'],
+  nhMethylation:['NHGRI · Methylation','https://www.genome.gov/genetics-glossary/Methylation'],
   nhEpigen:['NHGRI · Epigenetics','https://www.genome.gov/genetics-glossary/Epigenetics'],
   nhCNV:['NHGRI · Copy Number Variation','https://www.genome.gov/genetics-glossary/Copy-Number-Variation-CNV'],
   nhPCR:['NHGRI · PCR','https://www.genome.gov/genetics-glossary/Polymerase-Chain-Reaction'],

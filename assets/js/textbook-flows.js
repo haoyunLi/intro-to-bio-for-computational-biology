@@ -1080,7 +1080,62 @@
     retry.addEventListener('click',()=>{answers[index]=-1;update();choices.children[0].focus({preventScroll:true});});
     draw();
   }
-  const api={types,render,mountFrame,mountIsoforms,mountTemplate,mountLayers,mountLengths,mountStrands,mountWater,mountMembrane,mountScales,mountEnzymes,mountTransport};
+  function mountMethylation(remember) {
+    const host=document.querySelector('[data-methyl-example]');
+    if(!host)return;
+    const key='biocs-m06-evidence-v1';
+    const options=['一定下降','一定不变','还不能判断'];
+    const tissues=[{name:'A',rna:4},{name:'B',rna:8}];
+    let answers=[-1,-1];
+    try{
+      const saved=JSON.parse(sessionStorage.getItem(key));
+      answers=answers.map((_,i)=>Number.isInteger(saved?.[i])&&options[saved[i]]?saved[i]:-1);
+    }catch(_){}
+    const dots=n=>Array.from({length:10},(_,i)=>`<i class="${i<n?'tagged':''}"></i>`).join('');
+    host.innerHTML=`<figure id="methyl-compare" class="water-demo methyl-demo" tabindex="-1">
+      <figcaption>同一个 CpG 位点 · 每组 10 份读数</figcaption>
+      <div class="methyl-key">实心点带甲基，空心点未带甲基</div>
+      ${[2,6].map((count,i)=>`<div class="methyl-row"><span>组 ${i+1}</span><div aria-hidden="true">${dots(count)}</div><b>${count}/10</b></div>`).join('')}
+      <p>两个组织都从 20% 升到 60%，增加 40 个百分点。只凭这些点，能判断组 2 的 RNA 怎样变吗？</p>
+      ${tissues.map(({name})=>`<div class="methyl-tissue">
+        <strong>组织 ${name} · Gene X</strong>
+        <div role="group" aria-label="组织 ${name} 的 RNA 能否确定">${options.map(s=>`<button type="button">${s}</button>`).join('')}</div>
+        <div class="methyl-rna" aria-label="模拟 RNA 相对读数">
+          <span>组 1</span><i><em style="width:80%"></em></i><b>8</b>
+          <span>组 2</span><i><em></em></i><b></b>
+        </div>
+        <div role="status"></div>
+      </div>`).join('')}
+      <div class="methyl-summary" role="status"></div>
+      <button class="methyl-retry" type="button">遮住读数再试</button>
+    </figure>`;
+    const rows=host.querySelectorAll('.methyl-tissue'), summary=host.querySelector('.methyl-summary');
+    const retry=host.querySelector('.methyl-retry');
+    function draw(){
+      rows.forEach((row,i)=>{
+        const chosen=answers[i], reveal=chosen!==-1, {name,rna}=tissues[i];
+        row.querySelectorAll('button').forEach((b,k)=>b.setAttribute('aria-pressed',String(chosen===k)));
+        row.querySelector('.methyl-rna b:last-child').textContent=reveal?String(rna):'?';
+        row.querySelector('.methyl-rna i:last-of-type em').style.width=reveal?rna*10+'%':'0%';
+        row.querySelector('.methyl-rna').classList.toggle('masked',!reveal);
+        const actual='组织 '+name+' 的 RNA '+(rna===8?'保持在 8。':'从 8 降至 4。');
+        const verdict=chosen===2?'判断正确。':chosen===i?'猜中了结果，但单看甲基化还不能确定。':'读数与预测不同。';
+        row.querySelector('[role=status]').textContent=reveal?verdict+actual:'选一个判断，揭开组 2 的 RNA 读数。';
+      });
+      const done=answers.every(n=>n>=0);
+      summary.textContent=done?'同样的甲基化变化，RNA 有两种结果。组织 B 就能反驳“一定下降”。组织 A 也只显示两项一起变化，原因还不清楚。':'';
+      retry.disabled=answers.every(n=>n<0);
+    }
+    function update(){
+      draw();
+      try{sessionStorage.setItem(key,JSON.stringify(answers));}catch(_){}
+      remember('methyl-compare');
+    }
+    rows.forEach((row,i)=>row.querySelectorAll('button').forEach((b,k)=>b.addEventListener('click',()=>{answers[i]=k;update();})));
+    retry.addEventListener('click',()=>{answers=[-1,-1];update();rows[0].querySelector('button').focus({preventScroll:true});});
+    draw();
+  }
+  const api={types,render,mountMethylation,mountFrame,mountIsoforms,mountTemplate,mountLayers,mountLengths,mountStrands,mountWater,mountMembrane,mountScales,mountEnzymes,mountTransport};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
   if(typeof window!=='undefined')window.BIOCS_FLOWS=api;
 })();
