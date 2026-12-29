@@ -1135,7 +1135,103 @@
     retry.addEventListener('click',()=>{answers=[-1,-1];update();rows[0].querySelector('button').focus({preventScroll:true});});
     draw();
   }
-  const api={types,render,mountMethylation,mountFrame,mountIsoforms,mountTemplate,mountLayers,mountLengths,mountStrands,mountWater,mountMembrane,mountScales,mountEnzymes,mountTransport};
+  function mountPacking(remember) {
+    const host=document.querySelector('[data-packing-example]');
+    const worked=document.querySelector('.worked');
+    if(!host || !worked)return;
+    const key='biocs-x01-packing-v1', lengths=[20,40,60];
+    let length=20, answer=-1, count=3;
+    try{
+      const saved=JSON.parse(sessionStorage.getItem(key));
+      if(lengths.includes(saved?.length))length=saved.length;
+      if([0,1,2].includes(saved?.answer))answer=saved.answer;
+      if(Number.isInteger(saved?.count)&&saved.count>=0&&saved.count<=4)count=saved.count;
+    }catch(_){}
+    function save(id){
+      try{sessionStorage.setItem(key,JSON.stringify({length,answer,count}));}catch(_){}
+      remember(id);
+    }
+    const buttons=items=>items.map(label=>`<button type="button">${label}</button>`).join('');
+    const cores=[0,1,2].map(i=>`<g class="pack-core">
+      <circle r="31" fill="#d6e8ef" stroke="#91b7c6"/>
+      <path d="M-32 0 C-32 -39 32 -39 32 0 C32 37 -32 37 -32 7 C-32 -24 32 -24 32 0" fill="none" stroke="#155489" stroke-width="5" stroke-linecap="round"/>
+      <text y="10" fill="#103453" font-size="16" font-weight="700">${i+1}</text>
+      <text y="51" fill="#155489" font-size="17">147</text></g>`).join('');
+    host.innerHTML=`<figure id="packing-compare" class="water-demo pack-demo" tabindex="-1">
+      <figcaption>沿 DNA 数一遍，有几段连接区？</figcaption>
+      <svg viewBox="0 0 320 145" aria-hidden="true" text-anchor="middle">
+        <g class="pack-links" fill="#af4a11"><rect y="39.5" height="5"/><rect y="39.5" height="5"/></g>
+        ${cores}
+        <g class="pack-bars" fill="#155489" transform="translate(6 111)">
+          <rect width="80" height="16"/><rect fill="#af4a11" height="16"/><rect width="80" height="16"/><rect fill="#af4a11" height="16"/><rect width="80" height="16"/>
+        </g>
+      </svg>
+      <div class="pack-key">上图看缠绕，下图按 bp 数比较长度。<br>蓝色是核心 DNA，橙色是连接区。</div>
+      <strong>设定每段 Linker DNA 的长度</strong>
+      <div class="pack-length" role="group" aria-label="每段连接 DNA 的长度">${buttons(lengths.map(n=>n+' bp'))}</div>
+      <div class="pack-total" role="status"></div>
+      <strong>能据此判断 Gene X 更容易被接触吗？</strong>
+      <div class="pack-choices" role="group" aria-label="判断可及性">${buttons(['能，看长度','能，看数量','还不能'])}</div>
+      <div class="pack-feedback" role="status"></div>
+      <button class="pack-retry" type="button">恢复初始示例</button>
+    </figure>`;
+    const el=s=>host.querySelector(s);
+    function draw(){
+      const gap=length*0.65;
+      const centers=[160-64-gap,160,160+64+gap];
+      host.querySelectorAll('.pack-core').forEach((g,i)=>g.style.transform='translate('+centers[i]+'px,42px)');
+      host.querySelectorAll('.pack-links rect').forEach((rect,i)=>{
+        rect.style.transform='translateX('+(centers[i]+32)+'px)';
+        rect.setAttribute('width',gap);
+      });
+      let x=0;
+      host.querySelectorAll('.pack-bars rect').forEach((rect,i)=>{
+        const width=i%2===0?80:length*80/147;
+        rect.style.transform='translateX('+x+'px)';
+        rect.setAttribute('width',width);
+        x+=width;
+      });
+      const total=441+2*length;
+      el('.pack-total').innerHTML=`3 × 147 + 2 × ${length} = <b>${total} bp</b><br>核心合计 441 bp，连接区共 ${length*2} bp。${length===20?'试着把每段增加 20 bp。':'比每段 20 bp 的例子多 '+(total-481)+' bp。'}`;
+      host.querySelectorAll('.pack-length button').forEach((b,i)=>b.setAttribute('aria-pressed',String(length===lengths[i])));
+      host.querySelectorAll('.pack-choices button').forEach((b,i)=>b.setAttribute('aria-pressed',String(answer===i)));
+      el('.pack-feedback').textContent=answer<0?'选一个判断，看看还缺哪条信息。':[
+        '连接区更长，增加的是这段示例的总长度。Gene X 的结合位点可能仍被核心覆盖。',
+        '三个例子都有三个核心。要看的是结合位点与核心的位置关系，还要考虑其他结合蛋白。',
+        '判断正确。图中没有标出 Gene X 的结合位点。只数碱基，无法知道这个位点有没有露出来。'
+      ][answer];
+      el('.pack-retry').disabled=answer===-1&&length===20;
+    }
+    const change=()=>{draw();save('packing-compare');};
+    host.querySelectorAll('.pack-length button').forEach((b,i)=>b.addEventListener('click',()=>{length=lengths[i];change();}));
+    host.querySelectorAll('.pack-choices button').forEach((b,i)=>b.addEventListener('click',()=>{answer=i;change();}));
+    el('.pack-retry').addEventListener('click',()=>{length=20;answer=-1;change();el('.pack-length button').focus({preventScroll:true});});
+    draw();
+
+    const mix=document.createElement('figure');
+    mix.id='peak-mix';mix.tabIndex=-1;mix.className='water-demo pack-demo';
+    mix.innerHTML=`<figcaption>只换细胞比例，平均信号会怎样？</figcaption>
+      <div class="pack-key">A 每个贡献 10，B 每个贡献 2。<br>条长表示平均信号，范围 0 到 10。</div>
+      ${['样本一','样本二'].map(label=>`<div class="pack-sample"><strong>${label}</strong><div></div><span><i></i></span><b></b></div>`).join('')}
+      <strong>样本二的 4 个细胞里，几个是 A？</strong>
+      <div class="pack-count" role="group" aria-label="样本二的 A 类细胞数">${buttons([0,1,2,3,4])}</div>
+      <div class="pack-result" role="status"></div>`;
+    worked.after(mix);
+    function drawMix(){
+      mix.querySelectorAll('.pack-count button').forEach((b,i)=>b.setAttribute('aria-pressed',String(i===count)));
+      mix.querySelectorAll('.pack-sample').forEach((row,i)=>{
+        const a=i?count:1, signal=(10*a+2*(4-a))/4;
+        row.querySelector('div').innerHTML='<em>A</em>'.repeat(a)+'<em class="cell-b">B</em>'.repeat(4-a);
+        row.querySelector('i').style.width=signal*10+'%';
+        row.querySelector('b').textContent=signal;
+      });
+      const mean=(10*count+2*(4-count))/4;
+      mix.querySelector('.pack-result').innerHTML=`(${count} × 10 + ${4-count} × 2) ÷ 4 = <b>${mean}</b><br>${count===1?'两份样本的组成相同，均值也相同。':'样本二的均值是样本一的 '+mean/4+' 倍。两类细胞各自的信号都没有改变。'}`;
+    }
+    mix.querySelectorAll('.pack-count button').forEach((b,i)=>b.addEventListener('click',()=>{count=i;drawMix();save('peak-mix');}));
+    drawMix();
+  }
+  const api={types,render,mountPacking,mountMethylation,mountFrame,mountIsoforms,mountTemplate,mountLayers,mountLengths,mountStrands,mountWater,mountMembrane,mountScales,mountEnzymes,mountTransport};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
   if(typeof window!=='undefined')window.BIOCS_FLOWS=api;
 })();

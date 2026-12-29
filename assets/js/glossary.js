@@ -23,7 +23,7 @@
   },true);
   const match = window.BIOCS_SEARCH.matches;
   function priority(label,q) {
-    const names={'转录因子':'Transcription factor', tf:'Transcription factor', '增强子':'Enhancer','去卷积':'Deconvolution', '单细胞':'Single-cell RNA sequencing'};
+    const names={'染色质':'Chromatin','核小体':'Nucleosome','连接dna':'Linker DNA','连接区':'Linker DNA','超螺旋':'Supercoiling','转录因子':'Transcription factor', tf:'Transcription factor', '增强子':'Enhancer','去卷积':'Deconvolution', '单细胞':'Single-cell RNA sequencing'};
     if (names[window.BIOCS_SEARCH.normalize(q)]===label) return 4;
     if (window.BIOCS_SEARCH.normalize(label)===window.BIOCS_SEARCH.normalize(q)) return 3;
     if (window.BIOCS_SEARCH.normalize(label).startsWith(window.BIOCS_SEARCH.normalize(q))) return 2;

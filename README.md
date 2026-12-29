@@ -24,7 +24,7 @@
 | 比较组内和总体的变化 | [Simpson’s paradox · 细胞构成实验](https://haoyunli.github.io/intro-to-bio-for-computational-biology/textbook.html?focus=composition&mix=20#r03) |
 | 把知识用于自己的项目 | [Project Lab](https://haoyunli.github.io/intro-to-bio-for-computational-biology/project-lab.html#your-project) |
 
-当前有 **24 门课、245 章、787 个带例子与误区的术语**。13 个连续单元包含 78 个核心步骤；拓展内容按项目问题选读。主线和调控专题的“下一步”各自沿对应顺序继续，完整目录用于查阅。
+当前有 **24 门课、245 章、789 个带例子与误区的术语**。13 个连续单元包含 78 个核心步骤；拓展内容按项目问题选读。主线和调控专题的“下一步”各自沿对应顺序继续，完整目录用于查阅。
 
 [Project Lab](https://haoyunli.github.io/intro-to-bio-for-computational-biology/project-lab.html) 会在同一标签页保留案例、各 assay 的回答、推理展开状态和读图位置。可在[个人项目](https://haoyunli.github.io/intro-to-bio-for-computational-biology/project-lab.html#your-project)另起草稿或另存副本。切换资料类型保留当前回答，只有手动保存才会把项目内容写入本机浏览器。
 

@@ -123,6 +123,8 @@
           const step=last.section.match(/^step-[a-z0-9]+-(\d+)$/);
           if (step) suffix=' · 第 '+step[1]+' 节';
           else if (last.section==='observation-scales') suffix=' · 四个尺度';
+          else if (last.section==='packing-compare') suffix=' · 数核小体与连接区';
+          else if (last.section==='peak-mix') suffix=' · 改变细胞比例';
           else if (last.section==='methyl-compare') suffix=' · 对照甲基化和 RNA';
           else if (last.section==='read-frame') suffix=' · 对照阅读框';
           else if (last.section==='chapter-motion') suffix=' · 继续看动图';

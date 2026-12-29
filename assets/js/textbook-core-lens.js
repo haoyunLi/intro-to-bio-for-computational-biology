@@ -1,7 +1,7 @@
 /* Fill data bridges for core chapters added after the initial lens inventory. */
 (() => {
   const details = {
-    x01:['ATAC、DNA topology 与 histone mark assay 从不同角度看 genome 包装。','区间、样本、cell type 和 genome build 要一起保存。','开放或带某 mark 的区域，不等于对应 gene 一定转录。'],
+    x01:['ATAC-seq 观察一段 DNA 的可及性，组蛋白修饰和 DNA 缠绕状态各有不同的测量方式。','对齐同一参考基因组上的区间，按独立样本和细胞类型比较信号。','平均信号升高也可能来自细胞比例改变，不能单凭峰高判断附近基因的转录。'],
     x02:['DNA synthesis 的标记实验可测 replication fork 方向与速度。','读数依 cell-cycle 阶段、标记时长及单条 DNA fiber 而变化。','一次测序中某位点读数多，不直接证明那里复制得更快。'],
     x04:['DNA damage marker、修复产物和测序 variant 分别对应不同阶段。','把损伤发生、修复、保留下来的 mutation 与采样时间分开。','看到 mutation 不足以判定是哪条 repair pathway 失败。'],
     x05:['nascent RNA、成熟 RNA 和 polymerase 结合是不同 transcription 读数。','按 gene、transcript、方向和时间整理，而不是只看 gene 总量。','RNA abundance 也受降解影响，不是 transcription rate 的直接测量。'],
@@ -39,7 +39,7 @@
     const chapter = chapters.find(item => item.id === id);
     if (!chapter) throw new Error(`Unknown chapter for core data lens: ${id}`);
     if (window.BIOCS_DATA_LENS[id]) throw new Error(`Duplicate data lens: ${id}`);
-    const keys = [...new Set(chapter.sections.flatMap(section => section[2] || []))].slice(0, 2);
+    const keys = id === 'x01' ? ['encodeATAC','accessReview'] : [...new Set(chapter.sections.flatMap(section => section[2] || []))].slice(0, 2);
     window.BIOCS_DATA_LENS[id] = [signal, unit, limit, keys, null];
   }
 })();

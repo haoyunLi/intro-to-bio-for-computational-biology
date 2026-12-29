@@ -1,5 +1,8 @@
 /* Breadth sources for the undergraduate biology expansion. */
 Object.assign(window.BIOCS_SOURCES, {
+  coreLinker:['Nucleosome distribution and linker DNA','https://pmc.ncbi.nlm.nih.gov/articles/PMC3125042/'],
+  twistWrithe:['Single-molecule Measurements of DNA Topology and Topoisomerases','https://pmc.ncbi.nlm.nih.gov/articles/PMC2885172/'],
+  accessReview:['Chromatin accessibility: methods, mechanisms, and biological insights','https://pmc.ncbi.nlm.nih.gov/articles/PMC9683059/'],
   visionChange:['AAAS · Vision and Change in Undergraduate Biology Education','https://www.aaas.org/sites/default/files/2025-07/Vision%20%26%20Change%20A%20Call%20to%20Action%202011_0.pdf'],
   bioCoreGuide:['BioCore Guide · Core concepts for biology majors','https://pmc.ncbi.nlm.nih.gov/articles/PMC4041499/'],
   mitFundamentals:['MIT OCW · Fundamentals of Biology syllabus','https://ocw.mit.edu/courses/7-01sc-fundamentals-of-biology-fall-2011/pages/syllabus/'],
