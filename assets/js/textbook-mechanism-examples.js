@@ -88,9 +88,14 @@
 
   const splicing = byId('x08');
   splicing.sections.push([
-    '先归一化：80 个 inclusion reads 为什么不等于 2/3 PSI',
-    `<p>以 rMATS 的 inclusion-level 计算为例，I、S 是该事件的 inclusion/skipping counts，Lᵢ、Lₛ 是工具给出的 effective form lengths，不是随意取整条 gene 长度。<code>PSI=(I/Lᵢ)/[(I/Lᵢ)+(S/Lₛ)]</code>。JC 与 JCEC 的计数规则不同，必须和对应长度一起使用。</p><p>虚构事件设 <code>I=80，S=40，Lᵢ=200，Lₛ=100</code>：归一化后都是 0.4，PSI=0.5；直接用 <code>80/(80+40)</code> 会得到 2/3。只有两种 effective length 相同且其他模型条件成立时，简化的 raw-count 比例才与这个公式相等。I=S=0 时没有比例信息，rMATS 输出 NA，而不是 PSI=0。低 coverage、mapping 与 biological replicate 仍决定解释可靠性；PSI 不是 protein activity。</p>`,
-    ['rmatsOfficial','rmats'],
+    '80 条支持保留，40 条支持跳过，为什么 PSI 只有一半？',
+    `<p>考虑另一个虚构样本。rMATS 把支持保留 B 的读段计作 I（Inclusion），支持跳过 B 的计作 S（Skipping）。如果保留 B 的分子有两倍机会贡献可计数的读段，即便两类分子一样多，也可能读到 80 条和 40 条。</p>
+    <p>用<strong>有效长度（Effective length）</strong>表示两条路径各有多少计数机会。保留路径的有效长度记为 Lᵢ，跳过路径的记为 Lₛ。本例分别是 200 和 100。先用每种计数除以自己的有效长度，再看第一项在两项之和里占多少。</p>
+    <p><code>PSI = (I/Lᵢ) ÷ (I/Lᵢ + S/Lₛ)</code>。代入 80 ÷ 200 和 40 ÷ 100，两项都是 0.4，所以 PSI = 0.4 ÷ 0.8 = 0.5，也就是 50%。直接用读段数算会得到 80/120 = 2/3。</p>
+    <div data-psi-counts></div>
+    <details><summary>怎样对照 rMATS 的结果表？</summary><p>先认准事件和同一个样本。JC 只统计符合条件的跨接头读段，JCEC 还纳入符合条件的外显子内部读段。用表内的 IncFormLen 和 SkipFormLen 配对校正，不能混用两套计数口径或拿整条基因的长度来除。上图的两种长度是帮助理解分母的假设，实际长度由软件根据事件和读长等信息确定。</p>
+    <p>对照每个重复样本的 IncLevel。I 和 S 都是 0 时，分母也为 0，rMATS 标作 NA。比较组别时还要检查覆盖深度、比对质量和生物学重复。两个样本的 PSI 相同，支持这一比例的证据量可以很不同。</p></details>`,
+    ['rmatsOfficial','rmats','rmatsLevel'],
   ]);
   splicing.worked = ['按事件计数机会计算 PSI',[
     '记录 inclusion 80、skipping 40；同时取该事件对应的 effective lengths 200 与 100。',

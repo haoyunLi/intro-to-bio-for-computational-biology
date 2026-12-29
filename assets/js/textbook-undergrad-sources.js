@@ -1,5 +1,9 @@
 /* Breadth sources for the undergraduate biology expansion. */
 Object.assign(window.BIOCS_SOURCES, {
+  rmatsLevel:['rMATS-turbo · Inclusion level and missing counts','https://github.com/Xinglab/rmats-turbo/blob/master/rMATS_P/inclusion_level.py'],
+  spliceMechanisms:['Mechanism of alternative splicing and its regulation','https://pmc.ncbi.nlm.nih.gov/articles/PMC4360811/'],
+  singleCellIsoforms:['Single-cell RNAseq for the study of isoforms—how is that possible?','https://pmc.ncbi.nlm.nih.gov/articles/PMC6085759/'],
+  rnaSilencing:['Modulation of miRISC-Mediated Gene Silencing in Eukaryotes','https://pmc.ncbi.nlm.nih.gov/articles/PMC8882679/'],
   tfOccupancy:['Predicting transcription factor site occupancy using DNA sequence intrinsic and cell-type specific chromatin features','https://pubmed.ncbi.nlm.nih.gov/26818008/'],
   reporterContext:['Inoue et al. · A systematic comparison reveals substantial differences in chromosomal versus episomal encoding of enhancer activity','https://pubmed.ncbi.nlm.nih.gov/27831498/'],
   singleCellAccessibility:['Best practices for differential accessibility analysis in single-cell epigenomics','https://pmc.ncbi.nlm.nih.gov/articles/PMC11470024/'],

@@ -4,6 +4,13 @@
   const compact = text => text.replace(/[\s\-–—_/]+/g,'');
   const normalize = value => compact(String(value ?? '').normalize('NFKC').toLowerCase());
   const aliases = {
+    '剪接体':['spliceosome'],
+    '异构体':['isoform'],
+    '剪接接头':['splice junction'],
+    '外显子纳入比例':['PSI'],
+    '可变剪接':['alternative splicing'],
+    '选择性剪接':['alternative splicing'],
+    'percentsplicedin':['PSI'],
     simpson: ['混杂与多重检验'],
     '辛普森悖论': ['混杂与多重检验'],
     '分组反转': ['混杂与多重检验'],
@@ -150,6 +157,7 @@
     rb05:['增强子靶基因','enhancer gene'],
     rb07:['配体','ligand','CellPhoneDB','LR','配体受体','ligand receptor'],
     x05:['模板链','Template strand','操纵子','Operon','新生 RNA','Nascent RNA','RNA 降解','RNA 稳态','Steady-state RNA','转录方向'],
+    x08:['PSI','rMATS','外显子纳入比例','Percent spliced in','可变剪接','选择性剪接','Alternative splicing','剪接体','Spliceosome','剪接接头','Splice junction','异构体','Isoform'],
     x06:['TF','转录因子','enhancer','增强子','基序','序列基序','motif','顺式调控元件','cis-regulatory element','TF motif']
   };
   const preferred = new Map(Object.entries(starters).flatMap(([id, queries]) =>

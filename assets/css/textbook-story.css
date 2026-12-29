@@ -506,3 +506,28 @@
   .evidence-demo .target-bars rect {transform-origin:38px 0;animation:evidence-bar .25s ease-out}
 }
 @keyframes evidence-bar {from {transform:scaleX(0)} to {transform:scaleX(1)}}
+
+#exon-path .exon-read {grid-template-columns:repeat(4,1fr)}
+#exon-path .exon-vote,#psi-counts .psi-presets {grid-template-columns:repeat(3,minmax(0,1fr))}
+#exon-path .exon-feedback {min-height:4.8em}
+#psi-counts label {display:flex;justify-content:space-between;align-items:center;margin:0;font-size:15px;gap:5px}
+#psi-counts label span {font-weight:700;color:#174c85}
+#psi-counts .psi-sliders {display:grid;grid-template-columns:7.5em minmax(0,1fr);gap:0 12px}
+#psi-counts input {width:100%;min-width:0}
+#psi-counts .psi-calc {display:flex;flex-wrap:wrap;justify-content:space-around;gap:4px;font-size:14px}
+#psi-counts .psi-results {margin:12px 0;line-height:2}
+#psi-counts .psi-results div {display:grid;grid-template-columns:5.5em 1fr 3.3em;align-items:center;gap:6px}
+#psi-counts .psi-results b {text-align:right}
+#psi-counts .psi-results span {background:#d8e1e8}
+#psi-counts .psi-results i {display:block;height:12px;background:#205489}
+#psi-counts .psi-results div+div i {background:#067360}
+#psi-counts .psi-results[data-missing=true] span {background:repeating-linear-gradient(-45deg,#eef3f6 0 3px,#c0cdd7 3px 5px)}
+#psi-counts .psi-why {min-height:5em}
+@media(max-width:380px){
+  #psi-counts .psi-calc {font-size:13px}
+  #psi-counts .psi-why {min-height:6.6em}
+}
+@media(prefers-reduced-motion:no-preference){
+  #exon-path path {stroke-dasharray:1;animation:rna-grow .3s ease-out}
+  #psi-counts .psi-results i {transition:width .16s}
+}

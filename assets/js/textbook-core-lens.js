@@ -6,7 +6,7 @@
     x04:['DNA damage marker、修复产物和测序 variant 分别对应不同阶段。','把损伤发生、修复、保留下来的 mutation 与采样时间分开。','看到 mutation 不足以判定是哪条 repair pathway 失败。'],
     x05:['先看读数来自结合在 DNA 上的聚合酶、正在合成的 RNA，还是取样时积累的 RNA。','对齐基因、转录方向、转录本和取样时间。每个细胞有多少条 RNA，与每个细胞每分钟新合成多少条，单位不同。','跨过 A–B 接头的读段支持这处剪接。它无法告诉你整条 RNA 何时完成，也不能单独给出合成速率。'],
     x06:['先区分区域 E 的可及性、某个 TF 在 E 附近的占据信号，以及 X 和 Y 的 RNA 读数。','在同一种细胞、同一位供体内，把同一个基因在两个条件下的读数相除。两个供体得到两个比值。','X 离 E 更近，Y 在两位供体中都降到原来的一半。结果支持 Y 是候选靶基因，仍不足以认定某个 TF 直接调控了 Y。'],
-    x08:['junction read、transcript estimate 和 gene count 观察不同 RNA 层级。','同一 gene 的不同 isoform 要保留 transcript ID 和注释版本。','gene 总量不变时，splicing 或 regulatory RNA 仍可改变功能。'],
+    x08:['基因总计数把不同版本合在一起。A–B 和 A–C 的跨接头读段，分别支持保留和跳过 B。','按样本和剪接事件保留两种计数及对应的有效长度。比较转录本丰度估计时，还要对齐 Transcript ID 和注释版本。','PSI 估计这个事件中保留 B 的比例。它不告诉我们每个细胞有几条完整转录本，也不能直接推断蛋白活性。'],
     x09:['Pedigree 记录家庭关系、genotype 和 phenotype。','计算 Bayes 概率前写清先验频率、检测准确度和纳入方式。','一户家系的观察比例不是一般人群 penetrance；概率也非确定诊断。'],
     x10:['家系和 long-read/linked-read 数据可帮助判定 allele 位于哪条 homolog。','单个位点 GT、跨位点 haplotype 与群体 LD 是不同数据层。','两个杂合位点不自动告诉你它们是 cis 还是 trans。'],
     x14:['Tumor sequencing 给 ALT/REF reads，CNV assay 给 copy-number 估计。','在 case、sample、locus 层对齐 VAF、purity、total/minor CN 和 depth。','VAF 是 read 比例，不是 mutation cell fraction；多个参数可给同一 VAF。'],
@@ -43,6 +43,7 @@
       : id === 'x02' ? ['forkMechanism','phaseCopies']
       : id === 'x05' ? ['ncbiDnaToRna','velocityLimits']
       : id === 'x06' ? ['tfOccupancy','rbABC']
+      : id === 'x08' ? ['rmatsOfficial','singleCellIsoforms']
       : [...new Set(chapter.sections.flatMap(section => section[2] || []))].slice(0, 2);
     window.BIOCS_DATA_LENS[id] = [signal, unit, limit, keys, null];
   }

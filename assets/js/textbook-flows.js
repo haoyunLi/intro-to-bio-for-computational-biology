@@ -1596,7 +1596,144 @@
     connect(targets,'target-level','step');connect(targets,'target-donor','donor');connect(targets,'target-choice','prediction');
     drawTargets();
   }
-  const api={types,render,mountRegulation,mountTranscription,mountFork,mountPacking,mountMethylation,mountFrame,mountIsoforms,mountTemplate,mountLayers,mountLengths,mountStrands,mountWater,mountMembrane,mountScales,mountEnzymes,mountTransport};
+  function mountSplicing(remember) {
+    const paths=document.querySelector('[data-exon-path]');
+    const counts=document.querySelector('[data-psi-counts]');
+    if(!paths || !counts)return;
+    const key='biocs-x08-splicing-v1';
+    const presets=[[80,40],[4,2],[0,0]];
+    const state={read:0,vote:-1,i:80,s:40,length:0};
+    function restore(){
+      try{
+        const data=JSON.parse(sessionStorage.getItem(key));
+        for(const [prop,min,max] of [['read',0,3],['vote',-1,2],['i',0,100],['s',0,100],['length',0,1]]){
+          const v=data?.[prop];
+          if(Number.isInteger(v)&&v>=min&&v<=max)state[prop]=v;
+        }
+      }catch(_){}
+    }
+    function update(host,patch){
+      Object.assign(state,patch);
+      if(host===paths)drawRead();else drawCounts();
+      try{sessionStorage.setItem(key,JSON.stringify(state));}catch(_){}
+      remember(host.querySelector('figure').id);
+    }
+    const group=(name,title,items)=>`<div class="${name}" role="group" aria-label="${title}">${items.map(t=>`<button type="button">${t}</button>`).join('')}</div>`;
+    const buttons=(host,name)=>host.querySelectorAll('.'+name+' button');
+    const mark=(host,name,n)=>buttons(host,name).forEach((b,k)=>b.setAttribute('aria-pressed',String(n===k)));
+    const readNames=['A–B','B–C','A–C','只在 A'];
+    paths.innerHTML=`<figure id="exon-path" class="water-demo fork-demo" tabindex="-1">
+      <figcaption>这一小段来自哪条 RNA？</figcaption>
+      ${group('exon-read','选择一条读段',readNames)}
+      <svg viewBox="0 0 294 154" role="img" font-size="15" text-anchor="middle" fill="#153c60"></svg>
+      <div class="fork-key">每个方块是一段外显子。读段中的字母必须按顺序紧挨着。</div>
+      ${group('exon-vote','这条读段支持哪种判断？',['保留 B','跳过 B','无法区分'])}
+      <div class="exon-feedback" role="status"></div>
+      <button type="button" class="exon-retry fork-retry">重新判断</button>
+    </figure>`;
+    function drawRead(){
+      const {read,vote}=state;
+      mark(paths,'exon-read',read);
+      mark(paths,'exon-vote',vote);
+      const letters=['AB','BC','AC','A'][read];
+      const answer=[0,0,1,2][read];
+      const svg=paths.querySelector('svg');
+      svg.setAttribute('aria-label',`读段${readNames[read]}。保留 B 的顺序是 A、B、C，跳过 B 的顺序是 A、C。`);
+      function row(label,y,seq,small){
+        const w=small?37:64, x=92;
+        const start=seq.indexOf(letters);
+        const match=!small&&vote!==-1&&start>=0;
+        const center=x+(start+letters.length/2)*w;
+        return `<text x="40" y="${y+6}">${label}</text>
+          ${Array.from(seq,(letter,k)=>`<g transform="translate(${x+w*k} ${y})">
+            <rect width="${w-2}" height="30" y="-15" fill="${small?'#974211':letter==='B'?'#067360':'#225582'}"/>
+            <text x="${w/2-1}" y="6" fill="white">${letter}</text>
+          </g>`).join('')}
+          ${match?`<path d="M${center-19} ${y+20}h36" stroke="#974211" stroke-linecap="round" stroke-width="5" pathLength="1"/>`:''}`;
+      }
+      svg.innerHTML=row('读段',21,letters,true)+row('保留 B',74,'ABC',false)+row('跳过 B',125,'AC',false);
+      const why=[
+        'A 后直接连着 B。跳过 B 的分子在 A 后面接的是 C。',
+        '读段从 B 跨到了 C。跳过 B 的分子里找不到这个接头。',
+        '这条读段的 A 后紧接 C，二者中间没有 B。仅仅同时含有 A 和 C 还不够。',
+        '两个版本都有 A。读段没有跨过 A 的末端，看不出下一个外显子是谁。'
+      ][read];
+      paths.querySelector('.exon-feedback').textContent=vote===-1?'先选一个判断，再对照图里标出的匹配位置。':
+        (answer===vote?'判断正确。':'再看棕色短线。')+why;
+      paths.querySelector('.exon-retry').disabled=read===0&&vote===-1;
+    }
+    buttons(paths,'exon-read').forEach((b,read)=>b.onclick=()=>{
+      if(read!==state.read)update(paths,{read,vote:-1});
+    });
+    buttons(paths,'exon-vote').forEach((b,vote)=>b.onclick=()=>update(paths,{vote}));
+    paths.querySelector('.exon-retry').onclick=()=>{
+      update(paths,{read:0,vote:-1});
+      buttons(paths,'exon-read')[0].focus({preventScroll:true});
+    };
+
+    const slider=(name,label)=>`<label for="psi-${name}">${label} <span></span></label>
+      <input type="range" id="psi-${name}" min="0" max="100" step="1" autocomplete="off">`;
+    counts.innerHTML=`<figure id="psi-counts" class="water-demo fork-demo" tabindex="-1">
+      <figcaption>两种路径各有多少读段支持？</figcaption>
+      ${group('psi-presets','切换示例计数',['80 与 40','4 与 2','没有读段'])}
+      <div class="psi-sliders">${slider('i','保留 B · I')}${slider('s','跳过 B · S')}</div>
+      ${group('psi-length','比较有效长度，依次为保留、跳过',['长度 200 与 100','长度 100 与 100'])}
+      <div class="psi-calc"></div>
+      <div class="psi-results" role="status"></div>
+      <div class="psi-why"></div>
+      <button type="button" class="psi-reset fork-retry">恢复初始示例</button>
+    </figure>`;
+    const ranges=['i','s'].map(name=>counts.querySelector('#psi-'+name));
+    const results=counts.querySelector('.psi-results');
+    results.innerHTML=['原始比例','校正后 PSI'].map(label=>`<div>${label}<span aria-hidden="true"><i></i></span><b></b></div>`).join('');
+    function drawCounts(){
+      const {i,s,length}=state;
+      mark(counts,'psi-length',length);
+      mark(counts,'psi-presets',presets.findIndex(([a,b])=>a===i&&b===s));
+      ranges.forEach((el,k)=>{
+        el.value=k?s:i;
+        el.previousElementSibling.querySelector('span').textContent=el.value;
+      });
+      const li=length?100:200, inc=i/li, skip=s/100;
+      const f=n=>n.toFixed(3);
+      counts.querySelector('.psi-calc').innerHTML=`<span>${i} ÷ ${li} = <b>${f(inc)}</b></span><span>${s} ÷ 100 = <b>${f(skip)}</b></span>`;
+      const raw=i+s?i/(i+s):null;
+      const psi=i+s?inc/(inc+skip):null;
+      results.dataset.missing=String(psi===null);
+      [raw,psi].forEach((v,k)=>{
+        const row=results.children[k];
+        row.querySelector('b').textContent=v===null?'NA':f(v);
+        row.querySelector('i').style.width=(v===null?0:100*v)+'%';
+      });
+      const info=!i&&!s?'两条路径都没有读段，分母为 0。NA 表示无从估计，不能说 B 一定被跳过。':
+        !i||!s?'目前只有'+(i?'保留':'跳过')+'路径有支持。没有观察到另一种读段，不等于样本中没有另一种分子。':
+        i===4&&s===2?'和 80 与 40 那组的比例相同。试着只多加 1 条支持跳过的读段，哪一组的 PSI 变化更大？':
+        (i===4&&s===3)||(i===80&&s===41)?(length?
+          '各多 1 条跳过读段。4 与 2 这组从 0.667 降到 0.571，80 与 40 那组只降到 0.661。读段越少，单条的影响越大。':
+          '各多 1 条跳过读段。4 与 2 这组从 0.500 降到 0.400，80 与 40 那组只降到 0.494。读段越少，单条的影响越大。'):
+        length?'两条路径的计数机会相同，两项都除以 100，比例不变。切回不同长度试试。':
+        '保留路径的计数机会是另一条的 2 倍。先按长度校正，保留 B 的估计比例就会比原始比例低。';
+      counts.querySelector('.psi-why').textContent=(psi===null?'':`PSI = ${f(inc)} ÷ ${f(inc+skip)} ≈ ${f(psi)}。`)+info;
+    }
+    ranges.forEach((el,k)=>el.oninput=()=>update(counts,{[k?'s':'i']:Number(el.value)}));
+    buttons(counts,'psi-length').forEach((b,length)=>b.onclick=()=>update(counts,{length}));
+    buttons(counts,'psi-presets').forEach((b,n)=>b.onclick=()=>{
+      const [i,s]=presets[n];
+      update(counts,{i,s});
+    });
+    counts.querySelector('.psi-reset').onclick=()=>update(counts,{i:80,s:40,length:0});
+    function sync(){restore();drawRead();drawCounts();}
+    sync();
+    // Browsers may restore range values after a history navigation.
+    const afterHistory=()=>requestAnimationFrame(sync);
+    window.addEventListener('pageshow',afterHistory);
+    window.addEventListener('popstate',afterHistory);
+    return ()=>{
+      window.removeEventListener('pageshow',afterHistory);
+      window.removeEventListener('popstate',afterHistory);
+    };
+  }
+  const api={types,render,mountSplicing,mountRegulation,mountTranscription,mountFork,mountPacking,mountMethylation,mountFrame,mountIsoforms,mountTemplate,mountLayers,mountLengths,mountStrands,mountWater,mountMembrane,mountScales,mountEnzymes,mountTransport};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
   if(typeof window!=='undefined')window.BIOCS_FLOWS=api;
 })();
