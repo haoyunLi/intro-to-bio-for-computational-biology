@@ -382,3 +382,23 @@
   .isoform-bar i {transition:width .16s}
   .isoform-row span {transition:background-color .16s}
 }
+
+#chapter-motion, .frame-demo {scroll-margin-top:80px}
+.frame-demo {max-width:478px}
+.frame-demo [role=group] {display:flex;gap:6px;margin:12px 0}
+.frame-demo button {font-size:14px;padding:5px 2px;flex:1;margin:0;color:#173e60;background:#fff;border:1px solid #8ca7bd}
+.frame-demo button[aria-pressed=true] {background:#164770;color:#fff}
+.frame-demo button.frame-retry {font-weight:500;color:#215590;border:0;text-decoration:underline;text-underline-offset:4px}
+.frame-demo button:disabled {color:#61758b;text-decoration:none;cursor:default}
+.frame-demo [role=status] {min-height:6.6em}
+.frame-strip {display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:18px 0;text-align:center}
+.frame-strip b {display:block;background:#e0f1f1;color:#0d4e50;font:700 18px/2.5 monospace;letter-spacing:.1em}
+.frame-strip u {color:#8e360d;text-decoration-thickness:3px;text-underline-offset:5px}
+.frame-strip span {display:block;font-weight:600;padding-top:5px}
+.frame-question {font-weight:700}
+@media(hover:hover) {
+  .frame-demo button:not([aria-pressed=true]):enabled:hover {background:#eaf2f8}
+}
+@media(prefers-reduced-motion:no-preference) {
+  .frame-demo button {transition:background-color .14s}
+}

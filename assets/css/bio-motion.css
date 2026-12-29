@@ -6,3 +6,12 @@
 .bm-effects-label{display:flex;align-items:center;gap:6px;font-size:12px;color:#536e89;white-space:nowrap}.bm-effects{accent-color:#24758e}
 
 .bio-motion .bm-play:hover:not(:disabled){background:#155e72;color:#fff;border-color:#155e72}
+
+.bm-codon-strip {display:none}
+@media(max-width:760px){
+  .bm-codon-strip:not([hidden]) {display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin-top:12px;text-align:center;color:#164c53;font:600 14px/1.6 var(--sans,Arial,sans-serif)}
+  .bm-codon-strip span {background:#edf4f6;border-bottom:3px solid transparent;padding:4px}
+  .bm-codon-strip b {display:block;font-size:16px;letter-spacing:.08em}
+  .bm-codon-strip [aria-current] {border-color:#135785;background:#d3e8fa;color:#123d61}
+  .bm-codon-strip strong {grid-column:1/-1;color:#213f5e}
+}

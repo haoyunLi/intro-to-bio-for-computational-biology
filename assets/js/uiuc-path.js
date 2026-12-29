@@ -123,6 +123,8 @@
           const step=last.section.match(/^step-[a-z0-9]+-(\d+)$/);
           if (step) suffix=' · 第 '+step[1]+' 节';
           else if (last.section==='observation-scales') suffix=' · 四个尺度';
+          else if (last.section==='read-frame') suffix=' · 对照阅读框';
+          else if (last.section==='chapter-motion') suffix=' · 继续看动图';
           else if (last.section==='isoform-mix') suffix=' · 比较转录本';
           else if (last.section==='read-template') suffix=' · 逐列读模板';
           else if (last.section==='read-layers') suffix=' · 判断蛋白信号';

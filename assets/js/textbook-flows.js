@@ -1023,7 +1023,64 @@
       window.removeEventListener('popstate',sync);
     };
   }
-  const api={types,render,mountIsoforms,mountTemplate,mountLayers,mountLengths,mountStrands,mountWater,mountMembrane,mountScales,mountEnzymes,mountTransport};
+  function mountFrame(remember) {
+    const host=document.querySelector('[data-frame-example]');
+    if(!host)return;
+    const key='biocs-m05-read-frame-v1';
+    // Fixed illustrations only. The underline follows the same three original letters.
+    const examples=[
+      {label:'原片段',groups:['AUG','GCU','UAA'],marks:['Met','Ala','停止'],answer:0,
+        why:'9 位分成 3 组。UAA 让核糖体停止，所以只得到 Met–Ala，共 2 个氨基酸。'},
+      {label:'多 1 位',groups:['AUG','CGC','UUA','A'],marks:['Met','Arg','Leu','缺两位'],answer:2,
+        why:'下划线分在两组。UUA 指定 Leu，末尾单独的 A 不够一组。已读到 3 个氨基酸，后面还有多长仍然未知。'},
+      {label:'多 3 位',groups:['AUG','GCU','GCU','UAA'],marks:['Met','Ala','Ala','停止'],answer:1,
+        why:'多出的三位占满一组，后面的 GCU 和 UAA 仍各占一组。链变成 Met–Ala–Ala，共 3 个氨基酸。'}
+    ];
+    const guesses=['2 个','3 个','还不能确定'];
+    let index=0,answers=examples.map(()=>-1);
+    try{
+      const saved=JSON.parse(sessionStorage.getItem(key));
+      if(Number.isInteger(saved?.index)&&examples[saved.index])index=saved.index;
+      answers=answers.map((_,i)=>Number.isInteger(saved?.answers?.[i])&&guesses[saved.answers[i]]?saved.answers[i]:-1);
+    }catch(_){}
+    host.innerHTML=`<figure class="water-demo frame-demo" id="read-frame" tabindex="-1">
+      <figcaption>同一起点，最后三位还能叫停吗？</figcaption>
+      <div role="group" aria-label="对比三种分组">${examples.map(x=>`<button type="button">${x.label}</button>`).join('')}</div>
+      <div class="frame-strip" role="img"></div>
+      <div class="frame-question">按图中信息，整条链最终有几个氨基酸？</div>
+      <div role="group" aria-label="判断整条链的长度">${guesses.map(x=>`<button type="button">${x}</button>`).join('')}</div>
+      <div role="status" aria-atomic="true"></div>
+      <button type="button" class="frame-retry">重新判断这一组</button>
+    </figure>`;
+    const [cases,choices]=host.querySelectorAll('[role=group]');
+    const strip=host.querySelector('.frame-strip'), feedback=host.querySelector('[role=status]'),retry=host.querySelector('.frame-retry');
+    function draw(){
+      const {label,groups,marks,answer,why}=examples[index];
+      const guess=answers[index],solved=guess===answer;
+      [cases,choices].forEach((group,i)=>[...group.children].forEach((b,k)=>b.setAttribute('aria-pressed',String(k===(i?guess:index)))));
+      strip.innerHTML=groups.map((word,i)=>{
+        const prefix=index===1?(i===2?1:i===3?0:3):i===groups.length-1?0:3;
+        const tail=word.slice(prefix);
+        return `<div><b>${word.slice(0,prefix)}${tail?`<u>${tail}</u>`:''}</b><span>${solved?marks[i]:i===0?'Met':'?'}</span></div>`;
+      }).join('');
+      strip.setAttribute('aria-label',label+'，从左向右 '+groups.join('，')+'。'+(index===1?'末尾 UAA 分在两个框里。':'最后一个框是 UAA。')+(solved?marks.join('，'):''));
+      feedback.textContent=solved?'判断正确。'+why:guess<0
+        ? label+'。每个框装三个字母。先找完整的停止指令，再数它前面有几组。'
+        : index===1?'先找同一个框里的 UAA。片段结束时，还能确定核糖体已经停止吗？'
+        : '末尾的 UAA 单独占了一组。停在这里时，这一组还会加一个氨基酸吗？再数一次。';
+      retry.disabled=guess<0;
+    }
+    function update(){
+      draw();
+      try{sessionStorage.setItem(key,JSON.stringify({index,answers}));}catch(_){}
+      remember('read-frame');
+    }
+    [...cases.children].forEach((b,i)=>b.addEventListener('click',()=>{index=i;update();}));
+    [...choices.children].forEach((b,i)=>b.addEventListener('click',()=>{answers[index]=i;update();}));
+    retry.addEventListener('click',()=>{answers[index]=-1;update();choices.children[0].focus({preventScroll:true});});
+    draw();
+  }
+  const api={types,render,mountFrame,mountIsoforms,mountTemplate,mountLayers,mountLengths,mountStrands,mountWater,mountMembrane,mountScales,mountEnzymes,mountTransport};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
   if(typeof window!=='undefined')window.BIOCS_FLOWS=api;
 })();

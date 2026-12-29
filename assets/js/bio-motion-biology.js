@@ -90,12 +90,12 @@
       const aa=(x,y,s,color)=>circle(x,y,25,color)+text(x,y+7,s,'#fff',18,700,'middle');
       v+=track('amino-met',aa(k===4?268:164,68,'Met',C.purple));
       if(k>=3){v+=line(k===4?293:189,68,k===4?338:259,68,C.ink,4);v+=track('amino-ala',aa(k===4?363:284,68,'Ala',C.gold));}
-      if(k===2)v+=arrow(164,101,164,130,C.purple,3);
+      if(k===2)v+=text(360,259,'AUG → Met · 链上有 1 个氨基酸',C.muted,19,600,'middle');
     }
-    if(k===4){v+=box(472,220,176,46,C.lilac,'none',10)+text(560,251,'STOP：释放',C.purple,19,700,'middle');}
+    if(k===4)v+=text(360,259,'UAA → 释放 Met–Ala · 共 2 个氨基酸',C.purple,20,700,'middle');
     if(k===0)v+=text(360,259,'教学 mRNA：AUG | GCU | UAA',C.muted,20,700,'middle');
     if(k===1)v+=text(360,259,'先确定起始位置与阅读框',C.muted,19,600,'middle');
-    if(k===3)v+=text(360,258,'新肽键：Met–Ala',C.muted,19,600,'middle');
+    if(k===3)v+=text(360,258,'GCU → Ala · 新肽键连接 Met 和 Ala',C.muted,19,600,'middle');
     return svg(`翻译第 ${k+1} 步，${['教学 mRNA','核糖体识别起始','甲硫氨酸进入','加上丙氨酸','终止与释放'][k]}`,v);
   }
 
@@ -209,7 +209,7 @@
       step('读段只看到一小段','黄色块代表跨连接的短 read。E1→E3 junction read 支持这种局部连接，但不能仅靠它证明整条 RNA 的所有外显子排列；零条 read 也不等于生物学上绝无。',splicingArt(5))
     ]},
     {id:'translation',title:'Translation · 翻译',subtitle:'三联体怎样变成氨基酸链？',chapters:['m05','m02'],sources:['nhTranslation','nhCode','ncbiCode','osProtein'],assumption:'虚构 mRNA 5′–AUG GCU UAA–3′；按标准遗传密码表 AUG→Met、GCU→Ala、UAA→stop，仅演示一个短开放阅读框。',steps:[
-      step('先把 RNA 分组三联体','mRNA 按 5′→3′ 阅读。本例每三个字母组成一个 codon；换一个起点会得到不同的阅读框。',translationArt(0)),
+      step('先把 RNA 分组三联体','mRNA 按 5′→3′ 阅读。本例每三个字母组成一个 codon；若分组起点错开一位，阅读框就变了。',translationArt(0)),
       step('找到起始位点','教学模型从 AUG 开始；核糖体确定阅读框。RNA-seq count 本身不告诉我们每个 RNA 都正在翻译。',translationArt(1)),
       step('加入第一个氨基酸','AUG 对应 Met，tRNA 帮助把氨基酸带进核糖体。密码子到氨基酸是序列规则，不是蛋白活性测量。',translationArt(2)),
       step('形成更长的肽链','下一个 GCU 对应 Ala，形成 Met–Ala。真实蛋白后续还需折叠、定位或修饰。',translationArt(3)),
